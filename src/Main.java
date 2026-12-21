@@ -38,9 +38,11 @@ public final class Main extends Activity {
         client = new Client(getApplicationContext(), new Vault(this), getPackageName().endsWith(".lab"),
             getApplicationInfo().loadLabel(getPackageManager()).toString());
         web = new WebView(this);
-        setContentView(web);
+        android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
+        frame.addView(web);
+        setContentView(frame);
         if (android.os.Build.VERSION.SDK_INT >= 35) {
-            web.setOnApplyWindowInsetsListener((v,i) -> {
+            frame.setOnApplyWindowInsetsListener((v,i) -> {
                 android.graphics.Insets b = i.getInsets(android.view.WindowInsets.Type.systemBars()
                     | android.view.WindowInsets.Type.ime() | android.view.WindowInsets.Type.displayCutout());
                 v.setPadding(b.left, b.top, b.right, b.bottom);
@@ -102,6 +104,13 @@ public final class Main extends Activity {
                 String js = "receive(" + id + "," + JSONObject.quote(reply.toString()) + ")";
                 runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript(js, null); });
             });
+        }
+        @JavascriptInterface public boolean needsAlerts() {
+            return android.os.Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED;
+        }
+        @JavascriptInterface public void alerts() {
+            if (needsAlerts()) runOnUiThread(() -> requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},721));
         }
         @JavascriptInterface public void protect(boolean value) {
             runOnUiThread(() -> {

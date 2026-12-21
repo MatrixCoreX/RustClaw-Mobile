@@ -167,8 +167,8 @@ function accounts(){
 }
 function create(recover,thenEnable=false) {
   sheet(recover?'导入资产账户':'创建本机账户',recover)
-  add(node('p','账户私钥加密保存在这台手机。请尽快设置锁屏密码并备份私钥，卸载或清除数据会丢失未备份的密钥。'))
-  if(thenEnable)add(node('p','同时生成模拟芯片并向 NNI 申请心跳奖励。模拟芯片的权重为真实芯片的 1/100。'))
+  add(node('p','私钥加密保存在本机。请设置锁屏密码并备份私钥。卸载或清除数据会丢失未备份的私钥和设备身份。'))
+  if(thenEnable)add(node('p','将生成模拟芯片并提交设备指纹和公钥，自动加入 NNI。每台设备限一个奖励身份，权重为真实芯片的 1/100。'))
   const key=recover?field('资产私钥','仅用于本机签名','','password'):null
   action(thenEnable?'创建并开启心跳':recover?'确认导入':'确认创建',async()=>{
     const wallet=recover?importKey(key.value.trim()):generateWallet()
@@ -223,7 +223,9 @@ async function balance(){
     }
   }catch(e){if(rev===seq)$('balanceStatus').textContent=e.message}
 }
+click('alerts',()=>Host.alerts())
 function paintPulse(d) {
+  $('alerts').hidden=!d.active||!Host.needsAlerts()
   state.pulse=d
   $('online').textContent=!d.active?'已停止':d.time && Date.now()/1000-d.time<600?'运行中':'等待确认'
   $('pulseStatus').textContent=d.active?(d.message||'正在发送首次心跳'):'开启后在后台定期发送心跳，模拟芯片的奖励权重为真实芯片的 1/100。'
@@ -237,7 +239,7 @@ async function enable() {
     if(!state.pulse.bound)await request('bind')
     await request('start')
     paintPulse(await request('pulse'));await balance()
-  } finally {$('toggle').disabled=false}
+  } catch(e){$('pulseStatus').textContent=e.message;throw e} finally {$('toggle').disabled=false}
 }
 click('toggle',async()=>{
   if(state.pulse.active){await request('stop');notify('正在停止心跳');return}
@@ -321,7 +323,8 @@ async function market(){
   $('spark').setAttribute('d','')
   const data=await request('candles').catch(()=>null)
   const points=(data?.candles||[]).map(v=>Number(v.close)).filter(Number.isFinite)
-  $('plot').hidden=points.length<2
+  $('plot').toggleAttribute('hidden',points.length<2)
+  $('chartHint').textContent=points.length<2?'每枚 AIC 的池内价格 · 近 24 小时暂无走势':'每枚 AIC 的池内价格 · 近 24 小时'
   if(points.length>1){
     const min=Math.min(...points),delta=Math.max(...points)-min
     $('spark').setAttribute('d',points.map((x,i)=>(i?'L':'M')+(i*320/(points.length-1))+','+(delta?70-64*(x-min)/delta:38)).join(' '))
@@ -356,8 +359,8 @@ function show(next) {
     btn.classList.toggle('on',selected)
   }
   $('title').textContent=next==='chat'?state.name:next==='assets'?'NNI 资产':'Bancor'
-  $('top').textContent=next==='chat'?'模型设置':next==='assets'?'切换账户':'刷新行情'
-  click('top',next==='chat'?settings:next==='assets'?accounts:market)
+  $('top').textContent=next==='chat'?'模型设置':next==='assets'?'刷新余额':'刷新行情'
+  click('top',next==='chat'?settings:next==='assets'?balance:market)
   if(next==='chat')drawChat()
   if(next==='bancor')market().catch(error)
   if(next==='assets'){

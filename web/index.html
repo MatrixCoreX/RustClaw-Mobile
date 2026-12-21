@@ -24,13 +24,13 @@
 <p id="balanceStatus" class="micro"></p>
 <div class="line actions"><button id="transfer">转账</button><button class="soft" id="manage">账户与备份</button></div>
 <div class="card"><div class="line"><b>心跳奖励</b><span class="badge" id="online">未开启</span></div>
-<p id="pulseStatus"></p><small id="last"></small><button id="toggle">开启心跳奖励</button></div>
+<p id="pulseStatus"></p><small id="last"></small><button id="toggle">开启心跳奖励</button><button id="alerts" class="link" hidden>允许显示心跳通知</button></div>
 <div class="line"><h2>最近流水</h2><button class="link" id="refresh">刷新</button></div>
 <div id="history"></div>
 </section>
 <section id="bancor" hidden>
 <div class="card chart"><div class="line"><b>AIC / USD</b><span id="trend" class="badge">—</span></div>
-<h1 id="price">—</h1><small>每枚 AIC 的池内价格 · 近 24 小时</small>
+<h1 id="price">—</h1><small id="chartHint">每枚 AIC 的池内价格 · 近 24 小时</small>
 <svg id="plot" viewBox="0 0 320 76" preserveAspectRatio="none"><path id="spark" d="M0,40 L320,40"/></svg>
 <div class="line micro" id="reserves"></div></div>
 <div class="card">
