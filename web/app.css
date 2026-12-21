@@ -74,7 +74,7 @@ dialog::backdrop{background:#08191570}
 #bancor .chart h1{font-size:23px;margin:4px 0 0}
 #bancor #plot{height:44px;margin:4px 0}
 #reserves{flex-wrap:wrap;gap:2px 8px;font-size:12px}
-#reserves:before{content:"池内储备"}
+#reserves:before{content:attr(aria-label)}
 .tradeCard .seg{margin:0}
 .funds{padding:14px 0 10px;border-bottom:1px solid var(--border)}
 .funds strong{display:block;color:var(--accent);font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -90,3 +90,40 @@ dialog::backdrop{background:#08191570}
 .tradeFooter{padding:7px 18px 10px;flex:none;background:var(--bg)}
 .tradeFooter #preview{margin:0}
 @media(max-height:540px){.tradeFooter{padding-block:3px}#bancor .chart{display:none}#tradeScroll{padding-top:0}}
+header strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+header .logo,#language,#top,.banner button{flex:none}
+#language{padding:4px 10px;font-size:13px;min-width:44px;border-radius:14px}
+#address{font-size:13px;overflow-wrap:anywhere}
+#history .line>*{min-width:0;overflow-wrap:anywhere}
+#history .line>b{text-align:right}
+.device{border-top:1px solid var(--border);margin-top:16px;padding-top:10px}
+.device select{font-size:14px;margin:10px 0 8px;padding:8px 12px}
+#deviceKey{font-size:13px;margin:0;user-select:all}
+#board{margin-top:12px;padding:13px 11px 10px;border-radius:16px;border:1px solid #10b98138;
+  display:grid;grid-template-columns:repeat(8,1fr);gap:5px;
+  background:radial-gradient(circle at 18% 12%,#10b9812e,transparent 30%),radial-gradient(circle at 84% 70%,#22c55e1f,transparent 32%),#102724}
+#board i{height:clamp(14px,4.2vw,22px);border:1px solid #ffffff24;background:#ffffff12;border-radius:5px}
+#board[data-phase=active] i{border-color:#4ade8057;background:#34d39945;box-shadow:0 0 9px #34d39930,inset 0 0 0 1px #ffffff0e}
+#board[data-phase=pending] i{border-color:#93c5fd55;background:#93c5fd30}
+#board[data-phase=idle]{background:var(--bg);border-color:var(--border)}
+#board[data-phase=idle] i{background:var(--border);border-color:var(--border)}
+@media(prefers-reduced-motion:no-preference){
+  #board[data-phase=active] i,#board[data-phase=pending] i{animation-name:heartbeat;animation-timing-function:ease-in-out;animation-iteration-count:infinite}
+  #board[data-phase=pending] i{animation-name:waiting}
+}
+@keyframes heartbeat{
+  0%,100%{opacity:.34;transform:scale(.98)}
+  18%{opacity:.90;transform:translateY(-3px)}
+  41%{opacity:.48;transform:translateY(1px) scale(.99)}
+  63%{opacity:1;transform:translateY(-5px) scale(1.015)}
+  81%{opacity:.40;transform:translateY(.5px) scale(.985)}
+}
+@keyframes waiting{0%,100%{opacity:.25}50%{opacity:.72}}
+@media(max-width:370px){
+  header{gap:7px;padding-inline:12px}
+  header strong{font-size:18px}
+  .actions button{padding-inline:6px;font-size:14px}
+  .card,.banner{padding:14px}
+  .banner button{padding-inline:8px}
+  nav button{padding-inline:10px}
+}

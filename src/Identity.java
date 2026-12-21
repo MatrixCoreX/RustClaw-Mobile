@@ -27,6 +27,18 @@ final class Identity {
     final String pub, fingerprint;
     private static String hex(BigInteger n) { return String.format(Locale.ROOT,"%064x",n); }
 
+    private static String point(java.security.cert.Certificate cert) {
+        java.security.spec.ECPoint p=((ECPublicKey)cert.getPublicKey()).getW();
+        return hex(p.getAffineX())+hex(p.getAffineY());
+    }
+    // A read must never enroll a new device or replace a missing key.
+    static String existingPublicKey() throws Exception {
+        KeyStore ks=KeyStore.getInstance("AndroidKeyStore");
+        ks.load(null);
+        java.security.cert.Certificate cert=ks.getCertificate(CHIP);
+        return cert==null ? "" : point(cert);
+    }
+
     Identity(Context app) throws Exception {
         String id = Settings.Secure.getString(app.getContentResolver(),Settings.Secure.ANDROID_ID);
         if (id==null || !id.matches("[0-9a-fA-F]{1,16}") || id.matches("0+")) throw new Client.Warning("无法获取本机标识");
@@ -43,8 +55,7 @@ final class Identity {
             g.generateKeyPair();
         }
         key=(PrivateKey)ks.getKey(CHIP,null);
-        java.security.spec.ECPoint p=((ECPublicKey)ks.getCertificate(CHIP).getPublicKey()).getW();
-        pub=hex(p.getAffineX())+hex(p.getAffineY());
+        pub=point(ks.getCertificate(CHIP));
     }
     JSONObject claim() throws Exception {
         return new JSONObject().put("device_pubkey",pub).put("simulated_fingerprint",fingerprint);

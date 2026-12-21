@@ -131,9 +131,23 @@ final class Client {
 
     Object call(String op, JSONObject data) throws Exception {
         switch (op) {
-        case "init": return new JSONObject().put("name",label).put("settings",publicSettings())
+        case "init": return new JSONObject().put("name",label).put("language",UiText.language(app)).put("settings",publicSettings())
             .put("history",vault.read("history")).put("address",vault.read("address"))
-            .put("owner",vault.read("owner")).put("pulse",Pulse.status(vault));
+            .put("owner",vault.read("owner")).put("pulse",Pulse.status(app,vault));
+        case "language":
+            String lang=data.getString("language");
+            if(!"en".equals(lang) && !"zh".equals(lang)) throw new IllegalArgumentException();
+            if(!app.getSharedPreferences("ui",0).edit().putString("language",lang).commit())
+                throw new Warning("无法保存语言设置，请重试");
+            return lang;
+        case "deviceKey": return Identity.existingPublicKey();
+        case "copyPublicKey":
+            String pubText=data.getString("key");
+            if(!pubText.matches("PUB_(K1|R1)_[1-9A-HJ-NP-Za-km-z]{50}|[1-9A-HJ-NP-Za-km-z]{44,45}|[0-9a-f]{128}"))
+                throw new Warning("公钥格式有误");
+            app.getSystemService(android.content.ClipboardManager.class)
+                .setPrimaryClip(android.content.ClipData.newPlainText("NNI",pubText));
+            return true;
         case "settings": return update(data);
         case "chat": return chat(data);
         case "history": vault.write("history",data.getJSONArray("items").toString()); return true;
@@ -147,7 +161,7 @@ final class Client {
                 vault.write("address",data.getString("pub"));
             }
             return true;
-        case "pulse": return Pulse.status(vault);
+        case "pulse": return Pulse.status(app,vault);
         case "stop":
             vault.write("enabled","0");
             app.stopService(new Intent(app,Pulse.class));

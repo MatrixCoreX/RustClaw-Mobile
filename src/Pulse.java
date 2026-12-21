@@ -2,11 +2,13 @@ package one.matrixai.mobile;
 
 import android.app.*;
 import android.content.Intent;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.IBinder;
 import java.util.concurrent.*;
 import org.json.JSONObject;
 
-public final class Pulse extends Service {
+public final class Pulse extends Service implements SharedPreferences.OnSharedPreferenceChangeListener {
     private static final String CHANNEL="nni_presence";
     private static final int NOTICE=731;
     static volatile boolean active;
@@ -18,21 +20,33 @@ public final class Pulse extends Service {
     private static String describe(Exception e) {
         return e instanceof Client.Warning ? e.getMessage() : "连接中断，稍后自动重试";
     }
-    static JSONObject status(Vault v) throws Exception {
+    static JSONObject status(Context app,Vault v) throws Exception {
         String result=v.read("lastPulse");
         JSONObject d=result.isEmpty()?new JSONObject():new JSONObject(result);
+        if(d.has("message"))d.put("message",UiText.t(app,d.getString("message")));
         String owner=v.read("owner");
         return d.put("active",active).put("bound",!owner.isEmpty() && owner.equals(v.read("bound")));
     }
+    private volatile String lastNotice="正在验证本机";
+    private void createChannel() {
+        getSystemService(NotificationManager.class).createNotificationChannel(
+            new NotificationChannel(CHANNEL,UiText.t(this,"NNI 心跳状态"),NotificationManager.IMPORTANCE_LOW));
+    }
+    @Override public void onSharedPreferenceChanged(SharedPreferences prefs,String key) {
+        if(!"language".equals(key) || !active || ended)return;
+        createChannel();
+        getSystemService(NotificationManager.class).notify(NOTICE,notification(lastNotice));
+    }
     private Notification notification(String text) {
+        lastNotice=text;
         int flags=PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
         PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,Pulse.class).setAction("stop"),flags);
         return new Notification.Builder(this,CHANNEL)
             .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
-            .setContentTitle("NNI 心跳奖励").setContentText(text).setOngoing(true).setOnlyAlertOnce(true)
+            .setContentTitle(UiText.t(this,"NNI 心跳奖励")).setContentText(UiText.t(this,text)).setOngoing(true).setOnlyAlertOnce(true)
             .setContentIntent(PendingIntent.getActivity(this,2,new Intent(this,Main.class)
                 .setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP),flags))
-            .addAction(new Notification.Action.Builder(null,"停止心跳",stop).build()).build();
+            .addAction(new Notification.Action.Builder(null,UiText.t(this,"停止心跳"),stop).build()).build();
     }
     @Override public IBinder onBind(Intent i){return null;}
     @Override public int onStartCommand(Intent intent,int flags,int id) {
@@ -42,8 +56,8 @@ public final class Pulse extends Service {
             stopSelf(); return START_NOT_STICKY;
         }
         if(active) return START_STICKY;
-        getSystemService(NotificationManager.class).createNotificationChannel(
-            new NotificationChannel(CHANNEL,"NNI 心跳状态",NotificationManager.IMPORTANCE_LOW));
+        createChannel();
+        getSharedPreferences("ui",0).registerOnSharedPreferenceChangeListener(this);
         startForeground(NOTICE,notification("正在验证本机"));
         active=true;
         client=new Client(getApplicationContext(),vault,getPackageName().endsWith(".lab"),"");
@@ -53,6 +67,7 @@ public final class Pulse extends Service {
     private void beat() {
         int wait=65;
         String message;
+        boolean confirmed=false;
         JSONObject state = new JSONObject();
         try {
             if(ended || !"1".equals(vault.read("enabled"))) {stopSelf(); return;}
@@ -85,16 +100,20 @@ public final class Pulse extends Service {
             state.put("next",r.getLong("heartbeat_at_unix")+wait);
             state.put("time",r.getLong("heartbeat_at_unix")).put("count",r.getLong("heartbeat_count"))
                 .put("eligible",r.getBoolean("reward_eligible"));
+            confirmed=true;
             message=r.getBoolean("reward_eligible") ? "心跳已确认，已参与本期奖励" : "心跳已确认，暂未计入奖励";
-        } catch(Exception ex) {message=describe(ex);}
+        } catch(Exception ex) {
+            message=describe(ex);
+        }
         if(ended) return;
         try {
-            vault.write("lastPulse",state.put("message",message).toString());
+            vault.write("lastPulse",state.put("confirmed",confirmed).put("message",message).toString());
             getSystemService(NotificationManager.class).notify(NOTICE,notification(message));
         } catch(Exception ignored) {}
         if(!ended) worker.schedule(this::beat,wait,TimeUnit.SECONDS);
     }
     @Override public void onDestroy() {
+        getSharedPreferences("ui",0).unregisterOnSharedPreferenceChangeListener(this);
         ended=true; active=false; worker.shutdownNow(); stopForeground(true); super.onDestroy();
     }
 }

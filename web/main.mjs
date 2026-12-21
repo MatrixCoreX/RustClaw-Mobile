@@ -1,5 +1,7 @@
+import {t,locale,setLanguage} from './i18n.mjs'
+import {createBoard,pulsePhase} from './pulse.mjs'
 import {accountFunds,paymentState} from './funds.mjs'
-import {generateWallet, backup, importKey, address, units, amount, checkIntent, signIntent} from './wallet.mjs'
+import {generateWallet, backup, importKey, publicAddress, deviceFormats, address, units, amount, checkIntent, signIntent} from './wallet.mjs'
 const $=id=>document.getElementById(id), dialog=document.querySelector('dialog')
 const callbacks=new Map()
 let id=0, state, history=[], page='chat', busy=false, tick, secretView=false, timer, quote=null, side='buy', historyQueue=Promise.resolve()
@@ -29,7 +31,7 @@ function notify(text) {
   timer=setTimeout(()=>$('notice').hidden=true,4200)
 }
 function error(e){
-  const message=e.message||'暂时无法完成，请重试'
+  const message=e.message||t('暂时无法完成，请重试','Unable to finish. Please try again.')
   if(dialog.open) {
     $('error').textContent=message
     $('error').scrollIntoView({block:'nearest'})
@@ -90,27 +92,27 @@ window.handleBack=()=>{
 dialog.addEventListener('cancel',e=>{e.preventDefault();close()})
 click('close',close)
 function settings() {
-  sheet('连接大模型',true)
-  add(node('p','支持 OpenAI 兼容接口。消息仅发送给你选择的服务。'))
-  const url=field('服务地址','https://…/v1',state.settings.url,'url')
-  const model=field('模型名称','输入模型名称',state.settings.model)
-  const key=field('API Key',state.settings.ready?'留空沿用当前地址的密钥':'仅加密保存在本机','','password')
+  sheet(t('连接大模型','Set up a model'),true)
+  add(node('p',t('支持 OpenAI 兼容接口。消息仅发送给你选择的服务。','Use an OpenAI-compatible endpoint. Messages go only to the service you choose.')))
+  const url=field(t('服务地址','Service URL'),'https://…/v1',state.settings.url,'url')
+  const model=field(t('模型名称','Model name'),t('输入模型名称','Enter the model name'),state.settings.model)
+  const key=field('API Key',state.settings.ready?t('留空沿用当前地址的密钥','Leave blank to keep the key for this URL'):t('仅加密保存在本机','Encrypted on this device only'),'','password')
   const save=async(remove)=>{
-    if(busy)throw Error('请等待回复完成')
+    if(busy)throw Error(t('请等待回复完成','Wait for the reply to finish.'))
     state.settings=await request('settings',{url:url.value,model:model.value,key:key.value,remove})
-    close(); drawChat(); notify(remove?'已清除密钥':'已保存')
+    close(); drawChat(); notify(remove?t('已清除密钥','API key removed'):t('已保存','Saved'))
   }
-  action('保存',()=>save(false))
-  if(state.settings.ready)action('清除密钥',()=>save(true),'soft')
+  action(t('保存','Save'),()=>save(false))
+  if(state.settings.ready)action(t('清除密钥','Remove API key'),()=>save(true),'soft')
 }
 function drawChat() {
   const ready=state.settings.ready
   document.querySelector('.intro').hidden=!!history.length
-  $('tip').textContent=ready?state.settings.model+' · 支持连续对话':'连接大模型，开始你的第一段对话。'
+  $('tip').textContent=ready?state.settings.model+t(' · 支持连续对话',' · Ready to chat'):t('连接大模型，开始你的第一段对话。','Connect a model to start your first conversation.')
   $('configure').hidden=ready
   $('clear').hidden=!history.length
   $('turns').replaceChildren(...history.map(m=>node('div',m.content,'bubble '+m.role)))
-  if(busy)$('turns').append(node('div','正在回复…','bubble'))
+  if(busy)$('turns').append(node('div',t('正在回复…','Replying…'),'bubble'))
   $('messages').scrollTop=$('messages').scrollHeight
 }
 function saveHistory() {
@@ -126,7 +128,7 @@ click('send',async()=>{
   if(!content || busy)return
   if(content.length>=48 && content.length<=52){
     let priv=false; try { importKey(content);priv=true }catch{}
-    if(priv)throw Error('不能将资产私钥发送给模型')
+    if(priv)throw Error(t('不能将资产私钥发送给模型','You cannot send an asset private key to the model.'))
   }
   history.push({role:'user',content})
   $('input').value=''; $('input').style.height=''
@@ -143,35 +145,35 @@ click('send',async()=>{
 $('input').oninput=()=>{const el=$('input');el.style.height='auto';el.style.height=el.scrollHeight+'px'}
 click('configure',settings)
 click('clear',()=>{
-  if(busy)throw Error('请等待回复完成')
-  sheet('清空对话？')
-  add(node('p','本机保存的对话将被删除。资产账户和模型设置会保留。'))
-  action('确认清空',async()=>{history=[];await saveHistory();drawChat();close()})
+  if(busy)throw Error(t('请等待回复完成','Wait for the reply to finish.'))
+  sheet(t('清空对话？','Clear chat?'))
+  add(node('p',t('本机保存的对话将被删除。资产账户和模型设置会保留。','This deletes local chat history. Your account and model settings will be kept.')))
+  action(t('确认清空','Clear chat'),async()=>{history=[];await saveHistory();drawChat();close()})
 })
-const short=s=>s.slice(0,8)+'…'+s.slice(-6)
-const time=t=>new Date(t*1000).toLocaleString('zh-CN',{hour12:false})
+const short=s=>publicAddress(s).slice(0,12)+'…'+s.slice(-5)
+const time=t=>new Date(t*1000).toLocaleString(locale(),{hour12:false})
 const trim=x=>String(x).replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'')
 async function pick(pub) {
   await request('watch',{pub});state.address=pub;close();show('assets')
 }
 function accounts(){
-  sheet('资产账户')
+  sheet(t('资产账户','Asset account'))
   if(state.owner){
-    add(node('p','本机账户','micro'),node('p',state.owner,'key'))
-    action('使用本机账户',()=>pick(state.owner))
+    add(node('p',t('本机账户','Local account'),'micro'),node('p',publicAddress(state.owner),'key'))
+    action(t('使用本机账户','Use local account'),()=>pick(state.owner))
   }else{
-    action('创建本机账户',()=>create(false))
-    action('导入已有账户',()=>create(true),'soft')
+    action(t('创建本机账户','Create local account'),()=>create(false))
+    action(t('导入已有账户','Import existing account'),()=>create(true),'soft')
   }
-  const watch=field('查看其他地址','输入完整资产公钥')
-  action('仅查看余额与流水',()=>pick(address(watch.value.trim())),'soft')
+  const watch=field(t('查看其他地址','View another address'),t('输入完整资产公钥','Enter the full asset public key'))
+  action(t('仅查看余额与流水','View balance and activity only'),()=>pick(address(watch.value.trim())),'soft')
 }
 function create(recover,thenEnable=false) {
-  sheet(recover?'导入资产账户':'创建本机账户',recover)
-  add(node('p','私钥加密保存在本机。请设置锁屏密码并备份私钥。卸载或清除数据会丢失未备份的私钥和设备身份。'))
-  if(thenEnable)add(node('p','将生成模拟芯片并提交设备指纹和公钥，自动加入 NNI。每台设备限一个奖励身份，权重为真实芯片的 1/100。'))
-  const key=recover?field('资产私钥','仅用于本机签名','','password'):null
-  action(thenEnable?'创建并开启心跳':recover?'确认导入':'确认创建',async()=>{
+  sheet(recover?t('导入资产账户','Import asset account'):t('创建本机账户','Create local account'),recover)
+  add(node('p',t('私钥加密保存在本机。请设置锁屏密码并备份私钥。卸载或清除数据会丢失未备份的私钥和设备身份。','Private keys are encrypted on this phone. Set a screen lock and back up your key. Uninstalling or clearing app data deletes your device identity and any keys you have not backed up.')))
+  if(thenEnable)add(node('p',t('将生成模拟芯片并提交设备指纹和公钥，自动加入 NNI。每台设备限一个奖励身份，权重为真实芯片的 1/100。','A simulated chip will be created. Your device fingerprint and public key will be submitted to join NNI. Each device can have one reward identity. A simulated chip has 1/100 of a hardware chip’s reward weight.')))
+  const key=recover?field(t('资产私钥','Asset private key'),t('仅用于本机签名','For signing locally only'),'','password'):null
+  action(thenEnable?t('创建并开启心跳','Create and start heartbeat'):recover?t('确认导入','Confirm import'):t('确认创建','Create account'),async()=>{
     const wallet=recover?importKey(key.value.trim()):generateWallet()
     await request('wallet',wallet)
     state.owner=state.address=wallet.pub
@@ -181,16 +183,49 @@ function create(recover,thenEnable=false) {
   })
 }
 click('accounts',accounts)
-click('copy',()=>{if(state.address){Host.copyAddress(state.address);notify('资产公钥已复制')}})
+click('copy',async()=>{
+  if(!state.address)return
+  await request('copyPublicKey',{key:publicAddress(state.address)})
+  notify(t('资产公钥已复制','Asset public key copied'))
+})
+let deviceKeys=null, deviceRead=0
+function displayDevice(){
+  $('copyDevice').hidden=$('deviceDetails').hidden=!deviceKeys
+  $('deviceKey').textContent=deviceKeys?.[$('deviceFormat').value]||''
+  $('deviceHint').textContent=deviceKeys?
+    t('用于识别这台手机，不能用于收款。','Identifies this phone. Cannot receive funds.'):
+    t('开启心跳奖励后，可在这里查看公钥。','Start heartbeat to see your device key here.')
+}
+async function loadDeviceKey(){
+  const rev=++deviceRead
+  try{
+    const raw=await request('deviceKey')
+    if(rev!==deviceRead)return
+    deviceKeys=raw?deviceFormats(raw):null
+    displayDevice()
+  }catch{
+    if(rev!==deviceRead)return
+    deviceKeys=null
+    displayDevice()
+    $('deviceHint').textContent=t('暂时无法读取设备公钥，请刷新。','Could not read the device key. Tap Refresh to retry.')
+  }
+}
+$('deviceFormat').onchange=displayDevice
+click('copyDevice',async()=>{
+  const key=deviceKeys?.[$('deviceFormat').value]
+  if(!key)return
+  await request('copyPublicKey',{key})
+  notify(t('设备公钥已复制','Device public key copied'))
+})
 click('manage',()=>{
   if(!state.owner)return accounts()
-  sheet('本机账户')
-  add(node('p',state.owner,'key'),node('p','请在安全环境中手抄备份，任何人取得私钥后都能使用你的资产。请勿把私钥发给他人或模型。'))
-  action('验证身份并查看私钥',async()=>{
+  sheet(t('本机账户','Local account'))
+  add(node('p',publicAddress(state.owner),'key'),node('p',t('请在安全环境中手抄备份，任何人取得私钥后都能使用你的资产。请勿把私钥发给他人或模型。','Write your private key down in a safe place. Anyone with it can spend your funds. Never send it to another person or a model.')))
+  action(t('验证身份并查看私钥','Verify identity to view private key'),async()=>{
     const secret=await request('unlock')
-    sheet('备份私钥',true)
-    add(node('p','请离线保存，离开应用后会自动隐藏。'),node('p',backup(secret),'key'))
-    action('已记录，隐藏私钥',close)
+    sheet(t('备份私钥','Back up private key'),true)
+    add(node('p',t('请离线保存，离开应用后会自动隐藏。','Store this key offline. It will be hidden when you leave the app.')),node('p',backup(secret),'key'))
+    action(t('已记录，隐藏私钥','Backed up, hide key'),close)
   })
 })
 let seq=0, lastRead=0, reading=false
@@ -209,14 +244,14 @@ async function balance(silent=false){
   const pub=state.address, rev=++seq
   lastRead=Date.now()
   reading=!!pub
-  $('address').textContent=pub?(pub===state.owner?'本机 · ':'只读 · ')+short(pub):'还没有资产账户'
+  $('address').textContent=pub?(pub===state.owner?t('本机 · ','Local · '):t('只读 · ','View · '))+short(pub):t('还没有资产账户','No asset account yet')
   $('copy').hidden=!pub
-  $('manage').textContent=state.owner?'账户与备份':'创建或导入账户'
+  $('manage').textContent=state.owner?t('账户与备份','Account & backup'):t('创建或导入账户','Add account')
   $('transfer').disabled=!pub || state.owner!==pub
   if(!silent){
     $('history').replaceChildren()
     $('aic').textContent=$('usd').textContent='—'
-    $('balanceStatus').textContent=pub?'查询中…':'创建本机账户，或输入公钥查看资产。'
+    $('balanceStatus').textContent=pub?t('查询中…','Loading…'):t('创建本机账户，或输入公钥查看资产。','Create a local account or enter a public key to view assets.')
   }
   if(!pub)return
   try{
@@ -224,12 +259,12 @@ async function balance(silent=false){
     if(rev!==seq)return
     $('aic').textContent=trim(b.account.aic_balance)
     $('usd').textContent=trim(b.account.usd_balance)
-    $('balanceStatus').textContent='已更新 · '+new Date().toLocaleTimeString()
+    $('balanceStatus').textContent=t('已更新 · ','Updated · ')+new Date().toLocaleTimeString(locale())
     $('history').replaceChildren()
     const list=b.activity.transactions
-    if(!list.length)$('history').append(node('p','还没有资产流水'))
+    if(!list.length)$('history').append(node('p',t('还没有资产流水','No activity yet')))
     for(const entry of list) {
-      const title=({heartbeat_reward_credit:'心跳奖励',asset_transfer:'转账',bancor_buy:'买入',bancor_sell:'卖出'})[entry.transaction_kind]||'账户变动'
+      const title=({heartbeat_reward_credit:t('心跳奖励','Heartbeat reward'),asset_transfer:t('转账','Transfer'),bancor_buy:t('买入','Buy'),bancor_sell:t('卖出','Sell')})[entry.transaction_kind]||t('账户变动','Account activity')
       const rows=entry.flows.filter(x=>x.from?.address===pub||x.to?.address===pub)
       const item=node('div','','line')
       const detail=node('div',title)
@@ -238,81 +273,88 @@ async function balance(silent=false){
       item.append(detail,node('b',rows.map(x=>(x.to?.address===pub?'+':'−')+trim(x.amount)+' '+x.asset).join(' / ')))
       $('history').append(item)
     }
-  }catch(e){if(rev===seq)$('balanceStatus').textContent=(silent?'刷新失败，显示上次余额。':'')+e.message}
+  }catch(e){if(rev===seq)$('balanceStatus').textContent=(silent?t('刷新失败，显示上次余额。','Refresh failed. Showing the previous balance. '):'')+e.message}
   finally{if(rev===seq)reading=false}
 }
 click('alerts',()=>Host.alerts())
 function paintPulse(d) {
   $('alerts').hidden=!d.active||!Host.needsAlerts()
   state.pulse=d
-  $('online').textContent=!d.active?'已停止':d.time && Date.now()/1000-d.time<600?'运行中':'等待确认'
-  $('pulseStatus').textContent=d.active?(d.message||'正在发送首次心跳'):'开启后在后台定期发送心跳，模拟芯片的奖励权重为真实芯片的 1/100。'
-  $('last').textContent=d.time?'最近确认 '+time(d.time)+' · 累计 '+d.count+' 次':''
-  $('toggle').textContent=d.active?'停止心跳':'开启心跳奖励'
+  const phase=pulsePhase(d)
+  $('board').dataset.phase=phase
+  $('online').textContent=phase==='idle'?t('已停止','Stopped'):phase==='active'?t('运行中','Running'):
+    d.confirmed===false?t('重试中','Retrying'):d.time && d.eligible===false?t('暂未计奖','Not eligible'):t('等待确认','Pending')
+  $('pulseStatus').textContent=d.active?(d.message||t('正在发送首次心跳','Sending the first heartbeat…')):t('开启后在后台定期发送心跳，模拟芯片的奖励权重为真实芯片的 1/100。','Send periodic heartbeats in the background. A simulated chip has 1/100 of a hardware chip’s reward weight.')
+  if(phase==='pending' && d.time && d.confirmed!==false && d.eligible){
+    $('pulseStatus').textContent=t('正在等待新的心跳确认…','Waiting for a new heartbeat confirmation…')
+  }
+  $('last').textContent=d.time?t('最近确认 ','Last confirmed ')+time(d.time)+t(' · 累计 ',' · Total ')+d.count+t(' 次',''):''
+  $('toggle').textContent=d.active?t('停止心跳','Stop heartbeat'):t('开启心跳奖励','Start heartbeat')
 }
 async function enable() {
   $('toggle').disabled=true
-  $('pulseStatus').textContent='正在验证手机身份…'
+  $('pulseStatus').textContent=t('正在验证手机身份…','Verifying this phone…')
   try {
     if(!state.pulse.bound)await request('bind')
     await request('start')
     paintPulse(await request('pulse'));await balance()
-  } catch(e){$('pulseStatus').textContent=e.message;throw e} finally {$('toggle').disabled=false}
+  } catch(e){$('pulseStatus').textContent=e.message;throw e} finally {$('toggle').disabled=false;loadDeviceKey()}
 }
 click('toggle',async()=>{
-  if(state.pulse.active){await request('stop');notify('正在停止心跳');return}
+  if(state.pulse.active){await request('stop');notify(t('正在停止心跳','Stopping heartbeat…'));return}
   if(!state.owner)return create(false,true)
   if(state.pulse.bound)return enable()
-  sheet('开启心跳奖励')
-  add(node('p','将本机模拟芯片与 '+short(state.owner)+' 绑定，自动申请加入白名单。每台设备只允许一个奖励身份。'))
-  action('绑定并开启',async()=>{close();await enable()})
+  sheet(t('开启心跳奖励','Start heartbeat'))
+  add(node('p',t('将本机模拟芯片与 ','Link this simulated chip to ')+short(state.owner)+t(' 绑定，自动申请加入白名单。每台设备只允许一个奖励身份。',' and request automatic enrollment. Only one reward identity is allowed per device.')))
+  action(t('绑定并开启','Link and start'),async()=>{close();await enable()})
 })
-click('refresh',balance)
+function refreshAssets(){loadDeviceKey();return balance()}
+click('refresh',refreshAssets)
 function requireOwner(){
-  if(!state.owner)throw Error('请先在资产页创建或导入本机账户')
-  if(state.address!==state.owner)throw Error('当前是只读地址，请先切换到本机账户')
+  if(!state.owner)throw Error(t('请先在资产页创建或导入本机账户','Create or import a local account in Assets first.'))
+  if(state.address!==state.owner)throw Error(t('当前是只读地址，请先切换到本机账户','This is a read-only address. Switch to the local account first.'))
   return state.owner
 }
 function confirm(c,d){
   const p=checkIntent(c,d), trade=d.type==='trade'
-  sheet(trade?'确认兑换':'确认转账')
-  add(node('small','资产账户'),node('p',d.pub,'key'))
+  sheet(trade?t('确认兑换','Confirm trade'):t('确认转账','Confirm transfer'))
+  add(node('small',t('资产账户','Asset account')),node('p',publicAddress(d.pub),'key'))
   if(trade){
     const [input,output]=d.side==='buy'?['USD','AIC']:['AIC','USD']
-    add(stat('支付',amount(p.input_units)+' '+input),stat('手续费（已含）',amount(p.quoted_fee_units)+' '+input),
-        stat('预计收到',amount(p.quoted_output_units)+' '+output),stat('最少收到',amount(p.min_output_units)+' '+output))
+    add(stat(t('支付','Pay'),amount(p.input_units)+' '+input),stat(t('手续费（已含）','Fee included'),amount(p.quoted_fee_units)+' '+input),
+        stat(t('预计收到','Estimated output'),amount(p.quoted_output_units)+' '+output),stat(t('最少收到','Minimum received'),amount(p.min_output_units)+' '+output))
   }else{
-    add(node('small','收款地址'),node('p',d.to,'key'),stat('转账金额',amount(p.amount_units)+' '+p.asset),node('p','备注 '+(p.memo||'无')))
+    add(node('small',t('收款地址','Recipient')),node('p',publicAddress(d.to),'key'),stat(t('转账金额','Amount'),amount(p.amount_units)+' '+p.asset),node('p',t('备注 ','Memo · ')+(p.memo||t('无','None'))))
   }
-  add(node('p','有效至 '+time(p.expires_at_unix)+'。完成后无法撤销。','micro'))
-  action('验证并确认',async()=>{
+  add(node('p',t('有效至 ','Expires ')+time(p.expires_at_unix)+t('。完成后无法撤销。','. This action cannot be undone.'),'micro'))
+  action(t('验证并确认','Verify and confirm'),async()=>{
     const secret=await request('unlock')
-    if(!dialog.open || requireOwner()!==d.pub)throw Error('确认已失效')
+    if(!dialog.open || requireOwner()!==d.pub)throw Error(t('确认已失效','Confirmation expired.'))
     const payload=signIntent(c,d,secret)
     close()
-    notify('正在提交，请勿重复操作')
+    notify(t('正在提交，请勿重复操作','Submitting. Do not submit again.'))
     try{
       const r=await request(trade?'confirmTrade':'confirmTransfer',payload)
       if(trade?(r.status!=='bancor_trade_completed'||r.trade.quote_id!==p.quote_id):
-          (r.status!=='asset_transfer_completed'||r.transfer.transfer_id!==p.transfer_id)) throw Error('回执不匹配')
+          (r.status!=='asset_transfer_completed'||r.transfer.transfer_id!==p.transfer_id)) throw Error(t('回执不匹配','Receipt mismatch'))
       show('assets')
-      notify(trade?'兑换已完成':'转账已完成')
-    }catch(e){notify(e.message+'。请先核对资产流水，避免重复提交。')}
+      notify(trade?t('兑换已完成','Trade completed'):t('转账已完成','Transfer completed'))
+    }catch(e){notify(e.message+t('。请先核对资产流水，避免重复提交。',' Check your activity before trying again.'))}
   })
 }
 click('transfer',()=>{
   const pub=requireOwner()
-  sheet('发起转账')
-  const to=field('收款地址','收款方资产公钥')
+  sheet(t('发起转账','Send funds'))
+  const to=field(t('收款地址','Recipient'),t('收款方资产公钥','Recipient’s asset public key'))
   const asset=node('select','')
   for(const s of ['AIC','USD'])asset.append(node('option',s))
-  add(node('label','转出资产'),asset)
-  const input=field('金额','0.00');input.inputMode='decimal'
-  const memo=field('备注（选填）','将出现在公开流水中')
-  action('核对转账',async()=>{
+  add(node('label',t('转出资产','Asset to send')),asset)
+  const input=field(t('金额','Amount'),'0.00');input.inputMode='decimal'
+  const memo=field(t('备注（选填）','Memo (optional)'),t('将出现在公开流水中','Visible in public activity'))
+  action(t('核对转账','Review transfer'),async()=>{
     const d={type:'transfer',pub,to:address(to.value.trim()),asset:asset.value,value:input.value,memo:memo.value.trim()}
-    if(d.pub===d.to)throw Error('收款地址与当前账户相同')
-    if(new TextEncoder().encode(d.memo).length>256)throw Error('备注过长')
+    if(d.pub===d.to)throw Error(t('收款地址与当前账户相同','The recipient is your current account.'))
+    if(new TextEncoder().encode(d.memo).length>256)throw Error(t('备注过长','Memo is too long.'))
     const c=await request('transfer',{request_id:crypto.randomUUID(),authorization_mode:'asset_owner',
       from_asset_owner_pubkey:pub,to_asset_owner_pubkey:d.to,asset:d.asset,amount:amount(units(d.value)),
       signing_payload_schema_version:2,memo:d.memo})
@@ -323,8 +365,8 @@ let funds=null, fundsError='', fundsSeq=0, lastFundsRead=0, previewBusy=false, d
 function renderFunds(){
   const pub=state.address, owner=state.owner
   const info=paymentState({pub,owner,funds,side,value:$('pay').value,error:fundsError})
-  $('tradeAccount').textContent=pub?(pub===owner?'本机 · ':'只读 · ')+short(pub):''
-  $('fundsLabel').textContent=pub && pub!==owner?'查看余额':side==='sell'?'可卖出':'可用余额'
+  $('tradeAccount').textContent=pub?(pub===owner?t('本机 · ','Local · '):t('只读 · ','View · '))+short(pub):''
+  $('fundsLabel').textContent=pub && pub!==owner?t('查看余额','Read-only balance'):side==='sell'?t('可卖出','Available to sell'):t('可用余额','Available')
   $('available').textContent=info.display
   $('fundsHint').hidden=!info.hint
   $('fundsHint').textContent=info.hint
@@ -346,7 +388,7 @@ async function loadFunds(){
   }catch(e){
     if(fundsSeq!==seq || page!=='bancor' || pub!==state.address)return
     funds=null
-    fundsError=e.message||'余额查询失败'
+    fundsError=e.message||t('余额查询失败','Balance unavailable')
   }
   return renderFunds()
 }
@@ -362,32 +404,43 @@ $('maxPay').onclick=()=>{
 }
 function resetQuote(){
   draftVersion++
-  quote=null;$('quote').replaceChildren();$('preview').textContent='查看报价'
+  quote=null;$('quote').replaceChildren();paintQuote()
   renderFunds()
 }
 function choose(s) {
   if(side===s)return
   side=s
   for(const name of ['buy','sell'])$(name).classList.toggle('on',name===s)
-  $('payLabel').textContent='支付 '+(s==='buy'?'USD':'AIC')
+  $('payLabel').textContent=t('支付 ','Pay ')+(s==='buy'?'USD':'AIC')
   $('pay').value=''
   resetQuote()
   if(Date.now()-lastFundsRead>4000 || fundsError)loadFunds()
 }
 $('pay').oninput=resetQuote
 for(const name of ['buy','sell'])click(name,()=>choose(name))
+let lastMarket=null, hasChart=false
+function paintMarket(){
+  $('payLabel').textContent=t('支付 ','Pay ')+(side==='buy'?'USD':'AIC')
+  $('chartHint').textContent=!hasChart?t('每枚 AIC 的池内价格 · 近 24 小时暂无走势','Pool price per AIC · No data for the past 24h'):t('每枚 AIC 的池内价格 · 近 24 小时','Pool price per AIC · Last 24h')
+  const p=lastMarket
+  if(!p)return
+  $('price').textContent=trim(p.marginal_price_usd_per_aic)+' USD'
+  $('trend').textContent=p.daily_marginal_price.change_percent+t('% 今日','% today')
+  $('reserves').replaceChildren(node('span',trim(p.aic_reserve)+' AIC'),node('span',trim(p.usd_reserve)+' USD'))
+  $('tradeHint').textContent=t('手续费 ','Fee ')+(p.fee_bps/100)+t('%  ·  滑点保护 0.5%','%  ·  Slippage limit 0.5%')
+}
 async function market(){
   resetQuote()
+  paintMarket()
   const p=await request('market')
-  $('price').textContent=trim(p.marginal_price_usd_per_aic)+' USD'
-  $('trend').textContent=p.daily_marginal_price.change_percent+'% 今日'
-  $('reserves').replaceChildren(node('span',trim(p.aic_reserve)+' AIC'),node('span',trim(p.usd_reserve)+' USD'))
-  $('tradeHint').textContent='手续费 '+(p.fee_bps/100)+'%  ·  滑点保护 0.5%'
+  lastMarket=p
+  paintMarket()
   $('spark').setAttribute('d','')
   const data=await request('candles').catch(()=>null)
   const points=(data?.candles||[]).map(v=>Number(v.close)).filter(Number.isFinite)
   $('plot').toggleAttribute('hidden',points.length<2)
-  $('chartHint').textContent=points.length<2?'每枚 AIC 的池内价格 · 近 24 小时暂无走势':'每枚 AIC 的池内价格 · 近 24 小时'
+  hasChart=points.length>1
+  paintMarket()
   if(points.length>1){
     const min=Math.min(...points),delta=Math.max(...points)-min
     $('spark').setAttribute('d',points.map((x,i)=>(i?'L':'M')+(i*320/(points.length-1))+','+(delta?70-64*(x-min)/delta:38)).join(' '))
@@ -400,19 +453,27 @@ $('preview').onclick=async()=>{
   try {await previewTrade()}catch(e){error(e)}
   finally{previewBusy=false;renderFunds()}
 }
+function paintQuote(){
+  if(!quote){
+    $('preview').textContent=t('查看报价','Get quote')
+    return
+  }
+  const q=quote,buy=side==='buy'
+  const out=buy?' AIC':' USD'
+  $('quote').replaceChildren(stat(t('预计收到','Estimated output'),amount(q.output_units)+out),stat(t('手续费','Fee'),amount(q.fee_units)+(buy?' USD':' AIC')),
+    stat(t('最少收到','Minimum received'),amount(q.min_output_units)+out),stat(t('价格影响','Price impact'),(q.price_impact_bps/100)+'%'))
+  $('preview').textContent=t('核对兑换','Review trade')
+}
 async function previewTrade(){
   const version=draftVersion
-  const input=amount(units($('pay').value)), buy=side==='buy'
+  const input=amount(units($('pay').value))
   const body={side,input_amount:input,slippage_bps:50}
   if(!quote){
     const q=await request('quote',body)
     if(version!==draftVersion || page!=='bancor')return
-    if(q.side!==side || q.input_units!==units(input) || BigInt(q.min_output_units)<=0n)throw Error('报价异常，请刷新')
+    if(q.side!==side || q.input_units!==units(input) || BigInt(q.min_output_units)<=0n)throw Error(t('报价异常，请刷新','Invalid quote. Refresh and try again.'))
     quote=q
-    const out=buy?' AIC':' USD'
-    $('quote').replaceChildren(stat('预计收到',amount(q.output_units)+out),stat('手续费',amount(q.fee_units)+(buy?' USD':' AIC')),
-      stat('最少收到',amount(q.min_output_units)+out),stat('价格影响',(q.price_impact_bps/100)+'%'))
-    $('preview').textContent='核对兑换'
+    paintQuote()
     $('quote').scrollIntoView({block:'nearest'})
     return
   }
@@ -426,6 +487,10 @@ async function previewTrade(){
     confirm(c,d)
   }
 }
+function paintHeader(next){
+  $('title').textContent=next==='chat'?state.name:next==='assets'?t('NNI 资产','NNI assets'):'Bancor'
+  $('top').textContent=next==='chat'?t('模型设置','Model'):next==='assets'?t('刷新余额','Refresh'):t('刷新','Refresh')
+}
 function show(next) {
   page=next
   fundsSeq++
@@ -436,9 +501,8 @@ function show(next) {
     $(btn.dataset.tab).hidden=!selected
     btn.classList.toggle('on',selected)
   }
-  $('title').textContent=next==='chat'?state.name:next==='assets'?'NNI 资产':'Bancor'
-  $('top').textContent=next==='chat'?'模型设置':next==='assets'?'刷新余额':'刷新'
-  click('top',next==='chat'?settings:next==='assets'?balance:refreshBancor)
+  paintHeader(next)
+  click('top',next==='chat'?settings:next==='assets'?refreshAssets:refreshBancor)
   if(next==='chat')drawChat()
   if(next==='bancor'){
     funds=null
@@ -446,7 +510,7 @@ function show(next) {
     tick=setInterval(()=>{if(Date.now()-lastFundsRead>=60000)refreshVisible()},5000)
   }
   if(next==='assets'){
-    paintPulse(state.pulse);balance()
+    paintPulse(state.pulse);refreshAssets()
     const refresh=()=>request('pulse').then(paintPulse).catch(error)
     refresh()
     tick=setInterval(()=>{
@@ -456,8 +520,40 @@ function show(next) {
     },3500)
   }
 }
+// Capture only static labels, never chat, keys, model names, amounts or transaction memos.
+const labels=Array.from(document.querySelectorAll('[data-en]'),el=>[el,el.textContent])
+const aria=Array.from(document.querySelectorAll('[data-en-aria]'),el=>[el,el.getAttribute('aria-label')])
+function applyLanguage(){
+  setLanguage(state.language)
+  document.documentElement.lang=locale()
+  document.title=state.name
+  $('language').textContent=t('EN','中文')
+  $('language').lang=t('en','zh-CN')
+  $('language').setAttribute('aria-label',t('Switch to English','切换到中文'))
+  for(const [el,zh] of labels)el.textContent=t(zh,el.dataset.en)
+  for(const [el,zh] of aria)el.setAttribute('aria-label',t(zh,el.dataset.enAria))
+  $('input').placeholder=t('输入消息…',$('input').dataset.enPlaceholder)
+  $('notice').hidden=true
+}
+click('language',async()=>{
+  state.language=await request('language',{language:t('en','zh')})
+  applyLanguage()
+  paintHeader(page)
+  if(page==='chat')drawChat()
+  if(page==='assets'){
+    displayDevice()
+    refreshAssets().catch(error)
+    await request('pulse').then(paintPulse)
+  }
+  if(page==='bancor'){
+    paintMarket();paintQuote();renderFunds()
+  }
+})
 async function init(){
   state=await request('init')
+  createBoard($('board'))
+  applyLanguage()
+  $('language').disabled=false
   history=JSON.parse(state.history||'[]')
   for(const b of document.querySelectorAll('nav button'))click(b,()=>show(b.dataset.tab))
   show(page)

@@ -5,27 +5,38 @@
 <link rel="stylesheet" href="app.css"><title>移动助手</title>
 </head><body>
 <header><span class="logo"><i></i><i></i></span><strong id="title">移动助手</strong>
+<button id="language" lang="en" class="soft" aria-label="Switch to English" disabled>EN</button>
 <button id="top" class="link"></button></header>
 <main>
 <section id="chat">
 <div id="messages">
 <div class="intro"><div class="art"><div class="ring"></div><span class="logo"><i></i><i></i></span></div>
-<h1>今天想聊些什么？</h1>
-<p id="tip">连接大模型，开始你的第一段对话。</p><button id="configure">配置大模型</button></div>
+<h1 data-en="What’s on your mind?">今天想聊些什么？</h1>
+<p id="tip">连接大模型，开始你的第一段对话。</p><button id="configure" data-en="Set up a model">配置大模型</button></div>
 <div id="turns"></div></div>
-<div class="composer"><textarea rows="1" placeholder="输入消息…" maxlength="8000" id="input"></textarea>
-<button id="send" aria-label="发送"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button></div>
-<button id="clear" class="muted">清空本机对话</button>
+<div class="composer"><textarea rows="1" placeholder="输入消息…" data-en-placeholder="Message…" maxlength="8000" id="input"></textarea>
+<button id="send" aria-label="发送" data-en-aria="Send"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button></div>
+<button id="clear" class="muted" data-en="Clear local chat">清空本机对话</button>
 </section>
 <section id="assets" hidden>
-<div class="banner"><div class="line"><b>我的资产</b><button id="accounts">切换账户</button></div>
+<div class="banner"><div class="line"><b data-en="My assets">我的资产</b><button id="accounts" data-en="Switch account">切换账户</button></div>
 <div class="line values"><div><small>AIC</small><strong id="aic">—</strong></div><div><small>USD</small><strong id="usd">—</strong></div></div>
-<div class="line"><span id="address">尚未设置资产账户</span><button id="copy">复制公钥</button></div></div>
+<div class="line"><span id="address">尚未设置资产账户</span><button id="copy" data-en="Copy key">复制公钥</button></div></div>
 <p id="balanceStatus" class="micro"></p>
-<div class="line actions"><button id="transfer">转账</button><button class="soft" id="manage">账户与备份</button></div>
-<div class="card"><div class="line"><b>心跳奖励</b><span class="badge" id="online">未开启</span></div>
-<p id="pulseStatus"></p><small id="last"></small><button id="toggle">开启心跳奖励</button><button id="alerts" class="link" hidden>允许显示心跳通知</button></div>
-<div class="line"><h2>最近流水</h2><button class="link" id="refresh">刷新</button></div>
+<div class="line actions"><button id="transfer" data-en="Transfer">转账</button><button class="soft" id="manage">账户与备份</button></div>
+<div class="card"><div class="line"><b data-en="Heartbeat rewards">心跳奖励</b><span class="badge" id="online">未开启</span></div>
+<div id="board" aria-hidden="true"></div>
+<p id="pulseStatus"></p><small id="last"></small><button id="toggle">开启心跳奖励</button><button id="alerts" class="link" hidden data-en="Allow heartbeat notifications">允许显示心跳通知</button>
+<div class="device">
+<div class="line"><b data-en="Simulated chip public key">模拟芯片公钥</b><button class="link" id="copyDevice" hidden data-en="Copy">复制</button></div>
+<small id="deviceHint"></small>
+<div id="deviceDetails" hidden>
+<select id="deviceFormat" aria-label="设备公钥格式" data-en-aria="Device key format">
+<option value="r1">PUB_R1_</option><option value="compact">NNI Base58</option><option value="raw" data-en="Raw hexadecimal">原始十六进制</option>
+</select>
+<p class="key" id="deviceKey"></p>
+</div></div></div>
+<div class="line"><h2 data-en="Recent activity">最近流水</h2><button class="link" id="refresh" data-en="Refresh">刷新</button></div>
 <div id="history"></div>
 </section>
 <section id="bancor" hidden>
@@ -33,29 +44,29 @@
 <div class="card chart"><div class="line"><b>AIC / USD</b><span id="trend" class="badge">—</span></div>
 <h1 id="price">—</h1><small id="chartHint">每枚 AIC 的池内价格 · 近 24 小时</small>
 <svg id="plot" viewBox="0 0 320 76" preserveAspectRatio="none"><path id="spark" d="M0,40 L320,40"/></svg>
-<div class="line micro" id="reserves" aria-label="资金池储备"></div></div>
+<div class="line micro" id="reserves" aria-label="资金池储备" data-en-aria="Pool reserves"></div></div>
 <div class="card tradeCard">
-<div class="seg"><button id="buy" class="on">买入 AIC</button><button id="sell">卖出 AIC</button></div>
+<div class="seg"><button id="buy" class="on" data-en="Buy AIC">买入 AIC</button><button id="sell" data-en="Sell AIC">卖出 AIC</button></div>
 <div class="line funds"><div>
 <small id="fundsLabel">可用余额</small>
 <strong id="available" aria-live="polite">—</strong></div>
-<button class="soft" id="maxPay" disabled>全部</button></div>
+<button class="soft" id="maxPay" disabled data-en="Max">全部</button></div>
 <div class="line"><label id="payLabel" for="pay">支付 USD</label><small id="tradeAccount"></small></div>
 <input id="pay" inputmode="decimal" placeholder="0.00" autocomplete="off" maxlength="20">
 <p id="fundsHint" class="micro" role="status" hidden></p>
 <p class="micro" id="tradeHint"></p>
 <div id="quote"></div>
 </div>
-<p class="micro">USD 为系统记账单位。报价包含手续费，确认兑换前请核对最少收到数量。</p>
+<p class="micro" data-en="USD is the system’s accounting unit. Quotes include fees. Check the minimum received before confirming.">USD 为系统记账单位。报价包含手续费，确认兑换前请核对最少收到数量。</p>
 </div>
 <div class="tradeFooter"><button class="wide" id="preview">查看报价</button></div>
 </section>
 </main>
 <nav>
-<button class="on" data-tab="chat"><svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-9l-6 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z M8 9h8M8 12h4"/></svg>对话</button>
-<button data-tab="assets"><svg viewBox="0 0 24 24"><path d="M20 7H6a2 2 0 0 1 0-4h12v4M4 5v14a2 2 0 0 0 2 2h14V7m1 5h-5v4h5Z"/></svg>资产</button>
+<button class="on" data-tab="chat"><svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-9l-6 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z M8 9h8M8 12h4"/></svg><span data-en="Chat">对话</span></button>
+<button data-tab="assets"><svg viewBox="0 0 24 24"><path d="M20 7H6a2 2 0 0 1 0-4h12v4M4 5v14a2 2 0 0 0 2 2h14V7m1 5h-5v4h5Z"/></svg><span data-en="Assets">资产</span></button>
 <button data-tab="bancor"><svg viewBox="0 0 24 24"><path d="M4 3v17h17M8 14l4-5 4 2 5-7M16 4h5v5"/></svg>Bancor</button>
 </nav>
-<dialog><div class="line"><h2 id="heading"></h2><button id="close" class="link">关闭</button></div><div id="form"></div></dialog>
+<dialog><div class="line"><h2 id="heading"></h2><button id="close" class="link" data-en="Close">关闭</button></div><div id="form"></div></dialog>
 <div id="notice" role="status" hidden></div>
 <script src="main.js"></script></body></html>

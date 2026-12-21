@@ -1,8 +1,6 @@
 package one.matrixai.mobile;
 
 import android.app.Activity;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.os.Bundle;
 import android.view.WindowManager;
 import android.webkit.*;
@@ -23,8 +21,9 @@ public final class Main extends Activity {
             try { secret=new JSONObject(new Vault(this).read("wallet")).getString("secret"); }
             catch(Exception ignored) { success=false; }
         }
-        web.evaluateJavascript("receive("+pendingId+","+
-            JSONObject.quote(success?"{\"value\":\""+secret+"\"}":"{\"error\":\"需要通过手机锁屏验证，请先设置解锁密码\"}")+")",null);
+        String result=success ? "{\"value\":"+JSONObject.quote(secret)+"}" :
+            "{\"error\":"+JSONObject.quote(UiText.t(this,"需要通过手机锁屏验证，请先设置解锁密码"))+"}";
+        web.evaluateJavascript("receive("+pendingId+","+JSONObject.quote(result)+")",null);
     }
     @Override protected void onActivityResult(int req,int result,android.content.Intent data) {
         super.onActivityResult(req,result,data);
@@ -85,7 +84,7 @@ public final class Main extends Activity {
                     unlockPending=true;
                     try {
                         android.content.Intent i = getSystemService(android.app.KeyguardManager.class)
-                            .createConfirmDeviceCredentialIntent("验证手机身份","解锁本机资产账户");
+                            .createConfirmDeviceCredentialIntent(UiText.t(Main.this,"验证手机身份"),UiText.t(Main.this,"解锁本机资产账户"));
                         if(i==null) {unlockResult(false); return;}
                         startActivityForResult(i,902);
                     } catch(Exception ex) { unlockResult(false); }
@@ -97,8 +96,8 @@ public final class Main extends Activity {
                 try {
                     reply.put("value", client.call(op, new JSONObject(raw)));
                 } catch (Exception ex) {
-                    try { reply.put("error", ex instanceof Client.Warning ? ex.getMessage() :
-                         (ex instanceof java.io.IOException ? "连接失败，请检查网络后重试" : "操作失败，请核对输入或重试")); }
+                    try { reply.put("error", UiText.t(Main.this, ex instanceof Client.Warning ? ex.getMessage() :
+                         (ex instanceof java.io.IOException ? "连接失败，请检查网络后重试" : "操作失败，请核对输入或重试"))); }
                     catch (Exception ignored) { return; }
                 }
                 String js = "receive(" + id + "," + JSONObject.quote(reply.toString()) + ")";
@@ -118,11 +117,6 @@ public final class Main extends Activity {
                 if (value) getWindow().addFlags(flag);
                 else getWindow().clearFlags(flag);
             });
-        }
-        @JavascriptInterface public void copyAddress(String key) {
-            if (key == null || !key.matches("[1-9A-HJ-NP-Za-km-z]{48,52}")) return;
-            runOnUiThread(() -> getSystemService(ClipboardManager.class)
-                .setPrimaryClip(ClipData.newPlainText("NNI",key)));
         }
     }
     @Override public void onBackPressed() {
