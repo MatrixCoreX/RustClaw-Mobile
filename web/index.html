@@ -29,17 +29,26 @@
 <div id="history"></div>
 </section>
 <section id="bancor" hidden>
+<div id="tradeScroll">
 <div class="card chart"><div class="line"><b>AIC / USD</b><span id="trend" class="badge">—</span></div>
 <h1 id="price">—</h1><small id="chartHint">每枚 AIC 的池内价格 · 近 24 小时</small>
 <svg id="plot" viewBox="0 0 320 76" preserveAspectRatio="none"><path id="spark" d="M0,40 L320,40"/></svg>
-<div class="line micro" id="reserves"></div></div>
-<div class="card">
+<div class="line micro" id="reserves" aria-label="资金池储备"></div></div>
+<div class="card tradeCard">
 <div class="seg"><button id="buy" class="on">买入 AIC</button><button id="sell">卖出 AIC</button></div>
-<label id="payLabel" for="pay">支付 USD</label><input id="pay" inputmode="decimal" placeholder="0.00">
+<div class="line funds"><div>
+<small id="fundsLabel">可用余额</small>
+<strong id="available" aria-live="polite">—</strong></div>
+<button class="soft" id="maxPay" disabled>全部</button></div>
+<div class="line"><label id="payLabel" for="pay">支付 USD</label><small id="tradeAccount"></small></div>
+<input id="pay" inputmode="decimal" placeholder="0.00" autocomplete="off" maxlength="20">
+<p id="fundsHint" class="micro" role="status" hidden></p>
 <p class="micro" id="tradeHint"></p>
 <div id="quote"></div>
-<button class="wide" id="preview">查看报价</button></div>
+</div>
 <p class="micro">USD 为系统记账单位。报价包含手续费，确认兑换前请核对最少收到数量。</p>
+</div>
+<div class="tradeFooter"><button class="wide" id="preview">查看报价</button></div>
 </section>
 </main>
 <nav>

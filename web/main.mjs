@@ -1,3 +1,4 @@
+import {accountFunds,paymentState} from './funds.mjs'
 import {generateWallet, backup, importKey, address, units, amount, checkIntent, signIntent} from './wallet.mjs'
 const $=id=>document.getElementById(id), dialog=document.querySelector('dialog')
 const callbacks=new Map()
@@ -194,7 +195,12 @@ click('manage',()=>{
 })
 let seq=0, lastRead=0, reading=false
 function refreshVisible() {
-  if(!state || page!=='assets' || dialog.open || document.hidden || reading || !state.address) return
+  if(!state || dialog.open || document.hidden) return
+  if(page==='bancor'){
+    if(Date.now()-lastFundsRead>4000)loadFunds()
+    return
+  }
+  if(page!=='assets' || reading || !state.address) return
   if(Date.now()-lastRead>4000)balance(true).catch(error)
 }
 window.resumeAssets=refreshVisible
@@ -313,15 +319,60 @@ click('transfer',()=>{
     if(input.isConnected)confirm(c,d)
   })
 })
+let funds=null, fundsError='', fundsSeq=0, lastFundsRead=0, previewBusy=false, draftVersion=0
+function renderFunds(){
+  const pub=state.address, owner=state.owner
+  const info=paymentState({pub,owner,funds,side,value:$('pay').value,error:fundsError})
+  $('tradeAccount').textContent=pub?(pub===owner?'本机 · ':'只读 · ')+short(pub):''
+  $('fundsLabel').textContent=pub && pub!==owner?'查看余额':side==='sell'?'可卖出':'可用余额'
+  $('available').textContent=info.display
+  $('fundsHint').hidden=!info.hint
+  $('fundsHint').textContent=info.hint
+  $('maxPay').disabled=!info.max || previewBusy
+  $('preview').disabled=previewBusy || (!!quote && !info.canTrade)
+  return info
+}
+async function loadFunds(){
+  const pub=state.address, seq=++fundsSeq
+  lastFundsRead=Date.now()
+  if(funds?.pub!==pub)funds=null
+  fundsError=''
+  renderFunds()
+  if(!pub)return
+  try{
+    const b=await request('balance',{pub})
+    if(fundsSeq!==seq || page!=='bancor' || pub!==state.address)return
+    funds=accountFunds(b.account,pub)
+  }catch(e){
+    if(fundsSeq!==seq || page!=='bancor' || pub!==state.address)return
+    funds=null
+    fundsError=e.message||'余额查询失败'
+  }
+  return renderFunds()
+}
+function refreshBancor(){
+  loadFunds()
+  return market()
+}
+$('maxPay').onclick=()=>{
+  const max=renderFunds().max
+  if(!max || previewBusy)return
+  $('pay').value=max
+  resetQuote()
+}
 function resetQuote(){
+  draftVersion++
   quote=null;$('quote').replaceChildren();$('preview').textContent='查看报价'
+  renderFunds()
 }
 function choose(s) {
+  if(side===s)return
   side=s
   for(const name of ['buy','sell'])$(name).classList.toggle('on',name===s)
   $('payLabel').textContent='支付 '+(s==='buy'?'USD':'AIC')
   $('pay').value=''
   resetQuote()
+  if(Date.now()-lastFundsRead>4000 || fundsError)loadFunds()
 }
 $('pay').oninput=resetQuote
 for(const name of ['buy','sell'])click(name,()=>choose(name))
@@ -342,28 +393,43 @@ async function market(){
     $('spark').setAttribute('d',points.map((x,i)=>(i?'L':'M')+(i*320/(points.length-1))+','+(delta?70-64*(x-min)/delta:38)).join(' '))
   }
 }
-click('preview',async()=>{
+$('preview').onclick=async()=>{
+  if(previewBusy)return
+  previewBusy=true
+  renderFunds()
+  try {await previewTrade()}catch(e){error(e)}
+  finally{previewBusy=false;renderFunds()}
+}
+async function previewTrade(){
+  const version=draftVersion
   const input=amount(units($('pay').value)), buy=side==='buy'
   const body={side,input_amount:input,slippage_bps:50}
   if(!quote){
     const q=await request('quote',body)
-    if(side!==body.side || units($('pay').value)!==q.input_units) return
+    if(version!==draftVersion || page!=='bancor')return
     if(q.side!==side || q.input_units!==units(input) || BigInt(q.min_output_units)<=0n)throw Error('报价异常，请刷新')
     quote=q
     const out=buy?' AIC':' USD'
     $('quote').replaceChildren(stat('预计收到',amount(q.output_units)+out),stat('手续费',amount(q.fee_units)+(buy?' USD':' AIC')),
       stat('最少收到',amount(q.min_output_units)+out),stat('价格影响',(q.price_impact_bps/100)+'%'))
     $('preview').textContent='核对兑换'
+    $('quote').scrollIntoView({block:'nearest'})
     return
   }
   const pub=requireOwner(),current=quote
+  const available=await loadFunds()
+  if(version!==draftVersion || page!=='bancor' || !available?.canTrade)return
   const d={type:'trade',side,pub,value:input,minimum:current.min_output_units,fee:current.fee_bps}
   const c=await request('trade',{...body,asset_owner_pubkey:pub,authorization_mode:'asset_owner'})
-  if(current===quote && page==='bancor')confirm(c,d)
-  resetQuote()
-})
+  if(current===quote && page==='bancor' && version===draftVersion){
+    resetQuote()
+    confirm(c,d)
+  }
+}
 function show(next) {
   page=next
+  fundsSeq++
+  draftVersion++
   clearInterval(tick)
   for(const btn of document.querySelectorAll('nav button')){
     const selected=next===btn.dataset.tab
@@ -371,10 +437,14 @@ function show(next) {
     btn.classList.toggle('on',selected)
   }
   $('title').textContent=next==='chat'?state.name:next==='assets'?'NNI 资产':'Bancor'
-  $('top').textContent=next==='chat'?'模型设置':next==='assets'?'刷新余额':'刷新行情'
-  click('top',next==='chat'?settings:next==='assets'?balance:market)
+  $('top').textContent=next==='chat'?'模型设置':next==='assets'?'刷新余额':'刷新'
+  click('top',next==='chat'?settings:next==='assets'?balance:refreshBancor)
   if(next==='chat')drawChat()
-  if(next==='bancor')market().catch(error)
+  if(next==='bancor'){
+    funds=null
+    refreshBancor().catch(error)
+    tick=setInterval(()=>{if(Date.now()-lastFundsRead>=60000)refreshVisible()},5000)
+  }
   if(next==='assets'){
     paintPulse(state.pulse);balance()
     const refresh=()=>request('pulse').then(paintPulse).catch(error)
