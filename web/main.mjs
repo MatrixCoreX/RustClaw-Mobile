@@ -192,16 +192,26 @@ click('manage',()=>{
     action('已记录，隐藏私钥',close)
   })
 })
-let seq=0
-async function balance(){
+let seq=0, lastRead=0, reading=false
+function refreshVisible() {
+  if(!state || page!=='assets' || dialog.open || document.hidden || reading || !state.address) return
+  if(Date.now()-lastRead>4000)balance(true).catch(error)
+}
+window.resumeAssets=refreshVisible
+document.addEventListener('visibilitychange',refreshVisible)
+async function balance(silent=false){
   const pub=state.address, rev=++seq
+  lastRead=Date.now()
+  reading=!!pub
   $('address').textContent=pub?(pub===state.owner?'本机 · ':'只读 · ')+short(pub):'还没有资产账户'
   $('copy').hidden=!pub
   $('manage').textContent=state.owner?'账户与备份':'创建或导入账户'
   $('transfer').disabled=!pub || state.owner!==pub
-  $('history').replaceChildren()
-  $('aic').textContent=$('usd').textContent='—'
-  $('balanceStatus').textContent=pub?'查询中…':'创建本机账户，或输入公钥查看资产。'
+  if(!silent){
+    $('history').replaceChildren()
+    $('aic').textContent=$('usd').textContent='—'
+    $('balanceStatus').textContent=pub?'查询中…':'创建本机账户，或输入公钥查看资产。'
+  }
   if(!pub)return
   try{
     const b=await request('balance',{pub})
@@ -209,6 +219,7 @@ async function balance(){
     $('aic').textContent=trim(b.account.aic_balance)
     $('usd').textContent=trim(b.account.usd_balance)
     $('balanceStatus').textContent='已更新 · '+new Date().toLocaleTimeString()
+    $('history').replaceChildren()
     const list=b.activity.transactions
     if(!list.length)$('history').append(node('p','还没有资产流水'))
     for(const entry of list) {
@@ -221,7 +232,8 @@ async function balance(){
       item.append(detail,node('b',rows.map(x=>(x.to?.address===pub?'+':'−')+trim(x.amount)+' '+x.asset).join(' / ')))
       $('history').append(item)
     }
-  }catch(e){if(rev===seq)$('balanceStatus').textContent=e.message}
+  }catch(e){if(rev===seq)$('balanceStatus').textContent=(silent?'刷新失败，显示上次余额。':'')+e.message}
+  finally{if(rev===seq)reading=false}
 }
 click('alerts',()=>Host.alerts())
 function paintPulse(d) {
@@ -366,7 +378,12 @@ function show(next) {
   if(next==='assets'){
     paintPulse(state.pulse);balance()
     const refresh=()=>request('pulse').then(paintPulse).catch(error)
-    refresh();tick=setInterval(refresh,3500)
+    refresh()
+    tick=setInterval(()=>{
+      if(document.hidden)return
+      refresh()
+      if(Date.now()-lastRead>=60000)refreshVisible()
+    },3500)
   }
 }
 async function init(){

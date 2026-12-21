@@ -130,7 +130,29 @@ public final class Main extends Activity {
             if (!"true".equals(result)) moveTaskToBack(true);
         });
     }
+    private boolean visible;
+    @Override protected void onResume() {
+        visible=true;
+        super.onResume();
+        web.evaluateJavascript("if(window.resumeAssets)resumeAssets()",null);
+        if (Pulse.active) return;
+        // A package update stops services. Only resume a previously opted-in account.
+        pool.execute(() -> {
+            try {
+                Vault v=new Vault(this);
+                String owner=v.read("owner");
+                if (owner.isEmpty() || !owner.equals(v.read("bound")) || !"1".equals(v.read("enabled"))) return;
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed() && !Pulse.active && visible) {
+                        try {startForegroundService(new android.content.Intent(this,Pulse.class));}
+                        catch (RuntimeException ignored) { /* Keep the manual start button available. */ }
+                    }
+                });
+            } catch (Exception ignored) { /* A locked or unavailable vault must not enable a service. */ }
+        });
+    }
     @Override protected void onPause() {
+        visible=false;
         web.evaluateJavascript("if(window.lockPrivate)lockPrivate()", null);
         super.onPause();
     }

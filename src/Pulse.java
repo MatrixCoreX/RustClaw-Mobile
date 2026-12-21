@@ -9,7 +9,7 @@ import org.json.JSONObject;
 public final class Pulse extends Service {
     private static final String CHANNEL="nni_presence";
     private static final int NOTICE=731;
-    private static volatile boolean active;
+    static volatile boolean active;
     private final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor();
     private volatile boolean ended;
     private Vault vault;
@@ -58,6 +58,12 @@ public final class Pulse extends Service {
             if(ended || !"1".equals(vault.read("enabled"))) {stopSelf(); return;}
             String prior=vault.read("lastPulse");
             if(!prior.isEmpty()) state=new JSONObject(prior);
+            long remaining=state.optLong("next",0)-System.currentTimeMillis()/1000;
+            if (session==null && remaining>0 && remaining<=305) {
+                getSystemService(NotificationManager.class).notify(NOTICE,notification("心跳运行中，等待下次确认"));
+                if(!ended) worker.schedule(this::beat, remaining, TimeUnit.SECONDS);
+                return;
+            }
             if(session==null) session=new Identity.Session();
             Identity chip=new Identity(this);
             String owner=vault.read("owner");
@@ -76,6 +82,7 @@ public final class Pulse extends Service {
                 !owner.equals(r.getString("asset_owner_pubkey")) || !chip.pub.equals(r.getString("device_pubkey")))
                 throw new Client.Warning("未能核实本次心跳");
             wait=Math.max(60,r.getInt("request_interval_seconds"))+2;
+            state.put("next",r.getLong("heartbeat_at_unix")+wait);
             state.put("time",r.getLong("heartbeat_at_unix")).put("count",r.getLong("heartbeat_count"))
                 .put("eligible",r.getBoolean("reward_eligible"));
             message=r.getBoolean("reward_eligible") ? "心跳已确认，已参与本期奖励" : "心跳已确认，暂未计入奖励";
