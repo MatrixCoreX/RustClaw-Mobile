@@ -186,7 +186,7 @@ click('accounts',accounts)
 click('copy',async()=>{
   if(!state.address)return
   await request('copyPublicKey',{key:publicAddress(state.address)})
-  notify(t('资产公钥已复制','Asset public key copied'))
+  if(page==='assets')notify(t('资产公钥已复制','Asset public key copied'))
 })
 let deviceKeys=null, deviceRead=0
 function displayDevice(){
@@ -215,7 +215,7 @@ click('copyDevice',async()=>{
   const key=deviceKeys?.[$('deviceFormat').value]
   if(!key)return
   await request('copyPublicKey',{key})
-  notify(t('设备公钥已复制','Device public key copied'))
+  if(page==='assets')notify(t('设备公钥已复制','Device public key copied'))
 })
 click('manage',()=>{
   if(!state.owner)return accounts()
@@ -492,6 +492,7 @@ function paintHeader(next){
   $('top').textContent=next==='chat'?t('模型设置','Model'):next==='assets'?t('刷新余额','Refresh'):t('刷新','Refresh')
 }
 function show(next) {
+  if(next!==page)$('notice').hidden=true
   page=next
   fundsSeq++
   draftVersion++

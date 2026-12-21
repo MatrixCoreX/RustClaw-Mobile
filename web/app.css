@@ -50,6 +50,7 @@ p{margin:9px 0 14px}
 .banner small,#address{color:var(--mint)}
 .values{margin:14px 0 18px}
 .values div{flex:1;min-width:0}
+.values div:last-child{text-align:right}
 .values strong{display:block;font-size:clamp(17px,4.9vw,24px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .actions{margin:13px 0}
 .actions button,.seg button{flex:1}
@@ -65,7 +66,7 @@ p{margin:9px 0 14px}
 label{display:block;margin:12px 0 6px;color:var(--muted);font-size:14px}
 dialog{border:none;color:var(--ink);margin:auto auto 0;max-width:600px;width:100%;max-height:91%;border-radius:25px 25px 0 0;background:var(--card);padding:14px 20px 26px;overflow-wrap:anywhere}
 dialog::backdrop{background:#08191570}
-#notice{position:fixed;bottom:92px;z-index:20;padding:12px 20px;left:50%;transform:translateX(-50%);background:#263631;color:white;border-radius:14px;max-width:85%;width:max-content;overflow-wrap:anywhere}
+#notice{pointer-events:none;position:fixed;bottom:92px;z-index:20;padding:12px 20px;left:50%;transform:translateX(-50%);background:#263631;color:white;border-radius:14px;max-width:85%;width:max-content;overflow-wrap:anywhere}
 .err{color:#c46532}
 .key{font:15px/1.7 monospace;word-break:break-all;background:var(--bg);padding:12px;border-radius:16px;color:var(--ink)}
 #bancor{display:flex;padding:0;overflow:hidden}
@@ -119,6 +120,7 @@ header .logo,#language,#top,.banner button{flex:none}
   81%{opacity:.40;transform:translateY(.5px) scale(.985)}
 }
 @keyframes waiting{0%,100%{opacity:.25}50%{opacity:.72}}
+@media(max-width:340px){#address{font-size:11px}.values strong{font-size:16px}}
 @media(max-width:370px){
   header{gap:7px;padding-inline:12px}
   header strong{font-size:18px}
