@@ -1,0 +1,52 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; frame-src 'none'; form-action 'none'">
+<link rel="stylesheet" href="app.css"><title>移动助手</title>
+</head><body>
+<header><span class="logo"><i></i><i></i></span><strong id="title">移动助手</strong>
+<button id="top" class="link"></button></header>
+<main>
+<section id="chat">
+<div id="messages">
+<div class="intro"><div class="art"><div class="ring"></div><span class="logo"><i></i><i></i></span></div>
+<h1>今天想聊些什么？</h1>
+<p id="tip">连接大模型，开始你的第一段对话。</p><button id="configure">配置大模型</button></div>
+<div id="turns"></div></div>
+<div class="composer"><textarea rows="1" placeholder="输入消息…" maxlength="8000" id="input"></textarea>
+<button id="send" aria-label="发送"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button></div>
+<button id="clear" class="muted">清空本机对话</button>
+</section>
+<section id="assets" hidden>
+<div class="banner"><div class="line"><b>我的资产</b><button id="accounts">切换账户</button></div>
+<div class="line values"><div><small>AIC</small><strong id="aic">—</strong></div><div><small>USD</small><strong id="usd">—</strong></div></div>
+<div class="line"><span id="address">尚未设置资产账户</span><button id="copy">复制公钥</button></div></div>
+<p id="balanceStatus" class="micro"></p>
+<div class="line actions"><button id="transfer">转账</button><button class="soft" id="manage">账户与备份</button></div>
+<div class="card"><div class="line"><b>心跳奖励</b><span class="badge" id="online">未开启</span></div>
+<p id="pulseStatus"></p><small id="last"></small><button id="toggle">开启心跳奖励</button></div>
+<div class="line"><h2>最近流水</h2><button class="link" id="refresh">刷新</button></div>
+<div id="history"></div>
+</section>
+<section id="bancor" hidden>
+<div class="card chart"><div class="line"><b>AIC / USD</b><span id="trend" class="badge">—</span></div>
+<h1 id="price">—</h1><small>每枚 AIC 的池内价格 · 近 24 小时</small>
+<svg id="plot" viewBox="0 0 320 76" preserveAspectRatio="none"><path id="spark" d="M0,40 L320,40"/></svg>
+<div class="line micro" id="reserves"></div></div>
+<div class="card">
+<div class="seg"><button id="buy" class="on">买入 AIC</button><button id="sell">卖出 AIC</button></div>
+<label id="payLabel" for="pay">支付 USD</label><input id="pay" inputmode="decimal" placeholder="0.00">
+<p class="micro" id="tradeHint"></p>
+<div id="quote"></div>
+<button class="wide" id="preview">查看报价</button></div>
+<p class="micro">USD 为系统记账单位。报价包含手续费，确认兑换前请核对最少收到数量。</p>
+</section>
+</main>
+<nav>
+<button class="on" data-tab="chat"><svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-9l-6 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z M8 9h8M8 12h4"/></svg>对话</button>
+<button data-tab="assets"><svg viewBox="0 0 24 24"><path d="M20 7H6a2 2 0 0 1 0-4h12v4M4 5v14a2 2 0 0 0 2 2h14V7m1 5h-5v4h5Z"/></svg>资产</button>
+<button data-tab="bancor"><svg viewBox="0 0 24 24"><path d="M4 3v17h17M8 14l4-5 4 2 5-7M16 4h5v5"/></svg>Bancor</button>
+</nav>
+<dialog><div class="line"><h2 id="heading"></h2><button id="close" class="link">关闭</button></div><div id="form"></div></dialog>
+<div id="notice" role="status" hidden></div>
+<script src="main.js"></script></body></html>

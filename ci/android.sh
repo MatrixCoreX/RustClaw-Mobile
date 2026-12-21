@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+: "${GITHUB_SHA:?Run the pinned workflow}"
+test "$GITHUB_SHA" = "$(git rev-parse HEAD)"
+sdk="${ANDROID_HOME:?}"
+tools="$sdk/build-tools/35.0.0"
+android="$sdk/platforms/android-35/android.jar"
+if ! test -f "$android" || ! test -f "$tools/d8"; then
+  sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+fi
+mkdir -p out/assets out/classes out/dex out/compiled
+echo "$GITHUB_SHA" >out/source-commit
+cp web/{app.css,index.html} out/assets/
+node_modules/.bin/esbuild web/main.mjs --target=chrome100 --bundle --minify --outfile=out/assets/main.js
+python3 - <<'PY'
+import tomllib, pathlib, xml.etree.ElementTree as xml
+data=tomllib.loads(pathlib.Path('configs/product_identity.toml').read_text())
+assert data['schema_version']==1 and data['display_name'].strip()
+root=xml.Element('resources')
+xml.SubElement(root, 'string',name='app_name').text=data['display_name']
+xml.ElementTree(root).write("res/values/identity.xml",encoding="utf-8")
+PY
+curl --fail --silent --show-error --retry 3 https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk15to18/1.87/bcprov-jdk15to18-1.87.jar -o out/bc.jar
+echo "0f1ae1e90adbdf1804f53c5bd3b5e43085ae367c0bd82f1035911a810d9e796d  out/bc.jar" | sha256sum --check
+javac --release 11 -cp "$android:out/bc.jar" -d out/classes src/*.java
+"$tools/d8" --lib "$android" --min-api 28 --output out/dex out/bc.jar out/classes/one/matrixai/mobile/*.class
+password=$(openssl rand -hex 24)
+keytool -genkeypair -keyalg RSA -keysize 3072 -keystore out/test.jks -alias android -storepass "$password" -keypass "$password" -validity 365 -dname "CN=Android Test"
+for kind in mobile lab; do
+  cp AndroidManifest.xml out/AndroidManifest.xml
+  if test "$kind" = lab; then
+    sed -i 's/package="one.matrixai.mobile"/package="one.matrixai.mobile.lab"/' out/AndroidManifest.xml
+    sed -i 's@</network-security-config>@<domain-config cleartextTrafficPermitted="true"><domain>127.0.0.1</domain></domain-config></network-security-config>@' res/xml/network.xml
+    sed -i 's@</string>@ USB</string>@' res/values/identity.xml
+  fi
+  "$tools/aapt2" compile --dir res -o out/compiled/
+  "$tools/aapt2" link -I "$android" -A out/assets --manifest out/AndroidManifest.xml -o out/raw.apk out/compiled/*.flat
+  (cd out/dex && zip -q ../raw.apk classes*.dex)
+  "$tools/zipalign" -f 4 out/raw.apk out/aligned.apk
+  "$tools/apksigner" sign --ks out/test.jks --ks-pass "pass:$password" --out "out/$kind.apk" out/aligned.apk
+  "$tools/apksigner" verify --verbose "out/$kind.apk"
+  "$tools/aapt" dump badging "out/$kind.apk" | grep -E '^(package|application-label|launchable-activity|uses-permission):'
+  rm out/raw.apk out/aligned.apk
+done
+rm out/test.jks
+(cd out && sha256sum mobile.apk lab.apk >SHA256SUMS)

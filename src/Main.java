@@ -1,0 +1,134 @@
+package one.matrixai.mobile;
+
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.os.Bundle;
+import android.view.WindowManager;
+import android.webkit.*;
+import java.io.ByteArrayInputStream;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.json.JSONObject;
+
+public final class Main extends Activity {
+    private final ExecutorService pool = Executors.newFixedThreadPool(3);
+    private WebView web;
+    private boolean unlockPending;
+    private int pendingId;
+    private void unlockResult(boolean success) {
+        unlockPending=false;
+        String secret="";
+        if (success) {
+            try { secret=new JSONObject(new Vault(this).read("wallet")).getString("secret"); }
+            catch(Exception ignored) { success=false; }
+        }
+        web.evaluateJavascript("receive("+pendingId+","+
+            JSONObject.quote(success?"{\"value\":\""+secret+"\"}":"{\"error\":\"需要通过手机锁屏验证，请先设置解锁密码\"}")+")",null);
+    }
+    @Override protected void onActivityResult(int req,int result,android.content.Intent data) {
+        super.onActivityResult(req,result,data);
+        if(req==902 && unlockPending) unlockResult(result==RESULT_OK);
+    }
+    private Client client;
+    private static final String ORIGIN = "https://appassets.androidplatform.net/";
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        client = new Client(getApplicationContext(), new Vault(this), getPackageName().endsWith(".lab"),
+            getApplicationInfo().loadLabel(getPackageManager()).toString());
+        web = new WebView(this);
+        setContentView(web);
+        if (android.os.Build.VERSION.SDK_INT >= 35) {
+            web.setOnApplyWindowInsetsListener((v,i) -> {
+                android.graphics.Insets b = i.getInsets(android.view.WindowInsets.Type.systemBars()
+                    | android.view.WindowInsets.Type.ime() | android.view.WindowInsets.Type.displayCutout());
+                v.setPadding(b.left, b.top, b.right, b.bottom);
+                return android.view.WindowInsets.CONSUMED;
+            });
+        }
+        web.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        WebSettings settings = web.getSettings();
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setBlockNetworkLoads(true);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setJavaScriptEnabled(true);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                String u = r.getUrl().toString();
+                for (String name : new String[]{"index.html","app.css","main.js"}) {
+                    if (!u.equals(ORIGIN + name) || r.isForMainFrame() != name.equals("index.html")) continue;
+                    String mime = name.endsWith("js") ? "application/javascript" :
+                        name.endsWith("css") ? "text/css" : "text/html";
+                    try { return new WebResourceResponse(mime, "UTF-8", getAssets().open(name)); }
+                    catch (Exception ignored) { break; }
+                }
+                return new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
+            }
+        });
+        web.addJavascriptInterface(new Bridge(), "Host");
+        web.loadUrl(ORIGIN + "index.html");
+    }
+
+    private final class Bridge {
+        @JavascriptInterface public void request(int id, String op, String raw) {
+            if (raw == null || raw.length() > 1000000 || isFinishing()) return;
+            if ("unlock".equals(op)) {
+                runOnUiThread(() -> {
+                    if (unlockPending) return;
+                    pendingId=id;
+                    unlockPending=true;
+                    try {
+                        android.content.Intent i = getSystemService(android.app.KeyguardManager.class)
+                            .createConfirmDeviceCredentialIntent("验证手机身份","解锁本机资产账户");
+                        if(i==null) {unlockResult(false); return;}
+                        startActivityForResult(i,902);
+                    } catch(Exception ex) { unlockResult(false); }
+                });
+                return;
+            }
+            pool.execute(() -> {
+                JSONObject reply = new JSONObject();
+                try {
+                    reply.put("value", client.call(op, new JSONObject(raw)));
+                } catch (Exception ex) {
+                    try { reply.put("error", ex instanceof Client.Warning ? ex.getMessage() :
+                         (ex instanceof java.io.IOException ? "连接失败，请检查网络后重试" : "操作失败，请核对输入或重试")); }
+                    catch (Exception ignored) { return; }
+                }
+                String js = "receive(" + id + "," + JSONObject.quote(reply.toString()) + ")";
+                runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript(js, null); });
+            });
+        }
+        @JavascriptInterface public void protect(boolean value) {
+            runOnUiThread(() -> {
+                int flag = WindowManager.LayoutParams.FLAG_SECURE;
+                if (value) getWindow().addFlags(flag);
+                else getWindow().clearFlags(flag);
+            });
+        }
+        @JavascriptInterface public void copyAddress(String key) {
+            if (key == null || !key.matches("[1-9A-HJ-NP-Za-km-z]{48,52}")) return;
+            runOnUiThread(() -> getSystemService(ClipboardManager.class)
+                .setPrimaryClip(ClipData.newPlainText("NNI",key)));
+        }
+    }
+    @Override public void onBackPressed() {
+        web.evaluateJavascript("typeof handleBack==='function' && handleBack()", result -> {
+            if (!"true".equals(result)) moveTaskToBack(true);
+        });
+    }
+    @Override protected void onPause() {
+        web.evaluateJavascript("if(window.lockPrivate)lockPrivate()", null);
+        super.onPause();
+    }
+    @Override public void onDestroy() {
+        pool.shutdownNow();
+        web.removeJavascriptInterface("Host");
+        web.destroy();
+        super.onDestroy();
+    }
+}

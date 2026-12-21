@@ -1,0 +1,193 @@
+package one.matrixai.mobile;
+
+import android.content.Context;
+import android.content.Intent;
+import java.io.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import org.json.*;
+
+/** All network IO lives here. Web content can only select named actions. */
+final class Client {
+    static final class Warning extends Exception { Warning(String s) { super(s); } }
+    static final String DEFAULT_URL = "https://api.minimaxi.com/v1";
+    static final String DEFAULT_MODEL = "MiniMax-M3";
+    private final Vault vault;
+    private final boolean lab;
+    private final String label;
+    private final Context app;
+
+    Client(Context app, Vault vault, boolean lab, String label) {
+        this.app = app; this.vault = vault; this.lab = lab; this.label = label;
+    }
+
+    private JSONObject fetch(String url, JSONObject body, String token) throws Exception {
+        HttpURLConnection c = (HttpURLConnection)new URL(url).openConnection();
+        try {
+            c.setConnectTimeout(10000);
+            c.setReadTimeout(token == null ? 18000 : 95000);
+            c.setUseCaches(false);
+            c.setInstanceFollowRedirects(false);
+            c.setRequestProperty("Accept","application/json");
+            if (token!=null && !token.isEmpty()) c.setRequestProperty("Authorization","Bearer " + token);
+            if (body != null) {
+                c.setRequestMethod("POST");
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                byte[] b = body.toString().getBytes(StandardCharsets.UTF_8);
+                c.setFixedLengthStreamingMode(b.length);
+                try (OutputStream out = c.getOutputStream()) { out.write(b); }
+            }
+            int code = c.getResponseCode();
+            if (code >= 300 && code < 400) throw new Warning("地址发生跳转，请填写最终服务地址");
+            if (token!=null && code>=400) throw new Warning(code == 401 || code == 403 ?
+                "模型授权失败，请检查 API Key" : "模型请求失败，状态码 " + code);
+            InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();
+            if (in == null) throw new Warning("服务暂不可用 " + code);
+            try (InputStream stream = in; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                byte[] b = new byte[8192];
+                for (int n; (n = stream.read(b)) != -1; ) {
+                    if (out.size()+n > 2000000) throw new Warning("服务响应过大，请稍后重试");
+                    out.write(b,0,n);
+                }
+                try { return new JSONObject(out.toString("UTF-8")); }
+                catch (JSONException bad) { throw new Warning("服务返回异常 " + code); }
+            }
+        } finally { c.disconnect(); }
+    }
+
+    JSONObject nni(String path, JSONObject body) throws Exception {
+        String root = lab ? "http://127.0.0.1:18944" : "https://api-1.matrixai.one";
+        JSONObject r;
+        try { r = fetch(root+"/v1/nni/server/"+path,body,null); }
+        catch (IOException ex) {
+            if (lab || body!=null) throw ex;
+            r = fetch("https://api-2.matrixai.one/v1/nni/server/"+path,null,null);
+        }
+        if (!r.optBoolean("ok")) {
+            String e = r.optString("error","");
+            if (e.contains("interval_active") || e.contains("rate_limit")) throw new Warning("请求间隔未到，请稍后重试");
+            if (e.contains("fingerprint_bound")) throw new Warning("这台设备已经绑定过其他模拟芯片");
+            if (e.contains("balance") || e.contains("insufficient")) throw new Warning("可用余额不足");
+            if (e.contains("not_found")) throw new Warning("账户尚无记录，请核对地址或等待到账");
+            if (e.contains("expired")) throw new Warning("确认已过期，请重新获取");
+            if (e.contains("minimum") || e.contains("too_small")) throw new Warning("金额低于当前可交易数量");
+            throw new Warning(e.matches("nni_[a-z0-9_]{1,80}") ? "服务未受理 · "+e : "服务未受理，请稍后重试");
+        }
+        return r.getJSONObject("data");
+    }
+
+    private JSONObject settings() throws Exception {
+        String saved = vault.read("model");
+        if (!saved.isEmpty()) return new JSONObject(saved);
+        return new JSONObject().put("url",lab ? "http://127.0.0.1:18944/v1" : DEFAULT_URL)
+            .put("model",DEFAULT_MODEL).put("key","");
+    }
+
+    private JSONObject publicSettings() throws Exception {
+        JSONObject d = settings();
+        boolean ok = lab || !d.optString("key").isEmpty();
+        d.remove("key");
+        return d.put("ready",ok);
+    }
+
+    private JSONObject update(JSONObject input) throws Exception {
+        String url = input.getString("url").trim().replaceAll("/+$","");
+        String model = input.getString("model").trim();
+        String key = input.optString("key").trim();
+        URI uri = new URI(url);
+        if ((!url.startsWith("https://") && !(lab && url.equals("http://127.0.0.1:18944/v1"))) ||
+                uri.getRawUserInfo()!=null || uri.getRawQuery()!=null || uri.getFragment()!=null ||
+                uri.getHost()==null || url.contains("\\") || model.length()>120 || model.isEmpty()) {
+            throw new Warning("请填写 HTTPS 服务地址和模型名称");
+        }
+        JSONObject old = settings();
+        if (!input.optBoolean("remove") && key.isEmpty() && url.equals(old.getString("url"))) key = old.getString("key");
+        if (input.optBoolean("remove")) key = "";
+        if (key.isEmpty() && !lab && !input.optBoolean("remove")) throw new Warning("请为这个地址填写 API Key");
+        vault.write("model",new JSONObject().put("model",model).put("url",url).put("key",key).toString());
+        return publicSettings();
+    }
+
+    private String chat(JSONObject input) throws Exception {
+        JSONObject conf = settings();
+        if (conf.getString("key").isEmpty() && !lab) throw new Warning("请先配置模型");
+        JSONArray turns = input.getJSONArray("messages"), messages = new JSONArray();
+        for (int i=Math.max(0,turns.length()-19); i<turns.length(); i++) {
+            JSONObject m = turns.getJSONObject(i);
+            String text = m.getString("content");
+            if (text.length()>24000) text=text.substring(0,24000);
+            messages.put(new JSONObject().put("role",m.getString("role").equals("assistant")?"assistant":"user").put("content",text));
+        }
+        JSONObject r = fetch(conf.getString("url")+"/chat/completions",
+            new JSONObject().put("messages",messages).put("model",conf.getString("model")).put("stream",false),
+            conf.getString("key"));
+        if (!r.has("choices")) throw new Warning("未收到模型回复，请检查模型名称和额度");
+        String text = r.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
+            .replaceAll("(?s)<think>.*?</think>","").trim();
+        if (text.isEmpty() || text.equals("null")) throw new Warning("模型没有返回文字，请重试");
+        return text;
+    }
+
+    Object call(String op, JSONObject data) throws Exception {
+        switch (op) {
+        case "init": return new JSONObject().put("name",label).put("settings",publicSettings())
+            .put("history",vault.read("history")).put("address",vault.read("address"))
+            .put("owner",vault.read("owner")).put("pulse",Pulse.status(vault));
+        case "settings": return update(data);
+        case "chat": return chat(data);
+        case "history": vault.write("history",data.getJSONArray("items").toString()); return true;
+        case "watch": vault.write("address",data.getString("pub")); return true;
+        case "wallet":
+            if (!data.getString("secret").matches("[0-9a-f]{64}")) throw new Warning("账户密钥无效");
+            synchronized (this) {
+                if (!vault.read("wallet").isEmpty()) throw new Warning("本机已有资产账户");
+                vault.write("wallet",data.toString());
+                vault.write("owner",data.getString("pub"));
+                vault.write("address",data.getString("pub"));
+            }
+            return true;
+        case "pulse": return Pulse.status(vault);
+        case "stop":
+            vault.write("enabled","0");
+            app.stopService(new Intent(app,Pulse.class));
+            return true;
+        case "start":
+            if (!vault.read("bound").equals(vault.read("owner")) || vault.read("owner").isEmpty()) throw new Warning("请先绑定手机账户");
+            vault.write("enabled","1");
+            app.startForegroundService(new Intent(app,Pulse.class));
+            return true;
+        case "bind":
+            synchronized (this) {
+                String owner=vault.read("owner");
+                if (owner.isEmpty()) throw new Warning("请先创建账户");
+                Identity chip=new Identity(app);
+                JSONObject t=nni("join/request",chip.claim().put("client_user_key","agent-nni-control")
+                    .put("asset_owner_pubkey",owner).put("replace_existing_owner",false));
+                chip.checkBind(t,owner);
+                JSONObject v = new JSONObject().put("task_id",t.getString("task_id"))
+                    .put("signature",chip.sign(t.getString("challenge")));
+                if (t.optBoolean("owner_signature_required")) {
+                    v.put("owner_signature",Identity.ownerSign(new JSONObject(vault.read("wallet")).getString("secret"), t.getString("challenge")));
+                }
+                JSONObject result=nni("join/verify",v);
+                if(!result.getBoolean("joined") || !result.getString("device_pubkey").equals(chip.pub) ||
+                   !result.getString("asset_owner_pubkey").equals(owner)) throw new Warning("未能核实绑定结果");
+                vault.write("bound",owner);
+                return true;
+            }
+        case "market": return nni("bancor/market",null);
+        case "candles": return nni("bancor/candles?interval_seconds=3600&limit=24&price_kind=pool_marginal_usd_per_aic",null);
+        case "balance":
+            String pub=data.getString("pub");
+            if (!pub.matches("[1-9A-HJ-NP-Za-km-z]{48,52}")) throw new Warning("地址格式有误");
+            return nni("explorer/addresses/"+pub+"?per_page=20",null);
+        case "quote": return nni("bancor/quote",data);
+        case "trade": return nni("bancor/trade/request",data);
+        case "transfer": return nni("assets/transfer/request",data);
+        case "confirmTrade": return nni("bancor/trade/verify",data);
+        case "confirmTransfer": return nni("assets/transfer/verify",data);
+        default: throw new Warning("此操作未开放");
+        }
+    }
+}

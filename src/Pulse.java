@@ -1,0 +1,93 @@
+package one.matrixai.mobile;
+
+import android.app.*;
+import android.content.Intent;
+import android.os.IBinder;
+import java.util.concurrent.*;
+import org.json.JSONObject;
+
+public final class Pulse extends Service {
+    private static final String CHANNEL="nni_presence";
+    private static final int NOTICE=731;
+    private static volatile boolean active;
+    private final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor();
+    private volatile boolean ended;
+    private Vault vault;
+    private Identity.Session session;
+    private Client client;
+    private static String describe(Exception e) {
+        return e instanceof Client.Warning ? e.getMessage() : "连接中断，稍后自动重试";
+    }
+    static JSONObject status(Vault v) throws Exception {
+        String result=v.read("lastPulse");
+        JSONObject d=result.isEmpty()?new JSONObject():new JSONObject(result);
+        String owner=v.read("owner");
+        return d.put("active",active).put("bound",!owner.isEmpty() && owner.equals(v.read("bound")));
+    }
+    private Notification notification(String text) {
+        int flags=PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
+        PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,Pulse.class).setAction("stop"),flags);
+        return new Notification.Builder(this,CHANNEL)
+            .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
+            .setContentTitle("NNI 心跳奖励").setContentText(text).setOngoing(true).setOnlyAlertOnce(true)
+            .setContentIntent(PendingIntent.getActivity(this,2,new Intent(this,Main.class)
+                .setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP),flags))
+            .addAction(new Notification.Action.Builder(null,"停止心跳",stop).build()).build();
+    }
+    @Override public IBinder onBind(Intent i){return null;}
+    @Override public int onStartCommand(Intent intent,int flags,int id) {
+        vault=new Vault(this);
+        if(intent!=null && "stop".equals(intent.getAction())) {
+            try {vault.write("enabled","0");} catch(Exception ignored) {}
+            stopSelf(); return START_NOT_STICKY;
+        }
+        if(active) return START_STICKY;
+        getSystemService(NotificationManager.class).createNotificationChannel(
+            new NotificationChannel(CHANNEL,"NNI 心跳状态",NotificationManager.IMPORTANCE_LOW));
+        startForeground(NOTICE,notification("正在验证本机"));
+        active=true;
+        client=new Client(getApplicationContext(),vault,getPackageName().endsWith(".lab"),"");
+        worker.execute(this::beat);
+        return START_STICKY;
+    }
+    private void beat() {
+        int wait=65;
+        String message;
+        JSONObject state = new JSONObject();
+        try {
+            if(ended || !"1".equals(vault.read("enabled"))) {stopSelf(); return;}
+            String prior=vault.read("lastPulse");
+            if(!prior.isEmpty()) state=new JSONObject(prior);
+            if(session==null) session=new Identity.Session();
+            Identity chip=new Identity(this);
+            String owner=vault.read("owner");
+            JSONObject t=client.nni("heartbeat/request",chip.claim()
+                .put("agent_session_pubkey",session.pub).put("client_user_key","agent-mobile-heartbeat"));
+            String task=t.getString("task_id"), c=t.getString("challenge");
+            String prefix="nni-sim-heartbeat-v1:"+chip.pub+":"+chip.fingerprint+":"+session.pub+":";
+            if(!task.matches("nni-heartbeat-[0-9a-f]{32}") || !c.startsWith(prefix) ||
+                !c.substring(prefix.length()).matches("[0-9a-f]{64}") ||
+                !owner.equals(t.getString("asset_owner_pubkey")) || !chip.pub.equals(t.getString("device_pubkey")))
+                throw new Client.Warning("心跳验证未通过");
+            if(ended) return;
+            JSONObject r=client.nni("heartbeat/verify",new JSONObject().put("task_id",task)
+                .put("signature",chip.sign(c)).put("agent_session_signature",session.sign(c)));
+            if(!task.equals(r.getString("task_id")) || !"heartbeat_accepted".equals(r.getString("status")) ||
+                !owner.equals(r.getString("asset_owner_pubkey")) || !chip.pub.equals(r.getString("device_pubkey")))
+                throw new Client.Warning("未能核实本次心跳");
+            wait=Math.max(60,r.getInt("request_interval_seconds"))+2;
+            state.put("time",r.getLong("heartbeat_at_unix")).put("count",r.getLong("heartbeat_count"))
+                .put("eligible",r.getBoolean("reward_eligible"));
+            message=r.getBoolean("reward_eligible") ? "心跳已确认，已参与本期奖励" : "心跳已确认，暂未计入奖励";
+        } catch(Exception ex) {message=describe(ex);}
+        if(ended) return;
+        try {
+            vault.write("lastPulse",state.put("message",message).toString());
+            getSystemService(NotificationManager.class).notify(NOTICE,notification(message));
+        } catch(Exception ignored) {}
+        if(!ended) worker.schedule(this::beat,wait,TimeUnit.SECONDS);
+    }
+    @Override public void onDestroy() {
+        ended=true; active=false; worker.shutdownNow(); stopForeground(true); super.onDestroy();
+    }
+}
