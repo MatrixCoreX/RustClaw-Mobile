@@ -58,7 +58,7 @@ public final class Pulse extends Service {
             if(ended || !"1".equals(vault.read("enabled"))) {stopSelf(); return;}
             String prior=vault.read("lastPulse");
             if(!prior.isEmpty()) state=new JSONObject(prior);
-            long remaining=state.optLong("next",0)-System.currentTimeMillis()/1000;
+            long remaining=state.optLong("next",state.optLong("time",0)+302)-System.currentTimeMillis()/1000;
             if (session==null && remaining>0 && remaining<=305) {
                 getSystemService(NotificationManager.class).notify(NOTICE,notification("心跳运行中，等待下次确认"));
                 if(!ended) worker.schedule(this::beat, remaining, TimeUnit.SECONDS);
