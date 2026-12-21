@@ -143,7 +143,7 @@ final class Client {
         case "deviceKey": return Identity.existingPublicKey();
         case "copyPublicKey":
             String pubText=data.getString("key");
-            if(!pubText.matches("PUB_(K1|R1)_[1-9A-HJ-NP-Za-km-z]{50}|[1-9A-HJ-NP-Za-km-z]{44,45}|[0-9a-f]{128}"))
+            if(!pubText.matches("PUB_K1_[1-9A-HJ-NP-Za-km-z]{50}|[1-9A-HJ-NP-Za-km-z]{44,45}|[0-9a-f]{128}"))
                 throw new Warning("公钥格式有误");
             app.getSystemService(android.content.ClipboardManager.class)
                 .setPrimaryClip(android.content.ClipData.newPlainText("NNI",pubText));

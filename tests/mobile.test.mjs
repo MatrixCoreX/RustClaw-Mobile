@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createECDH,createHash} from 'node:crypto'
+import {createECDH} from 'node:crypto'
 import {base58} from '@scure/base'
 import {address,publicAddress,generateWallet,deviceFormats,backup,importKey,units} from '../web/wallet.mjs'
 import {locale,setLanguage,t} from '../web/i18n.mjs'
@@ -14,18 +14,24 @@ test('K1 display prefix round trips without changing NNI addresses or exposing p
   assert.equal(publicAddress(printed),printed)
   assert.equal(address(' '+printed+'\n'),pub)
   assert.equal(address(pub),pub)
-  for(const invalid of ['PUB_K1_'+printed,'PUB_R1_'+pub,'PUB_K1_'+backup(secret),printed.slice(0,-1)+'0',null]){
+  for(const invalid of ['PUB_K1_'+printed,'PUB_UNKNOWN_'+pub,'PUB_K1_'+backup(secret),printed.slice(0,-1)+'0',null]){
     assert.throws(()=>address(invalid))
   }
   assert.throws(()=>importKey(printed))
 })
-test('device point matches Android P-256, NNI compressed Base58 and tagged R1 checksum',()=>{
+// Shared public fixture from the desktop NNI display tests.
+const sampleRaw='2b9c9d84fa15f4e178ce58d0a40a9f5e150e9c502e689a24d0c0f221337870c'+
+  '726f0e463d730a75401c425bfde0db0c442e314027d83885a84c535eaa35460a0'
+const sampleCompact='ePsnT8z2UzBzD9aB25B6EeqjKmBossaCCkxdoDQXLp5C'
+test('device display matches the two desktop formats exactly',()=>{
+  assert.deepEqual(deviceFormats(sampleRaw),{compact:sampleCompact,raw:sampleRaw})
+  for(const key of [sampleCompact,sampleRaw])assert.throws(()=>address(' '+key+' '),/设备公钥不能收款/)
+})
+test('device point matches Android P-256 and NNI compressed Base58',()=>{
   const key=createECDH('prime256v1')
   const raw=key.generateKeys('hex','uncompressed').slice(2)
   const point=key.getPublicKey(null,'compressed')
-  const check=createHash('ripemd160').update(point).update('R1').digest().subarray(0,4)
   const keys=deviceFormats(raw)
-  assert.equal(keys.r1,'PUB_R1_'+base58.encode(Buffer.concat([point,check])))
   assert.equal(keys.compact,base58.encode(point))
   assert.equal(keys.raw,raw)
   for(const value of Object.values(keys))assert.throws(()=>address(value))
@@ -40,7 +46,7 @@ test('English hints and validation keep units exact and fall back to Chinese',()
     assert.match(paymentState(args).hint,/balance is too low/)
     assert.equal(paymentState(args).display,'1.00000001 AIC')
     assert.throws(()=>units('-3'),/decimal/)
-    assert.throws(()=>address('PUB_R1_bad'),/cannot receive/)
+    for(const key of [sampleCompact,sampleRaw])assert.throws(()=>address(key),/cannot receive/)
     setLanguage('other')
     assert.equal(locale(),'zh-CN')
     assert.match(paymentState(args).hint,/余额不足/)

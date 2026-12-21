@@ -6,8 +6,8 @@ import { bytesToHex, hexToBytes, concatBytes, utf8ToBytes } from '@noble/hashes/
 import { base58 } from '@scure/base'
 
 const equalBytes=(a,b)=>a.length===b.length && a.every((x,i)=>x===b[i])
-const checksum = (bytes,curve='K1') => ripemd160(concatBytes(bytes,utf8ToBytes(curve))).slice(0,4)
-const encode = (bytes,curve) => base58.encode(concatBytes(bytes,checksum(bytes,curve)))
+const checksum = bytes => ripemd160(concatBytes(bytes,utf8ToBytes('K1'))).slice(0,4)
+const encode = bytes => base58.encode(concatBytes(bytes,checksum(bytes)))
 export function generateWallet() {
   const { secretKey, publicKey } = k1.keygen()
   return {secret:bytesToHex(secretKey),pub:encode(publicKey)}
@@ -18,10 +18,17 @@ export const publicAddress=value=>'PUB_K1_'+address(value)
 export function deviceFormats(raw){
   if(!/^[0-9a-f]{128}$/.test(raw))throw Error(t('设备公钥格式有误','Invalid device public key.'))
   const point=p256.Point.fromBytes(hexToBytes('04'+raw)).toBytes(true)
-  return {r1:'PUB_R1_'+encode(point,'R1'),compact:base58.encode(point),raw}
+  // Desktop NNI displays the 33-byte compressed point directly in Base58.
+  return {compact:base58.encode(point),raw}
+}
+function isDeviceKey(value){
+  if(/^[0-9a-f]{128}$/i.test(value))return p256.utils.isValidPublicKey(hexToBytes('04'+value))
+  if(!/^[1-9A-HJ-NP-Za-km-z]{44,45}$/.test(value))return false
+  const point=base58.decode(value)
+  return point.length===33 && p256.utils.isValidPublicKey(point)
 }
 export function address(value) {
-  if(typeof value==='string' && value.trim().startsWith('PUB_R1_'))
+  if(typeof value==='string' && isDeviceKey(value.trim()))
     throw Error(t('设备公钥不能收款，请填写资产公钥','Device keys cannot receive funds. Enter an asset public key.'))
   try {
     value=value.trim().replace(/^PUB_K1_/,'')

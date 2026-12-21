@@ -4,7 +4,7 @@ Standalone Android app for direct model conversations, NNI assets, simulated hea
 
 Tap **EN** or **中文** in the header. Chinese is the default. Your choice stays on this phone and applies to the interface and heartbeat notification. Messages and model responses are left as written.
 
-Copy your asset address as `PUB_K1_`. Both prefixed and bare asset keys work for viewing accounts and sending funds. **Assets → Heartbeat rewards** shows the simulated chip public key as `PUB_R1_`, NNI Base58 or raw hex. It identifies the phone and cannot receive funds. Viewing it never enrolls a device. Green tiles indicate a recent eligible heartbeat, blue indicates waiting, retrying or ineligibility, and a static gray board indicates a stopped service. Only settled rewards appear as credits.
+Copy your asset address as `PUB_K1_`. Both prefixed and bare asset keys work for viewing accounts and sending funds. **Assets → Heartbeat rewards** shows and copies the simulated chip public key in NNI Base58 by default, just like the desktop app. You can switch to raw hex. It identifies the phone and cannot receive funds. Viewing it never enrolls a device. Green tiles indicate a recent eligible heartbeat, blue indicates waiting, retrying or ineligibility, and a static gray board indicates a stopped service. Only settled rewards appear as credits.
 
 The normal APK sends chat messages to the configured OpenAI-compatible HTTPS endpoint. Configure the base URL, model ID and your own API key. No model key ships with the app. Conversation history is local. NNI requests use a separate fixed service client with no access to the chat authorization header.
 
@@ -20,7 +20,7 @@ CI tests the exact commit and builds two APKs. Only the lab variant can reach a 
 
 点顶部的「EN」或「中文」切换语言。默认中文，手机会记住选择，心跳通知也会切换。对话原文不变。
 
-收款请复制 `PUB_K1_` 开头的资产公钥，查看账户和转账也兼容原来的无前缀地址。「资产 → 心跳奖励」可查看及复制 `PUB_R1_` 开头的模拟芯片公钥，支持切换为 NNI Base58 或原始十六进制。它只用于识别设备，不能收款。查看公钥不会生成新身份。绿色方块表示最近心跳已确认且具备计奖资格，蓝色表示等待、重试或暂未计奖，灰色静止表示已停止。到账以流水为准。
+收款请复制 `PUB_K1_` 开头的资产公钥，查看账户和转账也兼容原来的无前缀地址。「资产 → 心跳奖励」默认使用与电脑端一致的 NNI Base58 格式显示和复制模拟芯片公钥，也可切换为原始十六进制。它只用于识别设备，不能收款。查看公钥不会生成新身份。绿色方块表示最近心跳已确认且具备计奖资格，蓝色表示等待、重试或暂未计奖，灰色静止表示已停止。到账以流水为准。
 
 在「资产」中选择「开启心跳奖励」，或先导入已有资产账户。请设置锁屏密码并离线备份私钥。卸载或清空数据会删除本机的设备密钥，资产私钥备份不能还原设备身份。模拟芯片的奖励权重为真实芯片的 1/100。实际收益以结算流水为准。
 
