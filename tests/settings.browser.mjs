@@ -35,6 +35,12 @@ try {
             case 'language':value=input.language;break
             case 'pulse':value=pulse;break
             case 'deviceKey':value='';break
+            case 'relayEnable':
+              value={settings:{relay:true,ready:true,directReady:false},usage:{remaining:100,daily:100,reset:1893456000}}
+              break
+            case 'relayQuota':value={remaining:98,daily:100,reset:1893456000};break
+            case 'market':value={aic_reserve:'123456789.12345678',usd_reserve:'100000.75',activation_fund:{usd_balance:'987.65'},marginal_price_usd_per_aic:'1',daily_marginal_price:{change_percent:0},fee_bps:30};break
+            case 'candles':value={candles:[]};break
             default:throw Error('unexpected operation '+op)
           }
           setTimeout(()=>window.receive(id,JSON.stringify({value})),10)
@@ -70,14 +76,37 @@ try {
     await page.locator('#form button').click()
     await page.locator('dialog').waitFor({state:'hidden'})
     assert.match(await current.innerText(),/primary/)
+    await page.locator('#quotaEnable').click()
+    await page.getByText('100 / 100 calls',{exact:true}).waitFor()
+    await page.locator('#quotaRefresh').click()
+    await page.getByText('98 / 100 calls',{exact:true}).waitFor()
+    await page.locator('nav [data-tab=chat]').click()
+    assert.match(await page.locator('#tip').innerText(),/MiniMax/)
+    assert.ok(await page.locator('#configure').isHidden())
+    await page.locator('nav [data-tab=assets]').click()
+    const rows=async(a,b)=>{
+      const top=await page.locator(a).boundingBox()
+      const bottom=await page.locator(b).boundingBox()
+      assert.ok(top.y+top.height<=bottom.y)
+      assert.ok(top.x+top.width<=width && bottom.x+bottom.width<=width)
+    }
+    await page.locator('#aic').evaluate(el=>el.textContent='123456789.12345678')
+    await page.locator('#usd').evaluate(el=>el.textContent='45678.09876543')
+    await rows('#aic','#usd')
+    if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'assets-'+width+'.png')})
+    await page.locator('nav [data-tab=bancor]').click()
+    await page.getByText('123,456,789.12345678 AIC',{exact:true}).waitFor()
+    await rows('#reserveAic','#reserveUsd')
+    if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'bancor-'+width+'.png')})
     await page.locator('nav [data-tab=assets]').click()
     await page.locator('#openHeartbeat').click()
     assert.equal(await page.locator('#title').innerText(),'Settings')
     await page.locator('[data-language=zh]').click()
     await page.getByText('NNI 心跳节点',{exact:true}).waitFor()
+    await page.getByText('98 / 100 次',{exact:true}).waitFor()
     assert.ok(!await page.evaluate(()=>calls.some(op=>['start','stop','bind','wallet','trade','transfer'].includes(op))))
     assert.deepEqual(errors,[])
-    console.log('Settings navigation, language, node controls and layout passed at',width,colorScheme)
+    console.log('Settings, quota and separate currency rows passed at',width,colorScheme)
     await page.close()
   }
 } finally {await browser.close()}

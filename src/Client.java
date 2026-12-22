@@ -12,6 +12,8 @@ final class Client {
     static final class Warning extends Exception { Warning(String s) { super(s); } }
     static final String DEFAULT_URL = "https://api.minimaxi.com/v1";
     static final String DEFAULT_MODEL = "MiniMax-M3";
+    static final class RelayUnauthorized extends Exception {}
+    private final ModelRelay relay;
     private final Vault vault;
     private final boolean lab;
     final HeartbeatNodes nodes;
@@ -21,9 +23,19 @@ final class Client {
     Client(Context app, Vault vault, boolean lab, String label) {
         this.app = app; this.vault = vault; this.lab = lab; this.label = label;
         this.nodes = new HeartbeatNodes(app,lab);
+        this.relay = new ModelRelay(app,vault,this);
     }
 
     private JSONObject fetch(String url, JSONObject body, String token) throws Exception {
+        return fetch(url,body,token,false);
+    }
+
+    JSONObject relayFetch(String url, JSONObject body, String token) throws Exception {
+        if(lab)throw new Warning("此操作未开放");
+        return fetch(url,body,token,true);
+    }
+
+    private JSONObject fetch(String url, JSONObject body, String token, boolean hosted) throws Exception {
         HttpURLConnection c = (HttpURLConnection)new URL(url).openConnection();
         try {
             c.setConnectTimeout(10000);
@@ -42,6 +54,12 @@ final class Client {
             }
             int code = c.getResponseCode();
             if (code >= 300 && code < 400) throw new Warning("地址发生跳转，请填写最终服务地址");
+            if (hosted && code>=400) {
+                if (code==401 && token!=null) throw new RelayUnauthorized();
+                if (code==401 || code==403) throw new Warning("本机尚未获得模型额度，请联系管理员");
+                if (code==429) throw new Warning("请求过于频繁或今日额度已用完，请在设置中检查余量");
+                throw new Warning("模型请求失败，状态码 " + code);
+            }
             if (token!=null && code>=400) throw new Warning(code == 401 || code == 403 ?
                 "模型授权失败，请检查 API Key" : "模型请求失败，状态码 " + code);
             InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();
@@ -105,7 +123,8 @@ final class Client {
         JSONObject d = settings();
         boolean ok = lab || !d.optString("key").isEmpty();
         d.remove("key");
-        return d.put("ready",ok);
+        boolean hosted=!lab && relay.enabled();
+        return d.put("directReady",ok).put("relay",hosted).put("ready",ok || hosted);
     }
 
     private JSONObject update(JSONObject input) throws Exception {
@@ -123,12 +142,14 @@ final class Client {
         if (input.optBoolean("remove")) key = "";
         if (key.isEmpty() && !lab && !input.optBoolean("remove")) throw new Warning("请为这个地址填写 API Key");
         vault.write("model",new JSONObject().put("model",model).put("url",url).put("key",key).toString());
+        if(!lab)relay.disable();
         return publicSettings();
     }
 
     private String chat(JSONObject input) throws Exception {
-        JSONObject conf = settings();
-        if (conf.getString("key").isEmpty() && !lab) throw new Warning("请先配置模型");
+        boolean hosted=!lab && relay.enabled();
+        JSONObject conf = hosted ? null : settings();
+        if (!hosted && conf.getString("key").isEmpty() && !lab) throw new Warning("请先配置模型");
         JSONArray turns = input.getJSONArray("messages"), messages = new JSONArray();
         for (int i=Math.max(0,turns.length()-19); i<turns.length(); i++) {
             JSONObject m = turns.getJSONObject(i);
@@ -136,7 +157,7 @@ final class Client {
             if (text.length()>24000) text=text.substring(0,24000);
             messages.put(new JSONObject().put("role",m.getString("role").equals("assistant")?"assistant":"user").put("content",text));
         }
-        JSONObject r = fetch(conf.getString("url")+"/chat/completions",
+        JSONObject r = hosted ? relay.chat(messages) : fetch(conf.getString("url")+"/chat/completions",
             new JSONObject().put("messages",messages).put("model",conf.getString("model")).put("stream",false),
             conf.getString("key"));
         if (!r.has("choices")) throw new Warning("未收到模型回复，请检查模型名称和额度");
@@ -179,7 +200,16 @@ final class Client {
             app.getSystemService(android.content.ClipboardManager.class)
                 .setPrimaryClip(android.content.ClipData.newPlainText("NNI",pubText));
             return true;
-        case "settings": return update(data);
+        case "relayEnable":
+            if(lab)throw new Warning("此操作未开放");
+            synchronized(relay) {
+                JSONObject usage=relay.quota(true);
+                return new JSONObject().put("usage",usage).put("settings",publicSettings());
+            }
+        case "relayQuota": return relay.quota(false);
+        case "relayDisable":
+            synchronized(relay) {relay.disable();return publicSettings();}
+        case "settings": synchronized(relay) {return update(data);}
         case "chat": return chat(data);
         case "history": vault.write("history",data.getJSONArray("items").toString()); return true;
         case "watch": vault.write("address",data.getString("pub")); return true;

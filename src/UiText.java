@@ -37,6 +37,11 @@ final class UiText {
         case "服务未受理，请稍后重试": return "Request declined. Try again later.";
         case "请填写 HTTPS 服务地址和模型名称": return "Enter an HTTPS service URL and model name.";
         case "请为这个地址填写 API Key": return "Enter an API key for this URL.";
+        case "本机尚未建立设备身份，请先在设置中开启心跳": return "No device identity yet. Start heartbeat in Settings first.";
+        case "本机尚未获得模型额度，请联系管理员": return "Model access is not enabled for this phone. Contact the administrator.";
+        case "请先启用本机额度": return "Enable the device allowance first.";
+        case "设备授权校验失败，请重试": return "Could not verify device authorization. Try again.";
+        case "请求过于频繁或今日额度已用完，请在设置中检查余量": return "Too many requests or no daily calls left. Check your allowance in Settings.";
         case "请先配置模型": return "Set up a model first.";
         case "未收到模型回复，请检查模型名称和额度": return "No reply. Check your model name and quota.";
         case "模型没有返回文字，请重试": return "The model returned no text. Try again.";

@@ -19,7 +19,7 @@
 </section>
 <section id="assets" hidden>
 <div class="banner"><div class="line"><b data-en="My assets">我的资产</b><button id="accounts" data-en="Switch account">切换账户</button></div>
-<div class="line values"><div><small>AIC</small><strong id="aic">—</strong></div><div><small>USD</small><strong id="usd">—</strong></div></div>
+<div class="values"><div><small>AIC</small><strong id="aic">—</strong></div><div><small>USD</small><strong id="usd">—</strong></div></div>
 <div class="line"><span id="address">尚未设置资产账户</span><button id="copy" data-en="Copy key">复制公钥</button></div></div>
 <p id="balanceStatus" class="micro"></p>
 <div class="line actions"><button id="transfer" data-en="Transfer">转账</button><button class="soft" id="manage">账户与备份</button></div>
@@ -40,7 +40,7 @@
 </section>
 <section id="bancor" hidden>
 <div id="tradeScroll">
-<div class="card chart"><div class="line"><b>AIC / USD</b><span id="trend" class="badge">—</span></div>
+<div class="card chart"><div class="line"><b data-en="AIC price">AIC 价格</b><span id="trend" class="badge">—</span></div>
 <h1 id="price">—</h1><small id="chartHint">每枚 AIC 的池内价格 · 近 24 小时</small>
 <svg hidden id="plot" viewBox="0 0 320 76" preserveAspectRatio="none"><path id="spark" d="M0,40 L320,40"/></svg>
 <dl id="reserves">
@@ -71,6 +71,12 @@
 <div class="seg" role="group" aria-labelledby="languageTitle">
 <button lang="zh-CN" data-language="zh">中文</button><button lang="en" data-language="en">English</button>
 </div></div>
+<div class="card allowance" id="allowance" hidden>
+<div class="line"><h2 data-en="LLM allowance">LLM 用量</h2><button class="link" id="quotaRefresh" data-en="Refresh" hidden>刷新</button></div>
+<div class="line" id="quotaNumbers" hidden><span class="micro" data-en="Left today">今日剩余</span><strong id="quotaCount"></strong></div>
+<p class="micro" id="quotaHint" role="status"></p>
+<button class="wide soft" id="quotaEnable" data-en="Use device allowance">启用本机额度</button>
+</div>
 <div class="card nodes">
 <div class="line"><h2 id="nodesTitle" data-en="NNI heartbeat node">NNI 心跳节点</h2>
 <button class="link" id="checkNode" data-en="Test node">检测连接</button></div>

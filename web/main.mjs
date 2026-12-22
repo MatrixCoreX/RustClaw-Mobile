@@ -93,22 +93,32 @@ dialog.addEventListener('cancel',e=>{e.preventDefault();close()})
 click('close',close)
 function settings() {
   sheet(t('连接大模型','Set up a model'),true)
+  if(state.settings.relay){
+    add(node('p',t('正在使用本机 LLM 额度。保存自定义模型会切换到自己的 API Key。','Device allowance is active. Saving a custom model switches to your own API key.')))
+    action(t('停用本机额度','Stop using device allowance'),async()=>{
+      if(busy || relayBusy)throw Error(t('请等待当前操作完成','Wait for the current operation to finish.'))
+      state.settings=await request('relayDisable')
+      usage=null
+      close();drawChat();paintNodes()
+    },'soft')
+  }
   add(node('p',t('支持 OpenAI 兼容接口。消息仅发送给你选择的服务。','Use an OpenAI-compatible endpoint. Messages go only to the service you choose.')))
   const url=field(t('服务地址','Service URL'),'https://…/v1',state.settings.url,'url')
   const model=field(t('模型名称','Model name'),t('输入模型名称','Enter the model name'),state.settings.model)
-  const key=field('API Key',state.settings.ready?t('留空沿用当前地址的密钥','Leave blank to keep the key for this URL'):t('仅加密保存在本机','Encrypted on this device only'),'','password')
+  const key=field('API Key',state.settings.directReady?t('留空沿用当前地址的密钥','Leave blank to keep the key for this URL'):t('仅加密保存在本机','Encrypted on this device only'),'','password')
   const save=async(remove)=>{
-    if(busy)throw Error(t('请等待回复完成','Wait for the reply to finish.'))
+    if(busy || relayBusy)throw Error(t('请等待当前操作完成','Wait for the current operation to finish.'))
+    usage=null
     state.settings=await request('settings',{url:url.value,model:model.value,key:key.value,remove})
     close(); drawChat(); paintNodes(); notify(remove?t('已清除密钥','API key removed'):t('已保存','Saved'))
   }
   action(t('保存','Save'),()=>save(false))
-  if(state.settings.ready)action(t('清除密钥','Remove API key'),()=>save(true),'soft')
+  if(state.settings.directReady)action(t('清除密钥','Remove API key'),()=>save(true),'soft')
 }
 function drawChat() {
   const ready=state.settings.ready
   document.querySelector('.intro').hidden=!!history.length
-  $('tip').textContent=ready?state.settings.model+t(' · 支持连续对话',' · Ready to chat'):t('连接大模型，开始你的第一段对话。','Connect a model to start your first conversation.')
+  $('tip').textContent=ready?modelLabel()+t(' · 支持连续对话',' · Ready to chat'):t('连接大模型，开始你的第一段对话。','Connect a model to start your first conversation.')
   $('configure').hidden=ready
   $('clear').hidden=!history.length
   $('turns').replaceChildren(...history.map(m=>node('div',m.content,'bubble '+m.role)))
@@ -124,6 +134,7 @@ function saveHistory() {
 }
 click('send',async()=>{
   if(!state.settings.ready)return settings()
+  if(relayBusy && !state.settings.relay)return
   const content=$('input').value.trim()
   if(!content || busy)return
   if(content.length>=48 && content.length<=52){
@@ -514,6 +525,48 @@ async function previewTrade(){
     confirm(c,d)
   }
 }
+let usage=null, relayBusy=false, quotaError=''
+function modelLabel(){
+  return state.settings.relay?t('MiniMax · 本机额度','MiniMax · Device allowance'):state.settings.model
+}
+function paintQuota(){
+  const active=state.settings.relay
+  $('allowance').hidden=state.nodes.lab
+  $('quotaEnable').hidden=!!active
+  $('quotaEnable').disabled=relayBusy
+  $('quotaRefresh').hidden=!active
+  $('quotaRefresh').disabled=relayBusy
+  $('quotaNumbers').hidden=!active || !usage
+  $('quotaCount').textContent=active && usage?usage.remaining+' / '+usage.daily+t(' 次',' calls'):''
+  $('quotaHint').textContent=quotaError || (relayBusy?
+    (active?t('正在查询额度…','Checking allowance…'):t('正在验证本机身份…','Verifying this phone…')):
+    !active?t('已获授权的设备可直接使用 MiniMax，无需填写 API Key。','Approved devices can use MiniMax without an API key.'):
+    usage?t('MiniMax · 下次重置 ','MiniMax · Resets ')+time(usage.reset):t('点击刷新查看剩余额度','Tap Refresh to check your allowance.'))
+}
+async function loadQuota(enable){
+  if(relayBusy || state.nodes.lab || (!enable && !state.settings.relay))return
+  if(enable && busy)throw Error(t('请等待回复完成','Wait for the reply to finish.'))
+  relayBusy=true
+  quotaError=''
+  paintQuota()
+  try{
+    if(enable){
+      const result=await request('relayEnable')
+      usage=result.usage
+      state.settings=result.settings
+      drawChat()
+      paintNodes()
+    }else usage=await request('relayQuota')
+  }catch(e){
+    usage=null
+    quotaError=e.message
+  }finally{
+    relayBusy=false
+    paintQuota()
+  }
+}
+click('quotaEnable',()=>loadQuota(true))
+click('quotaRefresh',()=>loadQuota(false))
 let pulseRead=0, nodeBusy=false, checkRevision=0
 async function refreshPulse(){
   const rev=++pulseRead
@@ -527,7 +580,8 @@ function nodeResult(text='',failed=false){
 }
 function paintNodes(){
   const {selected,presets,custom,lab}=state.nodes
-  $('modelName').textContent=state.settings.ready?state.settings.model:t('未配置','Not configured')
+  paintQuota()
+  $('modelName').textContent=state.settings.ready?modelLabel():t('未配置','Not configured')
   $('checkNode').hidden=$('customNode').hidden=lab
   $('removeNode').hidden=!custom
   $('customNode').textContent=custom?t('编辑自定义节点','Edit custom node'):t('＋ 自定义节点','＋ Custom node')
@@ -622,6 +676,7 @@ function show(next) {
   }
   if(next==='settings'){
     paintNodes()
+    loadQuota(false)
     nodeResult()
   }
   if(next==='assets')refreshAssets()

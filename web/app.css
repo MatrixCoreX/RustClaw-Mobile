@@ -48,9 +48,11 @@ p{margin:9px 0 14px}
 .banner{background:var(--deep);color:#fff;position:relative;overflow:hidden;margin:0}
 .banner button{background:#ffffff16;color:#fff;font-size:13px;padding:5px 10px;min-height:36px}
 .banner small,#address{color:var(--mint)}
-.values{margin:14px 0 18px}
-.values div{flex:1;min-width:0}
-.values div:last-child{text-align:right}
+.values{display:grid;gap:0;margin:10px 0 12px}
+.values>div{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:0 10px;padding:9px 0;min-width:0}
+.values>div+div{border-top:1px solid #ffffff26}
+.values small{font-weight:600;font-size:14px}
+.values strong{margin-left:auto;text-align:right}
 .values strong{display:block;font-size:clamp(17px,4.9vw,24px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .actions{margin:13px 0}
 .actions button,.seg button{flex:1}
@@ -79,7 +81,7 @@ dialog::backdrop{background:#08191570}
 #reserves dt{color:var(--muted);display:flex;align-items:center;gap:6px}
 #reserves dt:before{content:"";width:7px;height:7px;background:var(--accent);border-radius:50%}
 #reserves>div+div dt:before{background:transparent;box-shadow:inset 0 0 0 1.5px var(--accent)}
-#reserves dd{margin:0 0 0 auto;display:flex;flex-wrap:wrap;gap:3px 14px;justify-content:flex-end;
+#reserves dd{margin:0 0 0 auto;display:grid;gap:4px;justify-items:end;
   min-width:0;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #reserves span{max-width:100%;text-align:right}
 .tradeCard .seg{margin:0}
@@ -162,3 +164,8 @@ header .logo,#top,.banner button{flex:none}
 #modelSettings span,#modelSettings svg{flex:none}
 #modelSettings svg{width:17px;height:17px}
 @media(max-width:360px){.languageCard h2 svg{display:none}.languageCard .seg{max-width:none}.nodes h2{font-size:15px}}
+.allowance .link{min-height:36px}
+.allowance p{margin-bottom:0}
+#quotaNumbers{margin-top:6px;flex-wrap:wrap}
+#quotaCount{color:var(--accent);font-size:20px;font-variant-numeric:tabular-nums}
+#quotaEnable{padding-block:9px}

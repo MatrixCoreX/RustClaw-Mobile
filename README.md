@@ -6,7 +6,9 @@ Open **Settings → Language** and choose **English** or **中文**. Chinese is 
 
 Copy your asset address as `PUB_K1_`. Both prefixed and bare asset keys work for viewing accounts and sending funds. **Assets → Heartbeat rewards** shows and copies the simulated chip public key in NNI Base58 by default, just like the desktop app. You can switch to raw hex. It identifies the phone and cannot receive funds. Viewing it never enrolls a device. Green tiles indicate a recent eligible heartbeat, blue indicates waiting, retrying or ineligibility, and a static gray board indicates a stopped service. Only settled rewards appear as credits.
 
-The normal APK sends chat messages to the configured OpenAI-compatible HTTPS endpoint. Configure the base URL, model ID and your own API key. No model key ships with the app. Conversation history is local. NNI requests use a separate client with no access to the chat authorization header.
+In **Settings → LLM allowance**, an approved device can activate its own model allowance. The Android device signs the short-lived enrollment challenge using its existing simulated chip and saves the issued credential in private encrypted storage. Only the fixed relay receives it. The allowance view shows remaining calls and the next reset without making a chat request. Switch back to a personal API key under Model settings. No chat is sent during activation.
+
+For a personal key the normal APK sends chat messages to the configured OpenAI-compatible HTTPS endpoint. Configure the base URL, model ID and your own API key. No model key ships with the app. Conversation history is local. NNI requests use a separate client with no access to the chat authorization header.
 
 Bancor shows AIC and USD market reserves separately from the USD funding balance. Both are read-only. Only your own available balance can be traded.
 
@@ -20,7 +22,7 @@ CI tests the exact commit and builds two APKs. Only the lab variant can reach a 
 
 ## 手机端
 
-只保留模型对话、NNI 资产、心跳奖励和 Bancor。首次使用请在「模型设置」填写服务地址、模型名和自己的 API Key。模型设置与 NNI 账户相互独立。
+只保留模型对话、NNI 资产、心跳奖励和 Bancor。已授权的手机可在「设置 → LLM 用量」启用本机额度，查看今日剩余次数和重置时间。也可在「模型设置」填写服务地址、模型名和自己的 API Key。模型设置与 NNI 账户相互独立。
 
 在「设置 → 界面语言」选择「中文」或「English」。默认中文，手机会记住选择，心跳通知也会切换。对话原文不变。
 
