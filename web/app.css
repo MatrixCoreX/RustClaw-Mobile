@@ -1,6 +1,6 @@
 :root{font:15px/1.55 system-ui,sans-serif;color:var(--ink);color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
-:root:not([data-palette]) body{visibility:hidden}
+:root:not([data-palette]) body,:root:not([data-ready]) header,:root:not([data-ready]) main,:root:not([data-ready]) nav{visibility:hidden}
 /* The swatches use the same colors as the full-screen palettes. */
 :root[data-palette=classic],[data-palette=classic]>.sample{
   --bg:#f5f6f8;--card:#fff;--ink:#162420;--muted:#64716f;--border:#dfe6e3;
@@ -179,8 +179,8 @@ header .logo,#top,.banner button{flex:none}
 .languageCard h2,.appearance h2{display:flex;gap:8px;align-items:center}
 .languageCard svg,.appearance svg,#modelSettings svg{color:var(--accent)}
 .languageCard svg,.appearance svg{width:21px;height:21px}
-.languageCard .seg{flex:1;max-width:184px;margin:0 0 0 auto;font-size:14px}
-.languageCard button{min-width:68px;min-height:40px}
+.languageCard .seg{flex:1 0 198px;max-width:268px;margin:0 0 0 auto;font-size:14px}
+.languageCard button{padding-inline:2px;min-height:40px}
 .appearance{padding-block:15px;font-size:14px}
 .appearance .seg{margin:0}
 .appearance .seg button{padding-inline:2px;min-height:40px}
@@ -222,7 +222,8 @@ header .logo,#top,.banner button{flex:none}
 #modelSettings small{font-weight:400;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:auto}
 #modelSettings span,#modelSettings svg{flex:none}
 #modelSettings svg{width:17px;height:17px}
-@media(max-width:360px){.languageCard h2 svg{display:none}.languageCard .seg{max-width:none}.nodes h2{font-size:15px}}
+@media(max-width:389px){.languageCard .seg{flex-basis:100%;max-width:none}}
+@media(max-width:360px){.nodes h2{font-size:15px}}
 .allowance .link{min-height:36px}
 .allowance p{margin-bottom:0}
 #quotaNumbers{margin-top:6px;flex-wrap:wrap}

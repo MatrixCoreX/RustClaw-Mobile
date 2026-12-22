@@ -1,11 +1,26 @@
 package one.matrixai.mobile;
 
+import android.app.LocaleManager;
 import android.content.Context;
+import android.content.res.Resources;
+import android.os.Build;
+import android.os.LocaleList;
+import java.util.Locale;
 
 // Only translate application messages. Keep stored heartbeat status independent of the UI language.
 final class UiText {
+    static String languageMode(Context app) {
+        return app.getSharedPreferences("ui",0).getString("language","system");
+    }
+    static String resolveLanguage(String mode, Locale primary) {
+        if ("zh".equals(mode) || "en".equals(mode)) return mode;
+        return "zh".equals(primary.getLanguage()) ? "zh" : "en";
+    }
     static String language(Context app) {
-        return app.getSharedPreferences("ui",0).getString("language","zh");
+        // Use the first system locale, even if a later language matches app resources.
+        LocaleList locales=Build.VERSION.SDK_INT>=33 ? app.getSystemService(LocaleManager.class).getSystemLocales()
+            : Resources.getSystem().getConfiguration().getLocales();
+        return resolveLanguage(languageMode(app), locales.isEmpty() ? Locale.ROOT : locales.get(0));
     }
     static String t(Context app,String message) {
         if(!"en".equals(language(app)) || message==null)return message;

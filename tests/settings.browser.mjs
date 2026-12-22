@@ -29,7 +29,12 @@ try {
           window.calls.push(op)
           let value
           switch(op){
-            case 'init':value={language:'zh',nodes,pulse,name:'Mobile',settings:{ready:false},history:'[]'};break
+            case 'init':{
+              const languageMode=sessionStorage.languageMode || 'system'
+              const language=languageMode==='system' ? sessionStorage.phoneLanguage || 'zh' : languageMode
+              value={language,languageMode,nodes,pulse,name:'Mobile',settings:{ready:false},history:'[]'}
+              break
+            }
             case 'heartbeatNode':
               if(input.action==='remove'){delete nodes.custom;nodes.selected=presets[0]}
               else {
@@ -38,7 +43,10 @@ try {
               }
               value=nodes;break
             case 'checkNode':value=123;break
-            case 'language':value=input.language;break
+            case 'language':
+              sessionStorage.languageMode=input.language
+              value=input.language==='system' ? sessionStorage.phoneLanguage || 'zh' : input.language
+              break
             case 'pulse':value=pulse;break
             case 'deviceKey':value='';break
             case 'relayEnable':
@@ -56,6 +64,42 @@ try {
     await page.goto(url)
     await page.locator('nav [data-tab=chat][aria-current=page]').waitFor()
     await page.locator('nav [data-tab=settings]').click()
+    const checkLanguage=async(mode,lang)=>{
+      await page.locator(`[data-language="${mode}"][aria-pressed=true]`).waitFor()
+      assert.equal(await page.locator('html').getAttribute('lang'),lang)
+      assert.equal(await page.locator('#title').innerText(),lang==='zh-CN'?'设置':'Settings')
+      assert.equal(await page.locator('[data-language=system]').innerText(),lang==='zh-CN'?'跟随系统':'System')
+      assert.ok(await page.locator('.languageCard button').evaluateAll(buttons=>buttons.every(b=>b.scrollWidth<=b.clientWidth)))
+    }
+    const reopen=async phoneLanguage=>{
+      await page.evaluate(value=>sessionStorage.phoneLanguage=value,phoneLanguage)
+      await page.reload()
+      await page.locator('nav [data-tab=chat][aria-current=page]').waitFor()
+      await page.locator('nav [data-tab=settings]').click()
+    }
+    await checkLanguage('system','zh-CN')
+    await page.evaluate(()=>window.refreshSystemLanguage('en'))
+    await checkLanguage('system','en-US')
+    assert.ok(!await page.evaluate(()=>calls.includes('language')))
+    await reopen('en')
+    await checkLanguage('system','en-US')
+    // Pin English even though the current system language already displays English.
+    await page.locator('[data-language=en]').click()
+    await checkLanguage('en','en-US')
+    await page.evaluate(()=>window.refreshSystemLanguage('zh'))
+    await checkLanguage('en','en-US')
+    await reopen('zh')
+    await checkLanguage('en','en-US')
+    await page.locator('[data-language=system]').click()
+    await checkLanguage('system','zh-CN')
+    await page.locator('[data-language=zh]').click()
+    await checkLanguage('zh','zh-CN')
+    await reopen('en')
+    await checkLanguage('zh','zh-CN')
+    await page.locator('[data-language=system]').click()
+    await checkLanguage('system','en-US')
+    await reopen('zh')
+    await checkLanguage('system','zh-CN')
     const choose=async(key,value)=>page.locator(`.appearance [data-${key}="${value}"]`).click()
     const appearance=async(palette,mode,theme)=>{
       assert.deepEqual(await page.evaluate(()=>{
@@ -81,9 +125,7 @@ try {
     await page.evaluate(()=>window.refreshAppearance())
     await appearance('classic',opposite,opposite)
     if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'classic-'+width+'.png')})
-    await page.reload()
-    await page.locator('nav [data-tab=chat][aria-current=page]').waitFor()
-    await page.locator('nav [data-tab=settings]').click()
+    await reopen('zh')
     await appearance('classic',opposite,opposite)
     await choose('mode',colorScheme)
     await choose('palette','console')
@@ -152,7 +194,7 @@ try {
     await page.getByText('98 / 100 次',{exact:true}).waitFor()
     assert.ok(!await page.evaluate(()=>calls.some(op=>['start','stop','bind','wallet','trade','transfer'].includes(op))))
     assert.deepEqual(errors,[])
-    console.log('Appearance, settings, quota and separate currency rows passed at',width,colorScheme)
+    console.log('System language, overrides, appearance, settings, quota and separate currency rows passed at',width,colorScheme)
     await page.close()
   }
 } finally {await browser.close()}

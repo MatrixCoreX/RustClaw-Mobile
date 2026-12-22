@@ -143,7 +143,9 @@ public final class Main extends Activity {
     @Override protected void onResume() {
         visible=true;
         super.onResume();
-        web.evaluateJavascript("if(window.resumeAssets)resumeAssets()",null);
+        // Some devices keep the WebView alive while the user changes the system language.
+        web.evaluateJavascript("if(window.refreshSystemLanguage)refreshSystemLanguage("
+            + JSONObject.quote(UiText.language(this)) + ");if(window.resumeAssets)resumeAssets()",null);
         if (Pulse.active) return;
         // A package update stops services. Only resume a previously opted-in account.
         pool.execute(() -> {

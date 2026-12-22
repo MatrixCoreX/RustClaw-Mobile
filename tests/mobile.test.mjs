@@ -37,7 +37,7 @@ test('device point matches Android P-256 and NNI compressed Base58',()=>{
   for(const value of Object.values(keys))assert.throws(()=>address(value))
   for(const bad of ['',raw.slice(1),'00'.repeat(64),'04'+raw])assert.throws(()=>deviceFormats(bad))
 })
-test('English hints and validation keep units exact and fall back to Chinese',()=>{
+test('Only Chinese uses Chinese hints and validation. Other languages use English and keep units exact',()=>{
   const args={owner:'a',pub:'a',side:'sell',funds:{pub:'a',AIC:'100000001'},value:'1.00000002'}
   try{
     setLanguage('en')
@@ -48,6 +48,8 @@ test('English hints and validation keep units exact and fall back to Chinese',()
     assert.throws(()=>units('-3'),/decimal/)
     for(const key of [sampleCompact,sampleRaw])assert.throws(()=>address(key),/cannot receive/)
     setLanguage('other')
+    assert.equal(locale(),'en-US')
+    setLanguage('zh')
     assert.equal(locale(),'zh-CN')
     assert.match(paymentState(args).hint,/余额不足/)
   }finally{setLanguage('zh')}

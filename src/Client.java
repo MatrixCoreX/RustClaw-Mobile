@@ -169,7 +169,8 @@ final class Client {
 
     Object call(String op, JSONObject data) throws Exception {
         switch (op) {
-        case "init": return new JSONObject().put("name",label).put("language",UiText.language(app)).put("settings",publicSettings())
+        case "init": return new JSONObject().put("name",label).put("language",UiText.language(app))
+            .put("languageMode",UiText.languageMode(app)).put("settings",publicSettings())
             .put("history",vault.read("history")).put("address",vault.read("address"))
             .put("owner",vault.read("owner")).put("pulse",Pulse.status(app,vault)).put("nodes",nodes.list());
         case "checkNode":
@@ -188,10 +189,10 @@ final class Client {
             }
         case "language":
             String lang=data.getString("language");
-            if(!"en".equals(lang) && !"zh".equals(lang)) throw new IllegalArgumentException();
+            if(!"system".equals(lang) && !"en".equals(lang) && !"zh".equals(lang)) throw new IllegalArgumentException();
             if(!app.getSharedPreferences("ui",0).edit().putString("language",lang).commit())
                 throw new Warning("无法保存语言设置，请重试");
-            return lang;
+            return UiText.language(app);
         case "deviceKey": return Identity.existingPublicKey();
         case "copyPublicKey":
             String pubText=data.getString("key");

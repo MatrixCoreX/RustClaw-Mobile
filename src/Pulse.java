@@ -28,12 +28,21 @@ public final class Pulse extends Service implements SharedPreferences.OnSharedPr
         return d.put("active",active).put("bound",!owner.isEmpty() && owner.equals(v.read("bound")));
     }
     private volatile String lastNotice="正在验证本机";
+    private String channelLanguage;
     private void createChannel() {
+        channelLanguage=UiText.language(this);
         getSystemService(NotificationManager.class).createNotificationChannel(
             new NotificationChannel(CHANNEL,UiText.t(this,"NNI 心跳状态"),NotificationManager.IMPORTANCE_LOW));
     }
     @Override public void onSharedPreferenceChanged(SharedPreferences prefs,String key) {
-        if(!"language".equals(key) || !active || ended)return;
+        if("language".equals(key))refreshNotificationLanguage();
+    }
+    @Override public void onConfigurationChanged(android.content.res.Configuration config) {
+        super.onConfigurationChanged(config);
+        if("system".equals(UiText.languageMode(this)))refreshNotificationLanguage();
+    }
+    private void refreshNotificationLanguage() {
+        if(!active || ended || UiText.language(this).equals(channelLanguage))return;
         createChannel();
         getSystemService(NotificationManager.class).notify(NOTICE,notification(lastNotice));
     }

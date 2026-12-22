@@ -2,7 +2,7 @@
 
 Standalone Android app for direct model conversations, NNI assets, simulated heartbeat participation and Bancor. Android 9 or later and a current Android System WebView are required. The display name comes from `configs/product_identity.toml`.
 
-Open **Settings → Language** and choose **English** or **中文**. Chinese is the default. Your choice stays on this phone and applies to the interface and heartbeat notification. Messages and model responses are left as written.
+**Settings → Language** defaults to **System**. If the phone’s first language is Chinese, the app and heartbeat notifications use Chinese. All other languages use English. Choose **中文** or **English** to keep a fixed language. Select **System** to follow the phone again. Chat messages stay as written.
 
 In **Settings → Appearance**, choose **Console** for the desktop colors or **Classic green** for the original palette. By default, Console follows the phone’s light or dark mode. Choose **Light** or **Dark** to keep one mode. The phone remembers both choices.
 
@@ -26,7 +26,7 @@ CI tests the exact commit and builds two APKs. Only the lab variant can reach a 
 
 只保留模型对话、NNI 资产、心跳奖励和 Bancor。已授权的手机可在「设置 → LLM 用量」启用本机额度，查看今日剩余次数和重置时间。也可在「模型设置」填写服务地址、模型名和自己的 API Key。模型设置与 NNI 账户相互独立。
 
-在「设置 → 界面语言」选择「中文」或「English」。默认中文，手机会记住选择，心跳通知也会切换。对话原文不变。
+「设置 → 界面语言」默认跟随系统。手机的首选语言为中文时，界面和心跳通知显示中文，其他语言显示英文。手动选择「中文」或「English」后会记住选择，点「跟随系统」可恢复自动切换。对话原文不变。
 
 在「设置 → 外观」选择与桌面端同款的「控制台」或原来的「经典绿」。默认使用「控制台」并跟随系统明暗变化，也可以固定为「浅色」或「深色」。手机会记住这两项选择。
 

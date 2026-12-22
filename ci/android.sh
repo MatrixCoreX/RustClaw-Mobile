@@ -23,6 +23,8 @@ PY
 curl --fail --silent --show-error --retry 3 https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk15to18/1.87/bcprov-jdk15to18-1.87.jar -o out/bc.jar
 echo "0f1ae1e90adbdf1804f53c5bd3b5e43085ae367c0bd82f1035911a810d9e796d  out/bc.jar" | sha256sum --check
 javac --release 11 -cp "$android:out/bc.jar" -d out/classes src/*.java
+javac --release 11 -cp "$android:out/classes" -d out/tests tests/LanguageTest.java
+java -cp "$android:out/classes:out/tests" one.matrixai.mobile.LanguageTest
 "$tools/d8" --lib "$android" --min-api 28 --output out/dex out/bc.jar out/classes/one/matrixai/mobile/*.class
 password=$(openssl rand -hex 24)
 keytool -genkeypair -keyalg RSA -keysize 3072 -keystore out/test.jks -alias android -storepass "$password" -keypass "$password" -validity 365 -dname "CN=Android Test"

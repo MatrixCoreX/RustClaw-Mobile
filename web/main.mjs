@@ -719,7 +719,7 @@ function applyLanguage(){
   document.documentElement.lang=locale()
   document.title=state.name
   for(const button of document.querySelectorAll('[data-language]')){
-    const selected=button.dataset.language===state.language
+    const selected=button.dataset.language===state.languageMode
     button.classList.toggle('on',selected)
     button.setAttribute('aria-pressed',String(selected))
   }
@@ -728,10 +728,9 @@ function applyLanguage(){
   $('input').placeholder=t('输入消息…',$('input').dataset.enPlaceholder)
   $('notice').hidden=true
 }
-for(const button of document.querySelectorAll('[data-language]'))click(button,async()=>{
-  const language=button.dataset.language
-  if(state.language===language)return
-  state.language=await request('language',{language})
+async function updateLanguage(mode,language){
+  state.languageMode=mode
+  state.language=language
   applyLanguage()
   paintHeader(page)
   paintPulse(state.pulse)
@@ -745,6 +744,14 @@ for(const button of document.querySelectorAll('[data-language]'))click(button,as
   renderFunds()
   if(page==='assets')refreshAssets()
   await refreshPulse()
+}
+window.refreshSystemLanguage=language=>{
+  if(state?.languageMode==='system' && state.language!==language)updateLanguage('system',language).catch(error)
+}
+for(const button of document.querySelectorAll('[data-language]'))click(button,async()=>{
+  const mode=button.dataset.language
+  if(state.languageMode===mode)return
+  await updateLanguage(mode,await request('language',{language:mode}))
 })
 async function init(){
   state=await request('init')
@@ -753,5 +760,6 @@ async function init(){
   history=JSON.parse(state.history||'[]')
   for(const b of document.querySelectorAll('nav button'))click(b,()=>show(b.dataset.tab))
   show(page)
+  document.documentElement.dataset.ready=''
 }
-init().catch(error)
+init().catch(e=>{error(e);clearTimeout(timer)})
