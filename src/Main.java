@@ -40,6 +40,7 @@ public final class Main extends Activity {
         android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
         frame.addView(web);
         setContentView(frame);
+        new Appearance(this).apply(getWindow(), web);
         if (android.os.Build.VERSION.SDK_INT >= 35) {
             frame.setOnApplyWindowInsetsListener((v,i) -> {
                 android.graphics.Insets b = i.getInsets(android.view.WindowInsets.Type.systemBars()
@@ -74,7 +75,21 @@ public final class Main extends Activity {
         web.loadUrl(ORIGIN + "index.html");
     }
 
+    @Override public void onConfigurationChanged(android.content.res.Configuration config) {
+        super.onConfigurationChanged(config);
+        new Appearance(this).apply(getWindow(), web);
+        web.evaluateJavascript("if(window.refreshAppearance)refreshAppearance()",null);
+    }
+
     private final class Bridge {
+        @JavascriptInterface public String appearance() throws org.json.JSONException {
+            return new Appearance(Main.this).json();
+        }
+        @JavascriptInterface public void setAppearance(String palette, String mode) {
+            if (Appearance.save(Main.this, palette, mode)) runOnUiThread(() -> {
+                if (!isDestroyed()) new Appearance(Main.this).apply(getWindow(), web);
+            });
+        }
         @JavascriptInterface public void request(int id, String op, String raw) {
             if (raw == null || raw.length() > 1000000 || isFinishing()) return;
             if ("unlock".equals(op)) {

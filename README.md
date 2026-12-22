@@ -4,6 +4,8 @@ Standalone Android app for direct model conversations, NNI assets, simulated hea
 
 Open **Settings → Language** and choose **English** or **中文**. Chinese is the default. Your choice stays on this phone and applies to the interface and heartbeat notification. Messages and model responses are left as written.
 
+In **Settings → Appearance**, choose **Console** for the desktop colors or **Classic green** for the original palette. By default, Console follows the phone’s light or dark mode. Choose **Light** or **Dark** to keep one mode. The phone remembers both choices.
+
 Copy your asset address as `PUB_K1_`. Both prefixed and bare asset keys work for viewing accounts and sending funds. **Assets → Heartbeat rewards** shows and copies the simulated chip public key in NNI Base58 by default, just like the desktop app. You can switch to raw hex. It identifies the phone and cannot receive funds. Viewing it never enrolls a device. Green tiles indicate a recent eligible heartbeat, blue indicates waiting, retrying or ineligibility, and a static gray board indicates a stopped service. Only settled rewards appear as credits.
 
 In **Settings → LLM allowance**, an approved device can activate its own model allowance. The Android device signs the short-lived enrollment challenge using its existing simulated chip and saves the issued credential in private encrypted storage. Only the fixed relay receives it. The allowance view shows remaining calls and the next reset without making a chat request. Switch back to a personal API key under Model settings. No chat is sent during activation.
@@ -25,6 +27,8 @@ CI tests the exact commit and builds two APKs. Only the lab variant can reach a 
 只保留模型对话、NNI 资产、心跳奖励和 Bancor。已授权的手机可在「设置 → LLM 用量」启用本机额度，查看今日剩余次数和重置时间。也可在「模型设置」填写服务地址、模型名和自己的 API Key。模型设置与 NNI 账户相互独立。
 
 在「设置 → 界面语言」选择「中文」或「English」。默认中文，手机会记住选择，心跳通知也会切换。对话原文不变。
+
+在「设置 → 外观」选择与桌面端同款的「控制台」或原来的「经典绿」。默认使用「控制台」并跟随系统明暗变化，也可以固定为「浅色」或「深色」。手机会记住这两项选择。
 
 收款请复制 `PUB_K1_` 开头的资产公钥，查看账户和转账也兼容原来的无前缀地址。「资产 → 心跳奖励」默认使用与电脑端一致的 NNI Base58 格式显示和复制模拟芯片公钥，也可切换为原始十六进制。它只用于识别设备，不能收款。查看公钥不会生成新身份。绿色方块表示最近心跳已确认且具备计奖资格，蓝色表示等待、重试或暂未计奖，灰色静止表示已停止。到账以流水为准。
 

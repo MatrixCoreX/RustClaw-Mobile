@@ -18,6 +18,12 @@ try {
       window.calls=[]
       window.Host={
         protect(){},needsAlerts(){return false},
+        appearance(){
+          const {palette='console',mode='system'}=JSON.parse(sessionStorage.appearance || '{}')
+          const dark=mode==='dark' || (mode==='system' && matchMedia('(prefers-color-scheme:dark)').matches)
+          return JSON.stringify({palette,mode,dark})
+        },
+        setAppearance(palette,mode){sessionStorage.appearance=JSON.stringify({palette,mode})},
         request(id,op,raw){
           const input=JSON.parse(raw)
           window.calls.push(op)
@@ -50,6 +56,39 @@ try {
     await page.goto(url)
     await page.locator('nav [data-tab=chat][aria-current=page]').waitFor()
     await page.locator('nav [data-tab=settings]').click()
+    const choose=async(key,value)=>page.locator(`.appearance [data-${key}="${value}"]`).click()
+    const appearance=async(palette,mode,theme)=>{
+      assert.deepEqual(await page.evaluate(()=>{
+        const root=document.documentElement
+        const selected=Array.from(document.querySelectorAll('.appearance [aria-pressed=true]'),
+          b=>b.dataset.palette || b.dataset.mode)
+        return [root.dataset.palette,getComputedStyle(root).colorScheme,...selected]
+      }),[palette,theme,palette,mode])
+      assert.ok(await page.locator('.appearance button').evaluateAll(buttons=>buttons.every(b=>b.scrollWidth<=b.clientWidth)))
+      const accent=await page.locator('nav button.on').evaluate(b=>getComputedStyle(b).color)
+      const dark=theme==='dark'
+      assert.equal(accent,palette==='console' ? (dark?'rgb(255, 138, 76)':'rgb(0, 104, 216)')
+                                             : (dark?'rgb(162, 231, 201)':'rgb(16, 98, 79)'))
+    }
+    await appearance('console','system',colorScheme)
+    const opposite=colorScheme==='light'?'dark':'light'
+    await page.emulateMedia({colorScheme:opposite})
+    await page.evaluate(()=>window.refreshAppearance())
+    await appearance('console','system',opposite)
+    await choose('palette','classic')
+    await choose('mode',opposite)
+    await page.emulateMedia({colorScheme})
+    await page.evaluate(()=>window.refreshAppearance())
+    await appearance('classic',opposite,opposite)
+    if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'classic-'+width+'.png')})
+    await page.reload()
+    await page.locator('nav [data-tab=chat][aria-current=page]').waitFor()
+    await page.locator('nav [data-tab=settings]').click()
+    await appearance('classic',opposite,opposite)
+    await choose('mode',colorScheme)
+    await choose('palette','console')
+    await choose('mode','system')
+    await appearance('console','system',colorScheme)
     const current=page.locator('#nodeList [aria-pressed=true]')
     assert.match(await current.innerText(),/primary/)
     assert.equal(await page.locator('#toggle').innerText(),'停止心跳')
@@ -59,6 +98,11 @@ try {
     assert.match(await current.innerText(),/second/)
     await page.locator('[data-language=en]').click()
     await page.getByText('NNI heartbeat node',{exact:true}).waitFor()
+    assert.equal(await page.locator('.palettes [aria-pressed=true]').innerText(),'Console')
+    assert.equal(await page.locator('.appearance .seg [aria-pressed=true]').innerText(),'System')
+    await choose('mode',opposite)
+    await appearance('console',opposite,opposite)
+    await choose('mode','system')
     assert.equal(await page.locator('#toggle').innerText(),'Stop heartbeat')
     assert.match(await current.innerText(),/second/)
     assert.ok(await page.evaluate(()=>['settings','nodeList'].every(id=>{
@@ -68,6 +112,8 @@ try {
     await page.locator('#checkNode').click()
     await page.getByText(/123 ms/).waitFor()
     await page.locator('#customNode').click()
+    assert.equal(await page.locator('dialog').evaluate(d=>getComputedStyle(d).backgroundColor),
+      colorScheme==='light'?'rgb(242, 242, 247)':'rgb(24, 29, 39)')
     await page.locator('#form input').fill('https://third.example.org')
     await page.locator('#form button').click()
     await page.locator('dialog').waitFor({state:'hidden'})
@@ -106,7 +152,7 @@ try {
     await page.getByText('98 / 100 次',{exact:true}).waitFor()
     assert.ok(!await page.evaluate(()=>calls.some(op=>['start','stop','bind','wallet','trade','transfer'].includes(op))))
     assert.deepEqual(errors,[])
-    console.log('Settings, quota and separate currency rows passed at',width,colorScheme)
+    console.log('Appearance, settings, quota and separate currency rows passed at',width,colorScheme)
     await page.close()
   }
 } finally {await browser.close()}

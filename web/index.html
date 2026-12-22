@@ -71,6 +71,18 @@
 <div class="seg" role="group" aria-labelledby="languageTitle">
 <button lang="zh-CN" data-language="zh">中文</button><button lang="en" data-language="en">English</button>
 </div></div>
+<div class="card appearance">
+<h2 id="appearanceTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c2.5 0 2.8-1.8 1.8-3.1S13.6 15 15.4 15H17c2.7 0 4-1.6 4-4C21 6.6 16.9 3 12 3Z"/><path stroke-width="3" d="M7 12h0m3-4h0m5 0h0"/></svg><span data-en="Appearance">外观</span></h2>
+<div class="palettes" role="group" aria-labelledby="appearanceTitle">
+<button data-palette="console"><span class="sample" aria-hidden="true"><i></i></span><span data-en="Console">控制台</span></button>
+<button data-palette="classic"><span class="sample" aria-hidden="true"><i></i></span><span data-en="Classic green">经典绿</span></button>
+</div>
+<div class="seg" role="group" aria-label="明暗模式" data-en-aria="Color mode">
+<button data-mode="system" data-en="System">跟随系统</button>
+<button data-mode="light" data-en="Light">浅色</button>
+<button data-mode="dark" data-en="Dark">深色</button>
+</div>
+</div>
 <div class="card allowance" id="allowance" hidden>
 <div class="line"><h2 data-en="LLM allowance">LLM 用量</h2><button class="link" id="quotaRefresh" data-en="Refresh" hidden>刷新</button></div>
 <div class="line" id="quotaNumbers" hidden><span class="micro" data-en="Left today">今日剩余</span><strong id="quotaCount"></strong></div>

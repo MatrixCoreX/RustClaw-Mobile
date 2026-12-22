@@ -690,6 +690,27 @@ function show(next) {
     },3500)
   }
 }
+// Read the device preference before loading account data. A mode change keeps the current view intact.
+const appearanceButtons=document.querySelectorAll('.appearance button')
+let appearance
+window.refreshAppearance=()=>{
+  appearance=JSON.parse(Host.appearance())
+  const {palette,mode,dark}=appearance
+  const root=document.documentElement
+  root.dataset.palette=palette
+  root.dataset.theme=dark?'dark':'light'
+  for(const button of appearanceButtons){
+    const selected=button.dataset.palette===palette || button.dataset.mode===mode
+    button.setAttribute('aria-pressed',String(selected))
+  }
+}
+for(const button of appearanceButtons)button.onclick=()=>{
+  if(button.getAttribute('aria-pressed')==='true')return
+  Host.setAppearance(button.dataset.palette || appearance.palette,button.dataset.mode || appearance.mode)
+  window.refreshAppearance()
+}
+window.refreshAppearance()
+
 // Capture only static labels, never chat, keys, model names, amounts or transaction memos.
 const labels=Array.from(document.querySelectorAll('[data-en]'),el=>[el,el.textContent])
 const aria=Array.from(document.querySelectorAll('[data-en-aria]'),el=>[el,el.getAttribute('aria-label')])
