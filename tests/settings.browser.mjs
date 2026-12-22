@@ -1,0 +1,83 @@
+// Run on the bundled APK assets with a local bridge fixture. No account or device access.
+import assert from 'node:assert/strict'
+import {resolve} from 'node:path'
+import {pathToFileURL} from 'node:url'
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
+const url=pathToFileURL(resolve(process.argv[2] || 'out/assets','index.html')).href
+const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL || 'chrome'})
+try {
+  for(const [width,height,colorScheme] of [[393,800,'light'],[320,600,'dark'],[412,848,'dark']]){
+    const page=await browser.newPage({viewport:{width,height},colorScheme})
+    const errors=[]
+    page.on('pageerror',e=>errors.push(e.message))
+    page.setDefaultTimeout(3500)
+    await page.addInitScript(()=>{
+      const presets=['https://primary.example.org','https://second.example.org']
+      const nodes={presets,selected:presets[0]}
+      const pulse={active:true,confirmed:true,bound:true,time:Math.floor(Date.now()/1000),count:27,eligible:true}
+      window.calls=[]
+      window.Host={
+        protect(){},needsAlerts(){return false},
+        request(id,op,raw){
+          const input=JSON.parse(raw)
+          window.calls.push(op)
+          let value
+          switch(op){
+            case 'init':value={language:'zh',nodes,pulse,name:'Mobile',settings:{ready:false},history:'[]'};break
+            case 'heartbeatNode':
+              if(input.action==='remove'){delete nodes.custom;nodes.selected=presets[0]}
+              else {
+                if(input.action==='custom')nodes.custom=input.url
+                nodes.selected=input.url
+              }
+              value=nodes;break
+            case 'checkNode':value=123;break
+            case 'language':value=input.language;break
+            case 'pulse':value=pulse;break
+            case 'deviceKey':value='';break
+            default:throw Error('unexpected operation '+op)
+          }
+          setTimeout(()=>window.receive(id,JSON.stringify({value})),10)
+        }
+      }
+    })
+    await page.goto(url)
+    await page.locator('nav [data-tab=chat][aria-current=page]').waitFor()
+    await page.locator('nav [data-tab=settings]').click()
+    const current=page.locator('#nodeList [aria-pressed=true]')
+    assert.match(await current.innerText(),/primary/)
+    assert.equal(await page.locator('#toggle').innerText(),'停止心跳')
+    if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'zh-'+width+'.png')})
+    await page.locator('.nodeChoice').nth(1).click()
+    await page.locator('#nodeResult').waitFor()
+    assert.match(await current.innerText(),/second/)
+    await page.locator('[data-language=en]').click()
+    await page.getByText('NNI heartbeat node',{exact:true}).waitFor()
+    assert.equal(await page.locator('#toggle').innerText(),'Stop heartbeat')
+    assert.match(await current.innerText(),/second/)
+    assert.ok(await page.evaluate(()=>['settings','nodeList'].every(id=>{
+      const el=document.getElementById(id);return el.scrollWidth<=el.clientWidth
+    }) && document.querySelector('nav').scrollWidth<=window.innerWidth))
+    if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'en-'+width+'.png')})
+    await page.locator('#checkNode').click()
+    await page.getByText(/123 ms/).waitFor()
+    await page.locator('#customNode').click()
+    await page.locator('#form input').fill('https://third.example.org')
+    await page.locator('#form button').click()
+    await page.locator('dialog').waitFor({state:'hidden'})
+    assert.match(await current.innerText(),/third/)
+    await page.locator('#removeNode').click()
+    await page.locator('#form button').click()
+    await page.locator('dialog').waitFor({state:'hidden'})
+    assert.match(await current.innerText(),/primary/)
+    await page.locator('nav [data-tab=assets]').click()
+    await page.locator('#openHeartbeat').click()
+    assert.equal(await page.locator('#title').innerText(),'Settings')
+    await page.locator('[data-language=zh]').click()
+    await page.getByText('NNI 心跳节点',{exact:true}).waitFor()
+    assert.ok(!await page.evaluate(()=>calls.some(op=>['start','stop','bind','wallet','trade','transfer'].includes(op))))
+    assert.deepEqual(errors,[])
+    console.log('Settings navigation, language, node controls and layout passed at',width,colorScheme)
+    await page.close()
+  }
+} finally {await browser.close()}

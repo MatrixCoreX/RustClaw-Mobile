@@ -22,7 +22,7 @@ button.link,.muted{color:var(--accent);background:none;padding:5px 2px;font-size
 button.muted{color:var(--muted);font-weight:400;font-size:12px;min-height:30px}
 .soft{background:var(--soft);color:var(--accent)}
 nav{justify-content:space-around;flex:none;border-top:1px solid var(--border);background:var(--card);padding:7px 12px 9px}
-nav button{display:flex;align-items:center;flex-direction:column;gap:3px;color:var(--muted);background:none;font-size:12px;padding:3px 20px;flex:1}
+nav button{display:flex;align-items:center;flex-direction:column;gap:3px;color:var(--muted);background:none;font-size:12px;padding:3px 2px;min-width:0;flex:1}
 svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--accent)}
 nav button.on svg{background:var(--soft);border-radius:20px;width:52px;padding:2px 0;height:27px;margin:-2px 0}
@@ -98,8 +98,7 @@ dialog::backdrop{background:#08191570}
 .tradeFooter #preview{margin:0}
 @media(max-height:540px){.tradeFooter{padding-block:3px}#bancor .chart>:not(#reserves){display:none}#reserves{margin:0;border:0}#bancor .chart{padding-block:2px 10px}#tradeScroll{padding-top:0}}
 header strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-header .logo,#language,#top,.banner button{flex:none}
-#language{padding:4px 10px;font-size:13px;min-width:44px;border-radius:14px}
+header .logo,#top,.banner button{flex:none}
 #address{font-size:13px;overflow-wrap:anywhere}
 #history .line>*{min-width:0;overflow-wrap:anywhere}
 #history .line>b{text-align:right}
@@ -133,5 +132,33 @@ header .logo,#language,#top,.banner button{flex:none}
   .actions button{padding-inline:6px;font-size:14px}
   .card,.banner{padding:14px}
   .banner button{padding-inline:8px}
-  nav button{padding-inline:10px}
 }
+#settings h2{font-size:16px;line-height:1.35}
+.languageCard{padding-block:14px;flex-wrap:wrap}
+.languageCard h2{display:flex;gap:8px;align-items:center}
+.languageCard svg,.nodeChoice[aria-pressed=true],#modelSettings svg{color:var(--accent)}
+.languageCard svg{width:21px;height:21px}
+.languageCard .seg{flex:1;max-width:184px;margin:0 0 0 auto;font-size:14px}
+.languageCard button{min-width:68px;min-height:40px}
+.nodes{padding-block:9px 6px}
+.nodes .link{flex:none}
+#nodeHint{margin:0 0 14px}
+#nodeList{display:grid;gap:9px}
+.nodeChoice{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 14px;border:1px solid var(--border);background:var(--card);color:var(--ink)}
+.nodeChoice[aria-pressed=true]{background:var(--soft);border-color:var(--accent)}
+.nodeChoice span{min-width:0;flex:1;overflow-wrap:anywhere}
+.nodeChoice small{display:block;font-weight:400}
+.nodeChoice:after{content:"";width:18px;height:18px;border-radius:50%;border:1.5px solid var(--muted);box-sizing:border-box}
+.nodeChoice[aria-pressed=true]:after{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 3px var(--soft)}
+.nodeTools{margin-top:4px}
+#removeNode{color:var(--muted)}
+#nodeResult{margin:10px 0 2px;color:var(--accent)}
+#nodeResult.failed{color:var(--muted)}
+#serviceNote{margin-bottom:0}
+#serviceState.stopped{background:var(--bg);color:var(--muted)}
+#alerts{width:100%;margin-top:6px}
+#modelSettings{width:100%;color:var(--ink);text-align:left;min-height:60px}
+#modelSettings small{font-weight:400;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:auto}
+#modelSettings span,#modelSettings svg{flex:none}
+#modelSettings svg{width:17px;height:17px}
+@media(max-width:360px){.languageCard h2 svg{display:none}.languageCard .seg{max-width:none}.nodes h2{font-size:15px}}

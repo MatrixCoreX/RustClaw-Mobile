@@ -100,7 +100,7 @@ function settings() {
   const save=async(remove)=>{
     if(busy)throw Error(t('请等待回复完成','Wait for the reply to finish.'))
     state.settings=await request('settings',{url:url.value,model:model.value,key:key.value,remove})
-    close(); drawChat(); notify(remove?t('已清除密钥','API key removed'):t('已保存','Saved'))
+    close(); drawChat(); paintNodes(); notify(remove?t('已清除密钥','API key removed'):t('已保存','Saved'))
   }
   action(t('保存','Save'),()=>save(false))
   if(state.settings.ready)action(t('清除密钥','Remove API key'),()=>save(true),'soft')
@@ -144,6 +144,8 @@ click('send',async()=>{
 })
 $('input').oninput=()=>{const el=$('input');el.style.height='auto';el.style.height=el.scrollHeight+'px'}
 click('configure',settings)
+click('modelSettings',settings)
+click('openHeartbeat',()=>show('settings'))
 click('clear',()=>{
   if(busy)throw Error(t('请等待回复完成','Wait for the reply to finish.'))
   sheet(t('清空对话？','Clear chat?'))
@@ -289,19 +291,27 @@ function paintPulse(d) {
     $('pulseStatus').textContent=t('正在等待新的心跳确认…','Waiting for a new heartbeat confirmation…')
   }
   $('last').textContent=d.time?t('最近确认 ','Last confirmed ')+time(d.time)+t(' · 累计 ',' · Total ')+d.count+t(' 次',''):''
+  $('serviceState').textContent=d.active?t('运行中','Running'):t('已停止','Stopped')
+  $('serviceState').classList.toggle('stopped',!d.active)
+  $('serviceNote').textContent=d.active && d.time
+    ? t('上次确认 · ','Last confirmed · ')+time(d.time)+(d.confirmedNode?' · '+d.confirmedNode.replace(/^https:\/\//,''):'')
+    : $('pulseStatus').textContent
+  if(d.active && d.confirmed===false)$('serviceNote').textContent=$('pulseStatus').textContent
+  $('toggle').classList.toggle('soft',d.active)
   $('toggle').textContent=d.active?t('停止心跳','Stop heartbeat'):t('开启心跳奖励','Start heartbeat')
 }
 async function enable() {
   $('toggle').disabled=true
-  $('pulseStatus').textContent=t('正在验证手机身份…','Verifying this phone…')
+  $('serviceNote').textContent=$('pulseStatus').textContent=t('正在验证手机身份…','Verifying this phone…')
   try {
     if(!state.pulse.bound)await request('bind')
     await request('start')
-    paintPulse(await request('pulse'));await balance()
-  } catch(e){$('pulseStatus').textContent=e.message;throw e} finally {$('toggle').disabled=false;loadDeviceKey()}
+    await refreshPulse()
+    if(page==='assets')await balance()
+  } catch(e){$('serviceNote').textContent=$('pulseStatus').textContent=e.message;throw e} finally {$('toggle').disabled=false;loadDeviceKey()}
 }
 click('toggle',async()=>{
-  if(state.pulse.active){await request('stop');notify(t('正在停止心跳','Stopping heartbeat…'));return}
+  if(state.pulse.active){await request('stop');await refreshPulse();notify(t('正在停止心跳','Stopping heartbeat…'));return}
   if(!state.owner)return create(false,true)
   if(state.pulse.bound)return enable()
   sheet(t('开启心跳奖励','Start heartbeat'))
@@ -504,7 +514,88 @@ async function previewTrade(){
     confirm(c,d)
   }
 }
+let pulseRead=0, nodeBusy=false, checkRevision=0
+async function refreshPulse(){
+  const rev=++pulseRead
+  const d=await request('pulse')
+  if(rev===pulseRead)paintPulse(d)
+}
+function nodeResult(text='',failed=false){
+  $('nodeResult').textContent=text
+  $('nodeResult').hidden=!text
+  $('nodeResult').classList.toggle('failed',failed)
+}
+function paintNodes(){
+  const {selected,presets,custom,lab}=state.nodes
+  $('modelName').textContent=state.settings.ready?state.settings.model:t('未配置','Not configured')
+  $('checkNode').hidden=$('customNode').hidden=lab
+  $('removeNode').hidden=!custom
+  $('customNode').textContent=custom?t('编辑自定义节点','Edit custom node'):t('＋ 自定义节点','＋ Custom node')
+  $('nodeList').replaceChildren()
+  for(const [i,url] of (custom?[...presets,custom]:presets).entries()){
+    const label=lab?'USB':url===custom?t('自定义节点','Custom node'):t('节点 ','Node ')+(i+1)
+    const option=node('button','','nodeChoice')
+    const title=node('span',label)
+    title.append(node('small',url.replace(/^https:\/\//,'')))
+    option.append(title)
+    option.setAttribute('aria-pressed',String(url===selected))
+    click(option,async()=>{
+      if(url===selected || nodeBusy)return
+      await changeNode('use',url)
+    })
+    $('nodeList').append(option)
+  }
+}
+async function changeNode(action,url){
+  if(nodeBusy)return
+  nodeBusy=true
+  ++checkRevision
+  nodeResult()
+  const currentForm=$('error')
+  try {
+    state.nodes=await request('heartbeatNode',{action,url})
+    if(currentForm && currentForm===$('error'))close()
+    paintNodes()
+    nodeResult(action==='remove'?t('已移除自定义节点','Custom node removed'):
+      t('已选择 ','Selected ')+state.nodes.selected.replace(/^https:\/\//,''))
+  }finally{nodeBusy=false}
+}
+click('checkNode',async()=>{
+  if(nodeBusy)return
+  const rev=++checkRevision
+  nodeResult(t('正在检测当前节点…','Checking the selected node…'))
+  try{
+    const ms=await request('checkNode')
+    if(rev===checkRevision)nodeResult(t('当前节点连接正常 · ','Selected node connected · ')+ms+' ms')
+  }catch(e){
+    if(rev===checkRevision)nodeResult(e.message,true)
+  }
+})
+click('customNode',()=>{
+  if(nodeBusy)return
+  sheet(t('自定义心跳节点','Custom heartbeat node'))
+  add(node('p',t('请只使用你信任的节点。心跳会发送设备公钥和指纹。账户绑定和交易仍使用内置节点。','Use a node you trust. Heartbeats share your device public key and fingerprint. Account linking and trades stay on built-in nodes.')))
+  const url=field(t('节点地址','Node URL'),'https://node.example.com',state.nodes.custom||'','url')
+  action(t('检测并使用','Check and use'),async()=>{
+    const button=$('form').querySelector('button')
+    button.textContent=t('正在检测…','Checking…')
+    try{await changeNode('custom',url.value.trim())}
+    finally{button.textContent=t('检测并使用','Check and use')}
+  })
+})
+click('removeNode',()=>{
+  if(nodeBusy)return
+  sheet(t('移除自定义节点？','Remove custom node?'))
+  add(node('p',state.nodes.custom))
+  if(state.nodes.custom===state.nodes.selected)add(node('p',t('将切回节点 1，心跳开关保持不变。','Node 1 will be selected. The heartbeat on/off setting will stay the same.')))
+  action(t('确认移除','Remove node'),()=>changeNode('remove'))
+})
 function paintHeader(next){
+  $('top').hidden=next==='settings'
+  if(next==='settings'){
+    $('title').textContent=t('设置','Settings')
+    return
+  }
   $('title').textContent=next==='chat'?state.name:next==='assets'?t('NNI 资产','NNI assets'):'Bancor'
   $('top').textContent=next==='chat'?t('模型设置','Model'):next==='assets'?t('刷新余额','Refresh'):t('刷新','Refresh')
 }
@@ -518,23 +609,29 @@ function show(next) {
     const selected=next===btn.dataset.tab
     $(btn.dataset.tab).hidden=!selected
     btn.classList.toggle('on',selected)
+    if(selected)btn.setAttribute('aria-current','page')
+    else btn.removeAttribute('aria-current')
   }
   paintHeader(next)
-  click('top',next==='chat'?settings:next==='assets'?refreshAssets:refreshBancor)
+  if(next!=='settings')click('top',next==='chat'?settings:next==='assets'?refreshAssets:refreshBancor)
   if(next==='chat')drawChat()
   if(next==='bancor'){
     funds=null
     refreshBancor().catch(error)
     tick=setInterval(()=>{if(Date.now()-lastFundsRead>=60000)refreshVisible()},5000)
   }
-  if(next==='assets'){
-    paintPulse(state.pulse);refreshAssets()
-    const refresh=()=>request('pulse').then(paintPulse).catch(error)
-    refresh()
+  if(next==='settings'){
+    paintNodes()
+    nodeResult()
+  }
+  if(next==='assets')refreshAssets()
+  if(next==='assets' || next==='settings'){
+    paintPulse(state.pulse)
+    refreshPulse().catch(error)
     tick=setInterval(()=>{
       if(document.hidden)return
-      refresh()
-      if(Date.now()-lastRead>=60000)refreshVisible()
+      refreshPulse().catch(error)
+      if(page==='assets' && Date.now()-lastRead>=60000)refreshVisible()
     },3500)
   }
 }
@@ -545,33 +642,38 @@ function applyLanguage(){
   setLanguage(state.language)
   document.documentElement.lang=locale()
   document.title=state.name
-  $('language').textContent=t('EN','中文')
-  $('language').lang=t('en','zh-CN')
-  $('language').setAttribute('aria-label',t('Switch to English','切换到中文'))
+  for(const button of document.querySelectorAll('[data-language]')){
+    const selected=button.dataset.language===state.language
+    button.classList.toggle('on',selected)
+    button.setAttribute('aria-pressed',String(selected))
+  }
   for(const [el,zh] of labels)el.textContent=t(zh,el.dataset.en)
   for(const [el,zh] of aria)el.setAttribute('aria-label',t(zh,el.dataset.enAria))
   $('input').placeholder=t('输入消息…',$('input').dataset.enPlaceholder)
   $('notice').hidden=true
 }
-click('language',async()=>{
-  state.language=await request('language',{language:t('en','zh')})
+for(const button of document.querySelectorAll('[data-language]'))click(button,async()=>{
+  const language=button.dataset.language
+  if(state.language===language)return
+  state.language=await request('language',{language})
   applyLanguage()
   paintHeader(page)
-  if(page==='chat')drawChat()
-  if(page==='assets'){
-    displayDevice()
-    refreshAssets().catch(error)
-    await request('pulse').then(paintPulse)
-  }
-  if(page==='bancor'){
-    paintMarket();paintQuote();renderFunds()
-  }
+  paintPulse(state.pulse)
+  paintNodes()
+  ++checkRevision
+  nodeResult()
+  drawChat()
+  displayDevice()
+  paintMarket()
+  paintQuote()
+  renderFunds()
+  if(page==='assets')refreshAssets()
+  await refreshPulse()
 })
 async function init(){
   state=await request('init')
   createBoard($('board'))
   applyLanguage()
-  $('language').disabled=false
   history=JSON.parse(state.history||'[]')
   for(const b of document.querySelectorAll('nav button'))click(b,()=>show(b.dataset.tab))
   show(page)

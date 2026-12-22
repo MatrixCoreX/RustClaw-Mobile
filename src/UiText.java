@@ -51,6 +51,11 @@ final class UiText {
         case "账户与设备不匹配": return "Account and device do not match.";
         case "绑定校验失败": return "Could not verify the binding request.";
         case "无法保存语言设置，请重试": return "Could not save the language. Try again.";
+        case "请填写完整的 HTTPS 节点域名，不含路径或参数": return "Enter an HTTPS domain without a path or query.";
+        case "请选择已保存的心跳节点": return "Select a saved heartbeat node.";
+        case "该地址已在内置节点中": return "This address is already in the built-in list.";
+        case "节点未通过 NNI 网络检查，请核对地址": return "This node failed the NNI network check. Check its address.";
+        case "无法保存节点设置，请重试": return "Could not save the node. Try again.";
         case "公钥格式有误": return "Invalid public key.";
         default:
             return message.replace("模型请求失败，状态码 ","Model request failed. HTTP ")

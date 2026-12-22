@@ -14,11 +14,13 @@ final class Client {
     static final String DEFAULT_MODEL = "MiniMax-M3";
     private final Vault vault;
     private final boolean lab;
+    final HeartbeatNodes nodes;
     private final String label;
     private final Context app;
 
     Client(Context app, Vault vault, boolean lab, String label) {
         this.app = app; this.vault = vault; this.lab = lab; this.label = label;
+        this.nodes = new HeartbeatNodes(app,lab);
     }
 
     private JSONObject fetch(String url, JSONObject body, String token) throws Exception {
@@ -56,13 +58,16 @@ final class Client {
         } finally { c.disconnect(); }
     }
 
-    JSONObject nni(String path, JSONObject body) throws Exception {
-        String root = lab ? "http://127.0.0.1:18944" : "https://api-1.matrixai.one";
+    private JSONObject nni(String path, JSONObject body) throws Exception {
+        return nniAt(lab ? HeartbeatNodes.LAB : HeartbeatNodes.FIRST, path, body);
+    }
+
+    JSONObject nniAt(String root, String path, JSONObject body) throws Exception {
         JSONObject r;
         try { r = fetch(root+"/v1/nni/server/"+path,body,null); }
         catch (IOException ex) {
             if (lab || body!=null) throw ex;
-            r = fetch("https://api-2.matrixai.one/v1/nni/server/"+path,null,null);
+            r = fetch(HeartbeatNodes.SECOND+"/v1/nni/server/"+path,null,null);
         }
         if (!r.optBoolean("ok")) {
             String e = r.optString("error","");
@@ -75,6 +80,18 @@ final class Client {
             throw new Warning(e.matches("nni_[a-z0-9_]{1,80}") ? "服务未受理 · "+e : "服务未受理，请稍后重试");
         }
         return r.getJSONObject("data");
+    }
+
+    private long checkNode(String root) throws Exception {
+        long start = android.os.SystemClock.elapsedRealtime();
+        JSONObject response = fetch(root+"/v1/health", null, null);
+        JSONObject data = response.optJSONObject("data");
+        if (!response.optBoolean("ok") || data == null || !"ok".equals(data.optString("status"))
+                || !"nni-server".equals(data.optString("service")) || data.optInt("api_protocol_version") != 1
+                || !"nni-main".equals(data.optString("network_id")) || !"nni-cluster-1".equals(data.optString("cluster_id"))
+                || !"external".equals(data.optString("settlement_mode")))
+            throw new Warning("节点未通过 NNI 网络检查，请核对地址");
+        return android.os.SystemClock.elapsedRealtime()-start;
     }
 
     private JSONObject settings() throws Exception {
@@ -133,7 +150,21 @@ final class Client {
         switch (op) {
         case "init": return new JSONObject().put("name",label).put("language",UiText.language(app)).put("settings",publicSettings())
             .put("history",vault.read("history")).put("address",vault.read("address"))
-            .put("owner",vault.read("owner")).put("pulse",Pulse.status(app,vault));
+            .put("owner",vault.read("owner")).put("pulse",Pulse.status(app,vault)).put("nodes",nodes.list());
+        case "checkNode":
+            if (lab) throw new Warning("此操作未开放");
+            return checkNode(nodes.selected());
+        case "heartbeatNode":
+            synchronized (nodes) {
+                String action = data.getString("action");
+                String url = data.optString("url","");
+                if ("custom".equals(action)) {
+                    if (lab) throw new Warning("此操作未开放");
+                    url = HeartbeatNodes.origin(url);
+                    checkNode(url);
+                }
+                return nodes.change(action, url);
+            }
         case "language":
             String lang=data.getString("language");
             if(!"en".equals(lang) && !"zh".equals(lang)) throw new IllegalArgumentException();
@@ -176,7 +207,9 @@ final class Client {
                 String owner=vault.read("owner");
                 if (owner.isEmpty()) throw new Warning("请先创建账户");
                 Identity chip=new Identity(app);
-                JSONObject t=nni("join/request",chip.claim().put("client_user_key","agent-nni-control")
+                String enrollment=HeartbeatNodes.SECOND.equals(nodes.selected()) ? HeartbeatNodes.SECOND :
+                    (lab ? HeartbeatNodes.LAB : HeartbeatNodes.FIRST);
+                JSONObject t=nniAt(enrollment,"join/request",chip.claim().put("client_user_key","agent-nni-control")
                     .put("asset_owner_pubkey",owner).put("replace_existing_owner",false));
                 chip.checkBind(t,owner);
                 JSONObject v = new JSONObject().put("task_id",t.getString("task_id"))
@@ -184,7 +217,7 @@ final class Client {
                 if (t.optBoolean("owner_signature_required")) {
                     v.put("owner_signature",Identity.ownerSign(new JSONObject(vault.read("wallet")).getString("secret"), t.getString("challenge")));
                 }
-                JSONObject result=nni("join/verify",v);
+                JSONObject result=nniAt(enrollment,"join/verify",v);
                 if(!result.getBoolean("joined") || !result.getString("device_pubkey").equals(chip.pub) ||
                    !result.getString("asset_owner_pubkey").equals(owner)) throw new Warning("未能核实绑定结果");
                 vault.write("bound",owner);

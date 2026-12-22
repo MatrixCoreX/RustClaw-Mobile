@@ -82,7 +82,9 @@ public final class Pulse extends Service implements SharedPreferences.OnSharedPr
             if(session==null) session=new Identity.Session();
             Identity chip=new Identity(this);
             String owner=vault.read("owner");
-            JSONObject t=client.nni("heartbeat/request",chip.claim()
+            // Pin both halves to one node, even if the preference changes during this beat.
+            String node = client.nodes.selected();
+            JSONObject t=client.nniAt(node,"heartbeat/request",chip.claim()
                 .put("agent_session_pubkey",session.pub).put("client_user_key","agent-mobile-heartbeat"));
             String task=t.getString("task_id"), c=t.getString("challenge");
             String prefix="nni-sim-heartbeat-v1:"+chip.pub+":"+chip.fingerprint+":"+session.pub+":";
@@ -91,13 +93,13 @@ public final class Pulse extends Service implements SharedPreferences.OnSharedPr
                 !owner.equals(t.getString("asset_owner_pubkey")) || !chip.pub.equals(t.getString("device_pubkey")))
                 throw new Client.Warning("心跳验证未通过");
             if(ended) return;
-            JSONObject r=client.nni("heartbeat/verify",new JSONObject().put("task_id",task)
+            JSONObject r=client.nniAt(node,"heartbeat/verify",new JSONObject().put("task_id",task)
                 .put("signature",chip.sign(c)).put("agent_session_signature",session.sign(c)));
             if(!task.equals(r.getString("task_id")) || !"heartbeat_accepted".equals(r.getString("status")) ||
                 !owner.equals(r.getString("asset_owner_pubkey")) || !chip.pub.equals(r.getString("device_pubkey")))
                 throw new Client.Warning("未能核实本次心跳");
             wait=Math.max(60,r.getInt("request_interval_seconds"))+2;
-            state.put("next",r.getLong("heartbeat_at_unix")+wait);
+            state.put("next",r.getLong("heartbeat_at_unix")+wait).put("confirmedNode",node);
             state.put("time",r.getLong("heartbeat_at_unix")).put("count",r.getLong("heartbeat_count"))
                 .put("eligible",r.getBoolean("reward_eligible"));
             confirmed=true;

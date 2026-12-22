@@ -5,7 +5,6 @@
 <link rel="stylesheet" href="app.css"><title>移动助手</title>
 </head><body>
 <header><span class="logo"><i></i><i></i></span><strong id="title">移动助手</strong>
-<button id="language" lang="en" class="soft" aria-label="Switch to English" disabled>EN</button>
 <button id="top" class="link"></button></header>
 <main>
 <section id="chat">
@@ -26,7 +25,7 @@
 <div class="line actions"><button id="transfer" data-en="Transfer">转账</button><button class="soft" id="manage">账户与备份</button></div>
 <div class="card"><div class="line"><b data-en="Heartbeat rewards">心跳奖励</b><span class="badge" id="online">未开启</span></div>
 <div id="board" aria-hidden="true"></div>
-<p id="pulseStatus"></p><small id="last"></small><button id="toggle">开启心跳奖励</button><button id="alerts" class="link" hidden data-en="Allow heartbeat notifications">允许显示心跳通知</button>
+<p id="pulseStatus"></p><small id="last"></small><button id="openHeartbeat" class="wide soft" data-en="Heartbeat settings">心跳设置</button>
 <div class="device">
 <div class="line"><b data-en="Simulated chip public key">模拟芯片公钥</b><button class="link" id="copyDevice" hidden data-en="Copy">复制</button></div>
 <small id="deviceHint"></small>
@@ -66,11 +65,37 @@
 </div>
 <div class="tradeFooter"><button class="wide" id="preview">查看报价</button></div>
 </section>
+<section id="settings" hidden>
+<div class="card line languageCard">
+<h2 id="languageTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3C6 8 6 16 12 21C18 16 18 8 12 3Z"/></svg><span data-en="Language">界面语言</span></h2>
+<div class="seg" role="group" aria-labelledby="languageTitle">
+<button lang="zh-CN" data-language="zh">中文</button><button lang="en" data-language="en">English</button>
+</div></div>
+<div class="card nodes">
+<div class="line"><h2 id="nodesTitle" data-en="NNI heartbeat node">NNI 心跳节点</h2>
+<button class="link" id="checkNode" data-en="Test node">检测连接</button></div>
+<p class="micro" id="nodeHint" data-en="Changes apply to the next heartbeat. Your assets and trades are unaffected.">切换后从下一次心跳生效，不影响资产和交易。</p>
+<div id="nodeList" role="group" aria-labelledby="nodesTitle"></div>
+<p class="micro" id="nodeResult" role="status" hidden></p>
+<div class="line nodeTools">
+<button class="link" id="customNode"></button>
+<button class="link" id="removeNode" data-en="Remove" hidden>移除</button>
+</div>
+</div>
+<div class="card presence">
+<div class="line"><h2 data-en="Background heartbeat">后台心跳</h2><span class="badge" id="serviceState"></span></div>
+<p class="micro" id="serviceNote"></p>
+<button id="toggle">开启心跳奖励</button>
+<button id="alerts" class="link" hidden data-en="Allow heartbeat notifications">允许显示心跳通知</button>
+</div>
+<button id="modelSettings" class="card line"><span data-en="Model settings">模型设置</span><small id="modelName"></small><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+</section>
 </main>
 <nav>
 <button class="on" data-tab="chat"><svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-9l-6 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z M8 9h8M8 12h4"/></svg><span data-en="Chat">对话</span></button>
 <button data-tab="assets"><svg viewBox="0 0 24 24"><path d="M20 7H6a2 2 0 0 1 0-4h12v4M4 5v14a2 2 0 0 0 2 2h14V7m1 5h-5v4h5Z"/></svg><span data-en="Assets">资产</span></button>
 <button data-tab="bancor"><svg viewBox="0 0 24 24"><path d="M4 3v17h17M8 14l4-5 4 2 5-7M16 4h5v5"/></svg>Bancor</button>
+<button data-tab="settings"><svg viewBox="0 0 24 24"><path d="m9 5 1-3h4l1 3 2 1 3-.5 2 3.5-2 2v2l2 2-2 3.5-3-.5-2 1-1 3h-4l-1-3-2-1-3 .5L2 15l2-2v-2L2 9l2-3.5L7 6Z"/><circle cx="12" cy="12" r="3.4"/></svg><span data-en="Settings">设置</span></button>
 </nav>
 <dialog><div class="line"><h2 id="heading"></h2><button id="close" class="link" data-en="Close">关闭</button></div><div id="form"></div></dialog>
 <div id="notice" role="status" hidden></div>
