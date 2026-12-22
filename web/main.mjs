@@ -1,6 +1,6 @@
 import {t,locale,setLanguage} from './i18n.mjs'
 import {createBoard,pulsePhase} from './pulse.mjs'
-import {accountFunds,paymentState} from './funds.mjs'
+import {accountFunds,marketReserves,paymentState} from './funds.mjs'
 import {generateWallet, backup, importKey, publicAddress, deviceFormats, address, units, amount, checkIntent, signIntent} from './wallet.mjs'
 const $=id=>document.getElementById(id), dialog=document.querySelector('dialog')
 const callbacks=new Map()
@@ -418,25 +418,42 @@ function choose(s) {
 }
 $('pay').oninput=resetQuote
 for(const name of ['buy','sell'])click(name,()=>choose(name))
-let lastMarket=null, hasChart=false
+let lastMarket=null, hasChart=false, marketSeq=0, marketLoading=false
 function paintMarket(){
   $('payLabel').textContent=t('支付 ','Pay ')+(side==='buy'?'USD':'AIC')
   $('chartHint').textContent=!hasChart?t('每枚 AIC 的池内价格 · 近 24 小时暂无走势','Pool price per AIC · No data for the past 24h'):t('每枚 AIC 的池内价格 · 近 24 小时','Pool price per AIC · Last 24h')
   const p=lastMarket
-  if(!p)return
-  $('price').textContent=trim(p.marginal_price_usd_per_aic)+' USD'
-  $('trend').textContent=p.daily_marginal_price.change_percent+t('% 今日','% today')
-  $('reserves').replaceChildren(node('span',trim(p.aic_reserve)+' AIC'),node('span',trim(p.usd_reserve)+' USD'))
-  $('tradeHint').textContent=t('手续费 ','Fee ')+(p.fee_bps/100)+t('%  ·  滑点保护 0.5%','%  ·  Slippage limit 0.5%')
+  const reserves=marketReserves(p)
+  $('reserveAic').textContent=marketLoading?'—':reserves.aic
+  $('reserveUsd').textContent=marketLoading?'—':reserves.usd
+  $('fundingUsd').textContent=marketLoading?'—':reserves.funding
+  $('price').textContent=p?trim(p.marginal_price_usd_per_aic)+' USD':'—'
+  $('trend').textContent=p?p.daily_marginal_price.change_percent+t('% 今日','% today'):'—'
+  $('tradeHint').textContent=p?t('手续费 ','Fee ')+(p.fee_bps/100)+t('%  ·  滑点保护 0.5%','%  ·  Slippage limit 0.5%'):''
 }
 async function market(){
+  const seq=++marketSeq
   resetQuote()
+  lastMarket=null
+  marketLoading=true
+  hasChart=false
+  $('plot').toggleAttribute('hidden',true)
   paintMarket()
-  const p=await request('market')
-  lastMarket=p
-  paintMarket()
-  $('spark').setAttribute('d','')
+  try{
+    const p=await request('market')
+    if(seq!==marketSeq || page!=='bancor')return
+    lastMarket=p
+  }catch(e){
+    if(seq!==marketSeq || page!=='bancor')return
+    throw e
+  }finally{
+    if(seq===marketSeq && page==='bancor'){
+      marketLoading=false
+      paintMarket()
+    }
+  }
   const data=await request('candles').catch(()=>null)
+  if(seq!==marketSeq || page!=='bancor')return
   const points=(data?.candles||[]).map(v=>Number(v.close)).filter(Number.isFinite)
   $('plot').toggleAttribute('hidden',points.length<2)
   hasChart=points.length>1

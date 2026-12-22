@@ -1,6 +1,24 @@
 import {t} from './i18n.mjs'
 import {amount, units} from './wallet.mjs'
 
+// Keep the market and its separate funding account out of the spendable balance.
+// Format server decimals as strings so even the last atomic unit survives.
+export function marketReserves(market){
+  function display(value,symbol){
+    if(typeof value!=='string' || !/^(0|[1-9]\d{0,10})(\.\d{1,8})?$/.test(value))
+      return t('暂不可用','Unavailable')
+    const [integer,fraction='']=value.split('.')
+    const whole=integer.replace(/\B(?=(\d{3})+(?!\d))/g,',')
+    const digits=fraction.replace(/0+$/,'')
+    return whole+(digits?'.'+digits:'')+' '+symbol
+  }
+  return {
+    aic:display(market?.aic_reserve,'AIC'),
+    usd:display(market?.usd_reserve,'USD'),
+    funding:display(market?.activation_fund?.usd_balance,'USD')
+  }
+}
+
 // Only use the selected account. Pool reserves and outstanding rewards are not spendable.
 export function accountFunds(account,pub) {
   if(!pub || account?.address!==pub)throw Error(t('余额对应的账户不一致，请刷新','Account mismatch. Refresh the balance.'))

@@ -74,8 +74,14 @@ dialog::backdrop{background:#08191570}
 #bancor .chart{padding:14px 18px}
 #bancor .chart h1{font-size:23px;margin:4px 0 0}
 #bancor #plot{height:44px;margin:4px 0}
-#reserves{flex-wrap:wrap;gap:2px 8px;font-size:12px}
-#reserves:before{content:attr(aria-label)}
+#reserves{font-size:13px;margin:10px 0 0;border-top:1px solid var(--border)}
+#reserves>div{display:flex;align-items:baseline;gap:5px 12px;flex-wrap:wrap;padding-top:8px}
+#reserves dt{color:var(--muted);display:flex;align-items:center;gap:6px}
+#reserves dt:before{content:"";width:7px;height:7px;background:var(--accent);border-radius:50%}
+#reserves>div+div dt:before{background:transparent;box-shadow:inset 0 0 0 1.5px var(--accent)}
+#reserves dd{margin:0 0 0 auto;display:flex;flex-wrap:wrap;gap:3px 14px;justify-content:flex-end;
+  min-width:0;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#reserves span{max-width:100%;text-align:right}
 .tradeCard .seg{margin:0}
 .funds{padding:14px 0 10px;border-bottom:1px solid var(--border)}
 .funds strong{display:block;color:var(--accent);font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -90,7 +96,7 @@ dialog::backdrop{background:#08191570}
 #quote .stat span{flex:none;color:var(--muted)}
 .tradeFooter{padding:7px 18px 10px;flex:none;background:var(--bg)}
 .tradeFooter #preview{margin:0}
-@media(max-height:540px){.tradeFooter{padding-block:3px}#bancor .chart{display:none}#tradeScroll{padding-top:0}}
+@media(max-height:540px){.tradeFooter{padding-block:3px}#bancor .chart>:not(#reserves){display:none}#reserves{margin:0;border:0}#bancor .chart{padding-block:2px 10px}#tradeScroll{padding-top:0}}
 header strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 header .logo,#language,#top,.banner button{flex:none}
 #language{padding:4px 10px;font-size:13px;min-width:44px;border-radius:14px}

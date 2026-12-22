@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {accountFunds,paymentState} from '../web/funds.mjs'
+import {accountFunds,marketReserves,paymentState} from '../web/funds.mjs'
 
 const pub='owner', owner=pub
 const account={address:pub,aic_balance_units:'132352941168',usd_balance_units:'0'}
@@ -50,4 +50,20 @@ test('read-only account cannot fill or spend, funds must be rechecked before tra
   assert.equal(paymentState({...input,value}).canTrade,true)
   const updated=accountFunds({...account,aic_balance_units:'100000000'},pub)
   assert.equal(paymentState({...input,value,funds:updated}).canTrade,false)
+})
+
+test('market reserves and the funding account remain separate from wallet funds',()=>{
+  const market={aic_reserve:'50000000.00000000',usd_reserve:'1000.00000000',
+    activation_fund:{usd_balance:'500.00000000'}}
+  assert.deepEqual(marketReserves(market),{aic:'50,000,000 AIC',usd:'1,000 USD',funding:'500 USD'})
+  assert.equal(paymentState({...input,side:'buy',market}).display,'0 USD')
+  assert.equal(paymentState({...input,side:'sell',market}).display,'1323.52941168 AIC')
+})
+test('reserve display preserves precision and distinguishes zero from missing data',()=>{
+  const market={aic_reserve:'92233720368.54775807',usd_reserve:'0.00000001'}
+  assert.deepEqual(marketReserves(market),{aic:'92,233,720,368.54775807 AIC',usd:'0.00000001 USD',funding:'暂不可用'})
+  for(const bad of [null,undefined,1,'','NaN','-1','1.000000001','1e9']){
+    assert.equal(marketReserves({...market,activation_fund:{usd_balance:bad}}).funding,'暂不可用')
+  }
+  assert.equal(marketReserves({activation_fund:{usd_balance:'0.00000000'}}).funding,'0 USD')
 })

@@ -43,8 +43,13 @@
 <div id="tradeScroll">
 <div class="card chart"><div class="line"><b>AIC / USD</b><span id="trend" class="badge">—</span></div>
 <h1 id="price">—</h1><small id="chartHint">每枚 AIC 的池内价格 · 近 24 小时</small>
-<svg id="plot" viewBox="0 0 320 76" preserveAspectRatio="none"><path id="spark" d="M0,40 L320,40"/></svg>
-<div class="line micro" id="reserves" aria-label="资金池储备" data-en-aria="Pool reserves"></div></div>
+<svg hidden id="plot" viewBox="0 0 320 76" preserveAspectRatio="none"><path id="spark" d="M0,40 L320,40"/></svg>
+<dl id="reserves">
+<div><dt data-en="Market reserves">市场储备</dt>
+<dd><span id="reserveAic">—</span><span id="reserveUsd">—</span></dd></div>
+<div><dt data-en="Funding balance">资金池余额</dt>
+<dd><span id="fundingUsd">—</span></dd></div>
+</dl></div>
 <div class="card tradeCard">
 <div class="seg"><button id="buy" class="on" data-en="Buy AIC">买入 AIC</button><button id="sell" data-en="Sell AIC">卖出 AIC</button></div>
 <div class="line funds"><div>

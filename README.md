@@ -8,6 +8,8 @@ Copy your asset address as `PUB_K1_`. Both prefixed and bare asset keys work for
 
 The normal APK sends chat messages to the configured OpenAI-compatible HTTPS endpoint. Configure the base URL, model ID and your own API key. No model key ships with the app. Conversation history is local. NNI requests use a separate fixed service client with no access to the chat authorization header.
 
+Bancor shows AIC and USD market reserves separately from the USD funding balance. Both are read-only. Only your own available balance can be traded.
+
 Create or import one local K1 account. Back up your private key before uninstalling or clearing app data. Screen-lock confirmation is required to reveal a private key, send funds or execute a trade. Read-only addresses can be inspected independently. Transfers and trades use one-time owner-signed challenges. There is no automatic trade or transfer.
 
 Start heartbeat from Assets to register the simulated device. An app-scoped installation fingerprint, the owner signature and a device signature establish the binding. Subsequent heartbeats require the enrolled key and a fresh process signature. A running foreground service can be stopped from the app or its notification. The OS may suspend or stop it. A signed heartbeat is not remote attestation. Resetting data, replacing the signing certificate or switching Android users may invalidate the binding. Backing up an asset key alone cannot restore an Android Keystore device key.
@@ -21,6 +23,8 @@ CI tests the exact commit and builds two APKs. Only the lab variant can reach a 
 点顶部的「EN」或「中文」切换语言。默认中文，手机会记住选择，心跳通知也会切换。对话原文不变。
 
 收款请复制 `PUB_K1_` 开头的资产公钥，查看账户和转账也兼容原来的无前缀地址。「资产 → 心跳奖励」默认使用与电脑端一致的 NNI Base58 格式显示和复制模拟芯片公钥，也可切换为原始十六进制。它只用于识别设备，不能收款。查看公钥不会生成新身份。绿色方块表示最近心跳已确认且具备计奖资格，蓝色表示等待、重试或暂未计奖，灰色静止表示已停止。到账以流水为准。
+
+Bancor 走势图下方分别列出市场储备（AIC 和 USD）与资金池余额（USD）。两项仅供查看，买卖时以个人账户的可用余额为准。
 
 在「资产」中选择「开启心跳奖励」，或先导入已有资产账户。请设置锁屏密码并离线备份私钥。卸载或清空数据会删除本机的设备密钥，资产私钥备份不能还原设备身份。模拟芯片的奖励权重为真实芯片的 1/100。实际收益以结算流水为准。
 
