@@ -78,8 +78,30 @@ try {
       await page.locator('nav [data-tab=settings]').click()
     }
     await checkLanguage('system','zh-CN')
+    const guide=page.locator('.wakeGuide')
+    const steps=guide.locator('ol')
+    const checkGuide=async lang=>{
+      const zh=lang==='zh'
+      assert.match(await guide.locator('summary').innerText(),zh?/开发者模式.*保持唤醒.*接通电源.*不要锁屏/:/Developer options.*Stay awake.*plugged in and unlocked/)
+      await steps.waitFor()
+      assert.equal(await steps.locator('li').count(),3)
+      assert.match(await steps.innerText(),zh?/版本号.*7 次/:/Build number.*7 times/)
+      assert.match(await steps.innerText(),zh?/拔掉电源/:/unplug/)
+      assert.ok(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth))
+      assert.ok(await guide.locator('summary b').evaluate(el=>el.offsetHeight<=Math.ceil(parseFloat(getComputedStyle(el).lineHeight))))
+      if(process.env.SCREEN_DIR){
+        await guide.evaluate(el=>el.scrollIntoView({block:'start'}))
+        await page.screenshot({path:resolve(process.env.SCREEN_DIR,'wake-'+lang+'-'+width+'.png')})
+      }
+    }
+    assert.ok(await steps.isHidden())
+    await guide.locator('summary').click()
+    await checkGuide('zh')
     await page.evaluate(()=>window.refreshSystemLanguage('en'))
     await checkLanguage('system','en-US')
+    await checkGuide('en')
+    await guide.locator('summary').click()
+    assert.ok(await steps.isHidden())
     assert.ok(!await page.evaluate(()=>calls.includes('language')))
     await reopen('en')
     await checkLanguage('system','en-US')
@@ -194,7 +216,7 @@ try {
     await page.getByText('98 / 100 次',{exact:true}).waitFor()
     assert.ok(!await page.evaluate(()=>calls.some(op=>['start','stop','bind','wallet','trade','transfer'].includes(op))))
     assert.deepEqual(errors,[])
-    console.log('System language, overrides, appearance, settings, quota and separate currency rows passed at',width,colorScheme)
+    console.log('Wake guide, system language, overrides, appearance, settings, quota and separate currency rows passed at',width,colorScheme)
     await page.close()
   }
 } finally {await browser.close()}

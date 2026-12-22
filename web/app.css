@@ -177,8 +177,8 @@ header .logo,#top,.banner button{flex:none}
 #settings h2{font-size:16px;line-height:1.35}
 .languageCard{padding-block:14px;flex-wrap:wrap}
 .languageCard h2,.appearance h2{display:flex;gap:8px;align-items:center}
-.languageCard svg,.appearance svg,#modelSettings svg{color:var(--accent)}
-.languageCard svg,.appearance svg{width:21px;height:21px}
+.languageCard svg,.appearance svg,.wakeGuide svg,#modelSettings svg{color:var(--accent)}
+.languageCard svg,.appearance svg,.wakeGuide svg{width:21px;height:21px}
 .languageCard .seg{flex:1 0 198px;max-width:268px;margin:0 0 0 auto;font-size:14px}
 .languageCard button{padding-inline:2px;min-height:40px}
 .appearance{padding-block:15px;font-size:14px}
@@ -224,6 +224,19 @@ header .logo,#top,.banner button{flex:none}
 #modelSettings svg{width:17px;height:17px}
 @media(max-width:389px){.languageCard .seg{flex-basis:100%;max-width:none}}
 @media(max-width:360px){.nodes h2{font-size:15px}}
+.wakeGuide{padding-block:0;font-size:14px;overflow-wrap:anywhere}
+.wakeGuide summary{list-style:none;cursor:pointer;padding-block:15px}
+.wakeGuide summary::-webkit-details-marker{display:none}
+.wakeGuide .line{gap:8px;line-height:1.35}
+.wakeGuide svg,.wakeGuide .line span{flex:none}
+.wakeGuide .line span{margin-left:auto;color:var(--accent);font-size:13px;font-weight:600}
+.wakeGuide .chevron{width:16px;height:16px;margin-left:-5px}
+.wakeGuide[open] .chevron{transform:rotate(180deg)}
+.wakeHint{display:block;margin-top:8px}
+.wakeGuide ol{margin:0;padding:12px 0 0 1.5em;border-top:1px solid var(--border)}
+.wakeGuide li+li{margin-top:9px}
+.wakeGuide li::marker{color:var(--accent);font-weight:700}
+.wakeGuide p{margin:12px 0 15px}
 .allowance .link{min-height:36px}
 .allowance p{margin-bottom:0}
 #quotaNumbers{margin-top:6px;flex-wrap:wrap}

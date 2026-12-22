@@ -690,6 +690,11 @@ function show(next) {
     },3500)
   }
 }
+const wakeGuide=document.querySelector('.wakeGuide')
+wakeGuide.ontoggle=()=>{
+  if(wakeGuide.open)wakeGuide.scrollIntoView({block:wakeGuide.offsetHeight>$('settings').clientHeight?'start':'nearest'})
+}
+
 // Read the device preference before loading account data. A mode change keeps the current view intact.
 const appearanceButtons=document.querySelectorAll('.appearance button')
 let appearance

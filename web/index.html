@@ -84,6 +84,23 @@
 <button data-mode="dark" data-en="Dark">深色</button>
 </div>
 </div>
+<details class="card wakeGuide">
+<summary>
+<span class="line">
+<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+<b data-en="Keep screen on">保持屏幕常亮</b>
+<span data-en="Steps">设置步骤</span>
+<svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+</span>
+<span class="wakeHint" data-en="Enable Developer options, then Stay awake. Keep your phone plugged in and unlocked.">请先开启开发者模式，再打开「保持唤醒」。使用时请接通电源，不要锁屏。</span>
+</summary>
+<ol>
+<li data-en="Go to Settings → About phone. Tap Build number or OS version 7 times. Check Software information if needed.">进入手机「设置 → 关于手机」，连续点按「版本号」或「系统版本」7 次。找不到时，请查看「软件信息」或「全部参数与信息」。</li>
+<li data-en="Find Developer options in Settings and turn on Stay awake.">回到手机设置，搜索并进入「开发者选项」，打开「保持唤醒」（部分机型叫「不锁定屏幕」）。</li>
+<li data-en="Plug in and unlock your phone. Your usual screen timeout returns when you unplug it.">接上充电器并解锁手机。拔掉电源后，屏幕会按原来的设置自动熄灭。</li>
+</ol>
+<p class="micro" data-en="No USB debugging or passcode changes needed. Lock your phone when you step away.">无需关闭锁屏密码或开启 USB 调试。离开时请锁屏。</p>
+</details>
 <div class="card allowance" id="allowance" hidden>
 <div class="line"><h2 data-en="LLM allowance">LLM 用量</h2><button class="link" id="quotaRefresh" data-en="Refresh" hidden>刷新</button></div>
 <div class="line" id="quotaNumbers" hidden><span class="micro" data-en="Left today">今日剩余</span><strong id="quotaCount"></strong></div>
