@@ -1,3 +1,4 @@
+import {sampleQuestions} from './chat-suggestions.mjs'
 import {markTurns,modelHistory,withoutMessage} from './chat-history.mjs'
 import {t,locale,setLanguage} from './i18n.mjs'
 import {agentTurn} from './nni-agent.mjs'
@@ -192,6 +193,7 @@ async function deleteHistory(items){
     await persistHistory(items)
     history=items
     nniContext=null
+    showSuggestions(true)
     close()
     drawChat()
     $('messages').scrollTop=Math.max(0,oldTop+$('messages').scrollHeight-oldHeight)
@@ -214,7 +216,7 @@ function drawChat() {
   $('tip').textContent=ready?modelLabel()+t(' · 支持连续对话',' · Ready to chat'):t('连接大模型，开始你的第一段对话。','Connect a model to start your first conversation.')
   $('configure').hidden=ready
   $('clear').hidden=!history.length
-  $('askNni').disabled=busy
+  showSuggestions()
   $('emptyQuota').hidden=!(state.settings.relay && exhausted)
   $('turns').replaceChildren(...history.map(m=>{
     const item=node('div',m.content,'bubble '+m.role)
@@ -277,36 +279,20 @@ async function sendQuestion(content,typed){
     if(!$('input').value){$('input').value=content;shareHint()}
     if(e.code==='daily_quota'){exhausted=true;usage=null;paintQuota()}
     else throw e
-  }finally{busy=false;chatStage='';drawChat();await saveHistory()}
+  }finally{busy=false;chatStage='';showSuggestions(true);drawChat();await saveHistory()}
 }
-click('askNni',()=>{
-  if(busy)return
-  sheet(t('NNI 查询','Ask about NNI'))
-  add(node('p',t('模型会理解问题并解读查询结果。仅发送问题和必要数据，不发送密钥。一次查询通常使用 2 次额度。','The model interprets your question and the necessary results. Keys stay on this phone. A query usually uses two calls.')))
-  const grid=node('div','','nniQuestions')
-  if(nniContext?.plan.actions.includes('rewards')){
-    const next=t('那昨天呢？','Yesterday?')
-    const follow=node('button',next,'soft')
-    click(follow,async()=>{close();await sendQuestion(next,false)})
-    grid.append(follow)
-  }
-  for(const question of [
-    t('我挖了多少？','How much have I mined?'),t('现在产生的总量多少？','What is the total AIC supply?'),
-    t('今天我挖了多少？','My mining rewards today'),t('近 7 天的心跳奖励','My rewards this week (7 days)'),
-    t('我的奖励明细','My reward history'),t('心跳状态','Heartbeat status'),
-    t('全网活跃设备数','Active NNI devices'),t('NNI 奖励权重和减半','NNI weights and halving'),
-    t('我的 AIC 余额','My AIC balance'),t('我的 AIC 流水','My AIC activity'),
-    t('AIC 价格和手续费','AIC price and fees'),t('最近的市场成交','Recent AIC market trades')
-  ]){
-    const b=node('button',question,'soft')
-    click(b,async()=>{
-      close()
-      await sendQuestion(question,false)
-    })
-    grid.append(b)
-  }
-  add(grid)
-})
+function showSuggestions(refresh=false){
+  const list=$('suggestions')
+  list.hidden=page!=='chat'||busy||!!$('input').value||!!(state.settings.relay&&exhausted)
+  if(list.hidden||(!refresh&&list.childElementCount))return
+  const last=Array.from(list.children,el=>el.textContent)
+  list.replaceChildren(...sampleQuestions(last,nniContext).map(question=>{
+    const button=node('button',question,'soft')
+    click(button,()=>sendQuestion(question,false))
+    return button
+  }))
+}
+$('input').onfocus=()=>showSuggestions(true)
 click('send',async()=>{
   const content=$('input').value.trim()
   if(!content || busy || deleting)return
@@ -319,7 +305,7 @@ click('send',async()=>{
   }
   await sendQuestion(content,true)
 })
-$('input').oninput=()=>{const el=$('input');el.style.height='auto';el.style.height=el.scrollHeight+'px';shareHint()}
+$('input').oninput=()=>{const el=$('input');el.style.height='auto';el.style.height=el.scrollHeight+'px';shareHint();showSuggestions()}
 click('configure',settings)
 click('modelSettings',settings)
 click('ownModel',settings)
@@ -703,6 +689,7 @@ function modelLabel(){
 }
 function paintQuota(){
   const active=state.settings.relay
+  showSuggestions()
   $('allowance').hidden=state.nodes.lab
   $('quotaEnable').hidden=!!active
   $('quotaEnable').disabled=relayBusy
@@ -843,7 +830,7 @@ function show(next) {
   }
   paintHeader(next)
   if(next!=='settings')click('top',next==='chat'?settings:next==='assets'?refreshAssets:refreshBancor)
-  if(next==='chat')drawChat()
+  if(next==='chat'){showSuggestions(true);drawChat()}
   if(next==='bancor'){
     funds=null
     refreshBancor().catch(error)
@@ -978,6 +965,7 @@ const refreshChecks=setupChecks({$,click,request,node,notify,time})
 const refreshGuide=setupWakeGuide($)
 function applyLanguage(){
   setLanguage(state.language)
+  $('suggestions').replaceChildren()
   updates.render()
   refreshGuide(state.phoneBrand,state.manufacturer)
   refreshChecks()

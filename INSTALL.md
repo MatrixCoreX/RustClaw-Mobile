@@ -14,7 +14,7 @@
 
 **删除聊天消息**　点消息旁的「⋯」，选择「仅删除这条消息」或「删除这轮问答」。也可用输入框下方的「清空本机对话」。删除无法撤回，只影响本机，已下载的文件会保留。
 
-**在聊天中查询 NNI**　点输入框旁的「NNI」选问题，或直接问「我挖了多少」「现在产生的总量多少」「100 USD 能换多少 AIC」。可接着问「那昨天呢」。累计奖励以本机签名查询的账本为准。全网已发奖励与总发行量分别展示。指定日期超出本机最近 100 条明细时，会标注并汇总绑定账户的奖励入账，可能包含多台设备。模型通过只读工具选择查询并解读结果，会收到问题和必要的统计数据。私钥、完整公钥与签名不会作为查询结果发送给模型。一次查询通常使用两次模型额度。用完后可点「配置自己的模型」，或等待重置。心跳操作、转账和兑换仍需前往对应页面确认。
+**在聊天中查询 NNI**　打开对话或点一下空白输入框，下方会随机显示三个问题。点一条即可发送，也可以直接问「我挖了多少」「现在产生的总量多少」「100 USD 能换多少 AIC」。可接着问「那昨天呢」。累计奖励以本机签名查询的账本为准。全网已发奖励与总发行量分别展示。指定日期超出本机最近 100 条明细时，会标注并汇总绑定账户的奖励入账，可能包含多台设备。模型通过只读工具选择查询并解读结果，会收到问题和必要的统计数据。私钥、完整公钥与签名不会作为查询结果发送给模型。一次查询通常使用两次模型额度。用完后可点「配置自己的模型」，或等待重置。心跳操作、转账和兑换仍需前往对应页面确认。
 
 **真机验证**　无需另装插件或关闭锁屏。部分手机会由系统联网补充证明密钥。服务要求验证时，官方节点会收到用于核验的硬件证书链和签名，私钥保留在手机中。验证会检查应用签名、版本、系统启动状态和证书有效性。模拟器、修改版、解锁引导程序的设备以及无法提供可信硬件证明的手机可能无法领取额度或心跳奖励。请先更新正式版和系统，仍不通过时可使用自己的模型账号。请勿为此自行重锁引导程序。
 
@@ -38,7 +38,7 @@
 
 **Delete messages**　Tap **⋯** beside a message to delete that message or the whole exchange. Use **Clear local chat** for all conversations. Deletion is permanent on this phone. Downloaded files are kept.
 
-**Ask about NNI**　Tap **NNI** beside the message box or ask about your mining rewards, total issuance, balances or a swap quote. Follow up with “Yesterday?” for personal rewards. Account queries use your device signature. If a date is outside the last 100 device entries, the result is labeled as linked-account credits and may include other devices. The model selects read-only queries and explains the results. It receives your question and necessary figures, excluding keys and signatures. Usually two model calls are used. If your allowance runs out, set up your own model or wait for the reset. Use the existing controls for heartbeat changes, transfers and trades.
+**Ask about NNI**　Open the chat or tap the empty message box to see three random suggestions below it. Tap one to send it, or ask about your mining rewards, total issuance, balances or a swap quote. Follow up with “Yesterday?” for personal rewards. Account queries use your device signature. If a date is outside the last 100 device entries, the result is labeled as linked-account credits and may include other devices. The model selects read-only queries and explains the results. It receives your question and necessary figures, excluding keys and signatures. Usually two model calls are used. If your allowance runs out, set up your own model or wait for the reset. Use the existing controls for heartbeat changes, transfers and trades.
 
 **Phone verification**　No plugin is needed. Some phones require a system network connection to replenish attestation keys. When required by the service, the built-in endpoints receive a hardware certificate chain and a fresh signature. The private key stays on the phone. Checks include the app signer and version, verified boot and certificate validity. Emulators, modified apps, unlocked bootloaders and phones that cannot provide trusted hardware attestation may be ineligible for the model allowance or heartbeat rewards. Update the official app and system, or use your own model account. Do not relock your bootloader to troubleshoot this.
 

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {setLanguage} from '../web/i18n.mjs'
+import {questionGroups,sampleQuestions} from '../web/chat-suggestions.mjs'
 import {nniPlan} from '../web/nni-plan.mjs'
 import {nniAnswer} from '../web/nni-answers.mjs'
 
@@ -21,14 +22,29 @@ const read=(op,p)=>{assert.equal(op,'nniRead');return data[p.action]}
 const ask=(q,plan)=>nniAnswer(nniPlan(q,plan),state,read,now)
 
 test('all bilingual shortcuts map to paired read capabilities',()=>{
-  const source=readFileSync(new URL('../web/main.mjs',import.meta.url),'utf8')
-  const shortcuts=[...source.split('for(const question of [')[1].split(']){')[0].matchAll(/t\('([^']+)','([^']+)'\)/g)]
-  assert.ok(shortcuts.length>=12)
-  for(const [,zh,en] of shortcuts){
+  setLanguage('en')
+  const english=questionGroups().flat()
+  setLanguage('zh')
+  const chinese=questionGroups().flat()
+  assert.ok(chinese.length>=12)
+  assert.equal(english.length,chinese.length)
+  for(const [i,zh] of chinese.entries()){
+    const en=english[i]
     const a=nniPlan(zh),b=nniPlan(en)
     assert.ok(a&&b,zh)
     assert.deepEqual(a.actions,b.actions,zh)
     assert.equal(a.period,b.period)
+  }
+})
+test('each chat refresh varies all three topics without repeating the current question',()=>{
+  const groups=questionGroups()
+  const question=groups[0][0]
+  let last=[]
+  for(let i=0;i<30;i++){
+    const next=sampleQuestions(last,{question,plan:nniPlan(question)})
+    assert.equal(new Set(next).size,3)
+    assert.ok(next.every((q,j)=>q && q!==question && !last.includes(q) && (groups[j].includes(q)||(!j&&q==='那昨天呢？'))))
+    last=next
   }
 })
 test('personal ledger, whole network rewards and supply are distinct',async()=>{
