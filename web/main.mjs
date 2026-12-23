@@ -140,7 +140,7 @@ function localResult(r){
   const reasons={
     busy:t('另一项下载正在进行，请稍后再试。','Another download is in progress. Try again later.'),
     unavailable:t('没有找到公开原文件。作品可能需要登录或不支持此格式。','No public original found. The post may require login or use an unsupported format.'),
-    tooLarge:t('文件超出下载上限。单个视频最多 180 MB，图片 24 MB，每次共 200 MB。','Size limit exceeded. Up to 180 MB per video, 24 MB per image and 200 MB per task.'),
+    tooLarge:t('文件超出下载上限。每次最多 '+state.taskMB+' MB，单张图片最多 '+state.imageMB+' MB。','Size limit exceeded. Up to '+state.taskMB+' MB per task and '+state.imageMB+' MB per image.'),
     stopped:t('下载已停止。','Download stopped.'),
     partial:t('部分文件未能保存。','Some files could not be saved.'),
     failed:t('下载未完成，请检查网络、链接和存储空间。','Download incomplete. Check the network, link and free space.')
@@ -813,7 +813,7 @@ async function directImport(allow){
 }
 function mediaConsent(){
   sheet(t('允许管理员媒体任务？','Allow admin invitations?'))
-  add(node('p',t('开启后，分享或导入发给本机的签名任务码，会直接开始下载，不再逐次询问。每次最多 32 个文件、200 MB。来源网站会看到你的出口 IP，文件只保存在本机。','A signed invitation for this phone starts a download when shared or imported here, without a second prompt. Each can save up to 32 files and download 200 MB. The site sees your public IP. Files stay on this phone.')))
+  add(node('p',t('开启后，分享或导入发给本机的签名任务码，会直接开始下载，不再逐次询问。每次最多 32 个文件、'+state.taskMB+' MB。来源网站会看到你的出口 IP，文件只保存在本机。','A signed invitation for this phone starts a download when shared or imported here, without a second prompt. Each can save up to 32 files and download '+state.taskMB+' MB. The site sees your public IP. Files stay on this phone.')))
   add(node('p',t('下载时可以继续聊天，离开应用会停止任务。可在设置里查看调用记录、停止下载或关闭授权。','You can chat during downloads. Leaving the app stops the task. Review activity, stop downloads or turn off access in Settings.'),'micro'))
   action(t('同意并开启','Allow and enable'),()=>directImport(true))
   action(t('暂不开启','Leave off'),()=>directImport(false),'soft')

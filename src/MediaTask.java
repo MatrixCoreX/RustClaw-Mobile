@@ -11,6 +11,11 @@ import java.util.Map;
 /** A single device-bound permission to save one shared post. Never interpret commands. */
 final class MediaTask {
     static final long TTL = 1800;
+    static final int TASK_MB=500, IMAGE_MB=24;
+    static final long MB=1_000_000L;
+    static long fileLimit(boolean video){
+        return (video?TASK_MB:IMAGE_MB)*MB;
+    }
     final String nonce;
     final long issued;
     final URI share;

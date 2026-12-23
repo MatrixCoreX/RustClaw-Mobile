@@ -37,7 +37,7 @@ try {
             case 'init':{
               const languageMode=sessionStorage.languageMode || 'system'
               const language=languageMode==='system' ? sessionStorage.phoneLanguage || 'zh' : languageMode
-              value={language,languageMode,adminDir:'Download/AdminMedia/',mediaTarget:'f'.repeat(32),nodes,pulse,name:'Mobile',settings:{ready:false},history:'[]',
+              value={language,languageMode,taskMB:500,imageMB:24,adminDir:'Download/AdminMedia/',mediaTarget:'f'.repeat(32),nodes,pulse,name:'Mobile',settings:{ready:false},history:'[]',
                 askMedia:sessionStorage.media===undefined,directImport:sessionStorage.media==='true'}
               break
             }
@@ -75,6 +75,7 @@ try {
     })
     await page.goto(url)
     await page.getByText('暂不开启',{exact:true}).waitFor()
+    assert.match(await page.locator('#form').innerText(),/500 MB/)
     if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'intro-'+width+'.png')})
     await page.getByText('暂不开启',{exact:true}).click()
     await page.locator('nav [data-tab=chat][aria-current=page]').waitFor()

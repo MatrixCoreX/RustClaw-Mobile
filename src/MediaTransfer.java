@@ -24,7 +24,7 @@ final class MediaTransfer {
     static final class TooLarge extends IOException {}
     static final AtomicBoolean LOCAL_BUSY=new AtomicBoolean(), ADMIN_BUSY=new AtomicBoolean();
     static final String ADMIN_DIR=Environment.DIRECTORY_DOWNLOADS+"/AdminMedia/";
-    private static final long MB=1_000_000;
+    private static final long BUDGET=MediaTask.TASK_MB*MediaTask.MB;
     private final Context app;
     private final URI share;
     private final MediaTask.Source source;
@@ -32,7 +32,7 @@ final class MediaTransfer {
     private final Progress progress;
     private volatile boolean stopped;
     private final long deadline=SystemClock.elapsedRealtime()+300000;
-    private long remaining=200*MB;
+    private long remaining=BUDGET;
     volatile int saved,total;
     long bytes;
 
@@ -92,7 +92,7 @@ final class MediaTransfer {
         HttpsURLConnection c=open(share,false);
         try{
             ByteArrayOutputStream bytes=new ByteArrayOutputStream();
-            fetch(c,bytes,4*MB);
+            fetch(c,bytes,4*MediaTask.MB);
             check();
             return new MediaPage(source,c.getURL().toURI()).parse(bytes.toString("UTF-8"));
         }finally{c.disconnect();}
@@ -185,7 +185,7 @@ final class MediaTransfer {
             outcome="unavailable";
             throw e;
         }finally{
-            MediaLog.finish(app,fileID,stopped?"stopped":outcome,saved,200*MB-remaining);
+            MediaLog.finish(app,fileID,stopped?"stopped":outcome,saved,BUDGET-remaining);
         }
     }
     private void download(boolean admin) throws Exception {
@@ -201,7 +201,7 @@ final class MediaTransfer {
                 MediaPage.Item item=items.get(i);
                 HttpsURLConnection c=open(item.url,true);
                 try(FileOutputStream out=new FileOutputStream(file)){
-                    fetch(c,out,(item.video?180:24)*MB);
+                    fetch(c,out,MediaTask.fileLimit(item.video));
                 }finally{c.disconnect();}
                 check();
                 String mime=verify(file,item);

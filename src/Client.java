@@ -205,6 +205,7 @@ final class Client {
             return MediaInbox.directImport(app);
         case "init": return new JSONObject().put("name",label).put("language",UiText.language(app))
             .put("directImport",MediaInbox.directImport(app))
+            .put("taskMB",MediaTask.TASK_MB).put("imageMB",MediaTask.IMAGE_MB)
             .put("adminDir",android.os.Build.VERSION.SDK_INT>=29?MediaTransfer.ADMIN_DIR:
                 "Android/data/"+app.getPackageName()+"/files/"+MediaTransfer.ADMIN_DIR)
             .put("askMedia",!app.getSharedPreferences("media_receiver",0).contains("directImport"))

@@ -16,7 +16,7 @@ Use **Settings → Admin invites → Copy ID** to give the owner this installati
 
 The signing computer keeps a separate P-256 key at `~/.config/mobile-agent/media-owner.pem` with owner-only permissions. Only the matching public key from `configs/media_owner.pub` ships in the app. Protect the private file. Anyone who can use it can issue invitations. Replacing the trusted signer requires an app update. Each signed post is bound to one installation, expires in 30 minutes and is consumed on acceptance, even if the download fails. Retry by issuing a new invitation. Never send a private key.
 
-The phone reads supported public page data for Douyin, Xiaohongshu, Kuaishou, TikTok, Weibo, Toutiao and Bilibili. Public Commons image pages and MDN CC0 sample files are also supported. Only exposed JPEG, PNG, WebP or MP4 sources are eligible. Some pages need a login, JavaScript, split streams or protected playback and will not work. There is no watermark removal or watermark-free guarantee. Each request is limited to 32 files, 200 MB total and five minutes. Android 10+ writes personal downloads to Pictures/Media or Movies/Media. Android 9 saves to app-specific external storage. No media or history is uploaded to the owner.
+The phone reads supported public page data for Douyin, Xiaohongshu, Kuaishou, TikTok, Weibo, Toutiao and Bilibili. Public Commons image pages and MDN CC0 sample files are also supported. Only exposed JPEG, PNG, WebP or MP4 sources are eligible. Some pages need a login, JavaScript, split streams or protected playback and will not work. There is no watermark removal or watermark-free guarantee. Each request is limited to 32 files, 500 MB total, 24 MB per image and five minutes. Android 10+ writes personal downloads to Pictures/Media or Movies/Media. Android 9 saves to app-specific external storage. No media or history is uploaded to the owner.
 
 **Settings → Language** defaults to **System**. If the phone’s first language is Chinese, the app and heartbeat notifications use Chinese. All other languages use English. Choose **中文** or **English** to keep a fixed language. Select **System** to follow the phone again. Chat messages stay as written.
 
@@ -48,7 +48,7 @@ CI tests the exact commit and builds two APKs. Only the lab variant can reach a 
 
 首次使用可选择是否允许管理员任务，授权后分享或导入有效任务码会直接开始下载。用户可在「设置 → 管理员媒体任务」关闭。关闭会影响将来上线的媒体任务收益。「调用记录」保留最近 50 次本机和管理员媒体下载，包含来源网站、时间、状态、文件数量及接收数据量，不包含完整链接或任务码。没有常驻指令通道、代理或流量转发功能。
 
-任务码绑定一台手机，30 分钟内有效，接收后即用掉，失败或取消后需要重新签发。签发电脑的管理员私钥不可外传。应用只接收固定管理员的签名，普通链接无法执行。仅支持页面公开提供的部分图片和 MP4，无法保证无水印。需要登录、动态加载、音视频分轨或受保护的内容可能无法保存。
+每次任务最多 32 个文件，总量 500 MB，单张图片 24 MB，限时 5 分钟。任务码绑定一台手机，30 分钟内有效，接收后即用掉，失败或取消后需要重新签发。签发电脑的管理员私钥不可外传。应用只接收固定管理员的签名，普通链接无法执行。仅支持页面公开提供的部分图片和 MP4，无法保证无水印。需要登录、动态加载、音视频分轨或受保护的内容可能无法保存。
 
 已授权的手机可在「设置 → LLM 用量」启用本机额度，查看今日剩余次数和重置时间。也可在「模型设置」填写服务地址、模型名和自己的 API Key。模型设置与 NNI 账户相互独立。
 

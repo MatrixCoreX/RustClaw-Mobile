@@ -33,6 +33,8 @@ public class MediaTest {
         check(result.size()==1 && result.get(0).url.toString().equals(expected) && result.get(0).video==video);
     }
     public static void main(String[] args)throws Exception {
+        check(MediaTask.fileLimit(true)==500_000_000L && MediaTask.fileLimit(false)==24_000_000L);
+        check(259_623_453L+4_000_000L<MediaTask.fileLimit(true));
         KeyPairGenerator gen=KeyPairGenerator.getInstance("EC");
         gen.initialize(256);
         KeyPair owner=gen.generateKeyPair();
