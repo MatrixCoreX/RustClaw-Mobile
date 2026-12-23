@@ -38,12 +38,35 @@ final class MediaTask {
             }
             return false;
         }
-        boolean accepts(URI uri,boolean media) {
+        URI page(URI uri) {
+            if(this==DOUYIN && accepts(uri,false) &&
+                ("www.douyin.com".equalsIgnoreCase(uri.getHost()) || "douyin.com".equalsIgnoreCase(uri.getHost())) &&
+                uri.getRawPath().matches("/(?:video|note)/[0-9]{1,24}/?")){
+                return URI.create("https://www.iesdouyin.com/share"+uri.getRawPath().replaceFirst("/$","")+"/");
+            }
+            return uri;
+        }
+        private static boolean secure(URI uri){
             String host=uri.getHost();
-            if(host==null || !"https".equalsIgnoreCase(uri.getScheme()) || uri.getPort()!=-1 ||
-                uri.getRawUserInfo()!=null || uri.getRawFragment()!=null || uri.toString().length()>8192 ||
-                !host.equalsIgnoreCase(uri.getRawAuthority()))return false;
-            host=host.toLowerCase(Locale.ROOT);
+            return host!=null && "https".equalsIgnoreCase(uri.getScheme()) && uri.getPort()==-1 &&
+                uri.getRawUserInfo()==null && uri.getRawFragment()==null && uri.toString().length()<=8192 &&
+                host.equalsIgnoreCase(uri.getRawAuthority());
+        }
+        // A delivery edge is valid only as a redirect of the same video from the platform's CDN.
+        boolean deliveryEdge(URI from,URI next){
+            if(this!=DOUYIN || !secure(from) || !secure(next) ||
+                !from.getHost().toLowerCase(Locale.ROOT).endsWith(".douyinvod.com"))return false;
+            String path=from.getRawPath();
+            int start=path.indexOf("/video/tos/");
+            return start>=0 && next.getRawPath().endsWith(path.substring(start)) &&
+                listed(next.getHost().toLowerCase(Locale.ROOT),new String[]{"ctydoh.cn","hbttl.cn","bdcgslb.com"});
+        }
+        boolean accepts(URI uri,boolean media) {
+            if(!secure(uri))return false;
+            String host=uri.getHost().toLowerCase(Locale.ROOT);
+            if(this==DOUYIN && host.equals("aweme.snssdk.com"))
+                return media && uri.getRawPath().matches("/aweme/v1/play(?:wm)?/") &&
+                    uri.getRawQuery()!=null && uri.getRawQuery().matches("(?:[^&]+&)*video_id=[A-Za-z0-9_-]{8,128}(?:&[^&]+)*");
             if(this==MDN)return host.equals(pages[0]) && uri.getRawPath().matches("/media/cc0-(images|videos)/[a-zA-Z0-9_.-]+");
             if(this==COMMONS)return media ? host.equals(cdns[0]) && uri.getRawPath().startsWith("/wikipedia/commons/")
                 : host.equals(pages[0]) && uri.getPath().startsWith("/wiki/File:");

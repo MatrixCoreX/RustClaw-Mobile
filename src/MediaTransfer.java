@@ -44,9 +44,11 @@ final class MediaTransfer {
             throw new InterruptedIOException();
     }
     private HttpsURLConnection open(URI uri,boolean media) throws IOException {
+        URI previous=null;
         for(int redirects=0;redirects<=5;redirects++){
             check();
-            if(!source.accepts(uri,media))throw new IOException();
+            if(!source.accepts(uri,media) && !(media && previous!=null && source.deliveryEdge(previous,uri)))throw new IOException();
+            if(!media)uri=source.page(uri);
             HttpsURLConnection c=(HttpsURLConnection)uri.toURL().openConnection();
             c.setInstanceFollowRedirects(false);
             c.setConnectTimeout(10000);
@@ -60,6 +62,7 @@ final class MediaTransfer {
                 if(status==200){keep=true;return c;}
                 String destination=c.getHeaderField("Location");
                 if(status<300 || status>399 || destination==null)throw new IOException();
+                previous=uri;
                 uri=uri.resolve(destination);
             }finally{if(!keep)c.disconnect();}
         }
@@ -92,8 +95,8 @@ final class MediaTransfer {
             return new MediaPage(source,c.getURL().toURI()).parse(bytes.toString("UTF-8"));
         }finally{c.disconnect();}
     }
-    private static String verify(File file,boolean video) throws IOException {
-        if(video){
+    private static String verify(File file,MediaPage.Item item) throws IOException {
+        if(item.video){
             try(DataInputStream input=new DataInputStream(new FileInputStream(file))){
                 input.readInt();
                 if(input.readInt()!=0x66747970)throw new IOException();
@@ -106,6 +109,8 @@ final class MediaTransfer {
                     String mime=fmt.getString(MediaFormat.KEY_MIME);
                     if(mime!=null && mime.startsWith("video/") && fmt.getInteger(MediaFormat.KEY_WIDTH)>0 &&
                             fmt.getInteger(MediaFormat.KEY_HEIGHT)>0){
+                        if(item.durationMs>0 && (!fmt.containsKey(MediaFormat.KEY_DURATION) ||
+                            !item.matchesDuration(fmt.getLong(MediaFormat.KEY_DURATION)/1000)))continue;
                         extractor.selectTrack(i);
                         if(extractor.getSampleTime()>=0)return "video/mp4";
                     }
@@ -189,7 +194,7 @@ final class MediaTransfer {
                     fetch(c,out,(item.video?180:24)*MB);
                 }finally{c.disconnect();}
                 check();
-                String mime=verify(file,item.video);
+                String mime=verify(file,item);
                 check();
                 publish(file,mime,i+1);
                 bytes+=file.length();

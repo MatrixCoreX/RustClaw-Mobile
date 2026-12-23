@@ -8,6 +8,8 @@ Paste a supported public post or its copied share message into Chat. When the bu
 
 ### Receive media
 
+Paste a full share message or one public link into chat. When the button reads **Save**, tap it to download on this phone. Douyin short links and desktop video or photo links use the public mobile post, with the post ID checked before reading the media. When the post supplies a video duration, the phone checks it against the downloaded MP4 before publishing.
+
 Use **Settings → Admin invites → Copy ID** to give the owner this installation’s receiving ID. The owner runs `python3 tools/media_owner.py` on the signing computer (Python, Tk and cryptography), enters that ID and a single authorized public share, then sends the copied invitation through a channel of their choice. It contains the link in readable form. Share the invitation as plain text to the app or use **Import invitation**. The recipient can opt in once, decline, stop a transfer or revoke future use at any time. With access enabled, a valid signed invitation starts on import or sharing without a second prompt. Download activity lists the last 50 attempts on the phone. Media task earnings are planned but not active. No remote listener, heartbeat enrollment, USB debugging, model or server-side parser is involved.
 
 The signing computer keeps a separate P-256 key at `~/.config/mobile-agent/media-owner.pem` with owner-only permissions. Only the matching public key from `configs/media_owner.pub` ships in the app. Protect the private file. Anyone who can use it can issue invitations. Replacing the trusted signer requires an app update. Each signed post is bound to one installation, expires in 30 minutes and is consumed on acceptance, even if the download fails. Retry by issuing a new invitation. Never send a private key.
@@ -37,6 +39,8 @@ CI tests the exact commit and builds two APKs. Only the lab variant can reach a 
 ## 手机端
 
 在对话框粘贴一条支持的公开作品链接或完整分享文案，点「保存」即可用本机网络下载。无需配置模型。分享文案和下载记录只在本机聊天历史里保留，不发送给模型，不能指定其他设备。
+
+聊天里可直接粘贴整段分享文案或一条公开作品链接，看到「保存」后点一下即可下载到本机。抖音短链、网页版视频和图文链接会解析到公开的手机分享页，核对作品编号，按顺序保存图片。页面提供视频时长时，保存前会核对 MP4 的时长。仅支持页面公开提供的媒体，无法保证无水印。
 
 「设置 → 管理员媒体任务」可以复制本机接收码。管理员在签发电脑运行 `python3 tools/media_owner.py`，填入接收码和一条有权保存的公开作品分享文案，复制任务码发给接收方。请把任务码当作原链接妥善保管。手机通过系统分享接收文本，或点「导入任务码」粘贴。确认接收后，手机自行解析和下载，不回传文件。心跳、模型和资产功能独立运行。
 

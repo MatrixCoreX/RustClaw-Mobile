@@ -16,11 +16,17 @@ final class MediaPage {
     private final String id;
     private final Set<URI> videos=new LinkedHashSet<>(), photos=new LinkedHashSet<>();
     private int visited;
+    private long durationMs;
 
     static final class Item {
         final URI url;
         final boolean video;
-        Item(URI url,boolean video){ this.url=url; this.video=video; }
+        final long durationMs;
+        Item(URI url,boolean video){this(url,video,0);}
+        Item(URI url,boolean video,long durationMs){ this.url=url; this.video=video; this.durationMs=durationMs; }
+        boolean matchesDuration(long actualMs){
+            return durationMs<=0 || actualMs>0 && Math.abs(actualMs-durationMs)<=Math.max(1000,durationMs/100);
+        }
     }
 
     MediaPage(MediaTask.Source source, URI base) {
@@ -76,12 +82,26 @@ final class MediaPage {
     private void videoFields(JSONObject obj,String... keys) {
         if(obj!=null)for(String key:keys)variants(obj.opt(key),videos,0);
     }
+    private URI playback(URI value){
+        // Use the standard public player for this video ID. Never rewrite signed CDN URLs.
+        if(source==MediaTask.Source.DOUYIN && "aweme.snssdk.com".equalsIgnoreCase(value.getHost()) &&
+            "/aweme/v1/playwm/".equals(value.getRawPath()) &&
+            value.getRawQuery().matches("(?:video_id|line|logo_name|ratio)=[A-Za-z0-9_-]+(?:&(?:video_id|line|logo_name|ratio)=[A-Za-z0-9_-]+)*"))
+            return URI.create("https://aweme.snssdk.com/aweme/v1/play/?"+value.getRawQuery());
+        return value;
+    }
     private void post(JSONObject o) {
         JSONObject video=o.optJSONObject("video");
         switch(source){
         case DOUYIN:
             images(o.optJSONArray("images"));
-            videoFields(video,"play_addr","playAddr","play_addr_h264");
+            if(video!=null && videos.isEmpty()){
+                durationMs=video.optLong("duration",0);
+                JSONArray rates=video.optJSONArray("bit_rate");
+                if(rates!=null)for(int i=0;i<Math.min(16,rates.length());i++)
+                    videoFields(rates.optJSONObject(i),"play_addr_h264","play_addr");
+                videoFields(video,"play_addr_h264","play_addr","playAddr","download_addr");
+            }
             break;
         case XHS:
             JSONObject media=video==null?null:video.optJSONObject("media");
@@ -180,7 +200,7 @@ final class MediaPage {
         List<Item> result=new ArrayList<>();
         if(!photos.isEmpty()){
             for(URI u:photos)result.add(new Item(u,false));
-        }else if(!videos.isEmpty())result.add(new Item(best(videos),true));
+        }else if(!videos.isEmpty())result.add(new Item(playback(best(videos)),true,durationMs));
         return result;
     }
 }
