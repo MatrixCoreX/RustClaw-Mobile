@@ -1,3 +1,4 @@
+import {markTurns,modelHistory,withoutMessage} from './chat-history.mjs'
 import {t,locale,setLanguage} from './i18n.mjs'
 import {agentTurn} from './nni-agent.mjs'
 import {setupUpdates} from './updates.mjs'
@@ -182,7 +183,32 @@ async function saveShare(content){
     await saveHistory()
   }
 }
+let deleting=false
+async function deleteHistory(items){
+  if(busy||deleting)return
+  deleting=true
+  const oldHeight=$('messages').scrollHeight,oldTop=$('messages').scrollTop
+  try{
+    await persistHistory(items)
+    history=items
+    nniContext=null
+    close()
+    drawChat()
+    $('messages').scrollTop=Math.max(0,oldTop+$('messages').scrollHeight-oldHeight)
+    notify(t('已从本机删除','Deleted from this phone'))
+  }finally{deleting=false}
+}
+function messageMenu(m){
+  if(busy||deleting||!history.includes(m))return
+  sheet(t('删除本机消息？','Delete from this phone?'))
+  add(node('p',t('删除后无法恢复，不会删除已下载的文件。','Deletion is permanent. Downloaded files are kept.')))
+  action(t('仅删除这条消息','Delete this message'),()=>deleteHistory(withoutMessage(history,m,false)),'soft')
+  if(history.some(x=>x!==m && x.turn===m.turn))
+    action(t('删除这轮问答','Delete question and answer'),()=>deleteHistory(withoutMessage(history,m,true)),'soft')
+  action(t('取消','Cancel'),close,'link')
+}
 function drawChat() {
+  if(!busy)markTurns(history)
   const ready=state.settings.ready
   document.querySelector('.intro').hidden=!!history.length
   $('tip').textContent=ready?modelLabel()+t(' · 支持连续对话',' · Ready to chat'):t('连接大模型，开始你的第一段对话。','Connect a model to start your first conversation.')
@@ -197,7 +223,13 @@ function drawChat() {
       details.append(node('summary',t('查看 NNI 查询数据','View NNI source data')),node('div',m.observations))
       item.append(details)
     }
-    return item
+    const row=node('div','','messageRow'+(m.role==='user'?' outgoing':''))
+    const more=node('button','⋯','messageOptions')
+    more.setAttribute('aria-label',m.role==='user'?t('提问选项','Question options'):t('回答选项','Answer options'))
+    more.disabled=busy
+    click(more,()=>messageMenu(m))
+    row.append(item,more)
+    return row
   }))
   if(savingMedia){
     const status=node('div',t('正在本机解析并下载…','Downloading on this phone…'),'bubble saveProgress')
@@ -211,13 +243,15 @@ function drawChat() {
 function saveHistory() {
   history=history.slice(-40)
   while(JSON.stringify(history).length>440000 && history.length>1) history.shift()
-  const items=history.slice()
+  return persistHistory(history.slice())
+}
+function persistHistory(items){
   historyQueue=historyQueue.catch(()=>{}).then(()=>request('history',{items}))
   return historyQueue
 }
 let nniContext=null,chatStage='',exhausted=false
 async function sendQuestion(content,typed){
-  if(busy || (relayBusy&&!state.settings.relay))return
+  if(deleting||busy || (relayBusy&&!state.settings.relay))return
   if(!state.settings.ready)return settings()
   if(/(?:PVT_K1_|PUB_K1_|[A-Fa-f0-9]{64}|[1-9A-HJ-NP-Za-km-z]{48,52}(?![A-Za-z0-9]))/.test(content))
     throw Error(t('请移除密钥或完整公钥后再发送。','Remove credentials or full public keys before sending.'))
@@ -225,7 +259,7 @@ async function sendQuestion(content,typed){
     await loadQuota(false)
     if(exhausted){if(!$('input').value)$('input').value=content;drawChat();return}
   }
-  const prior=history.filter(m=>!m.local).map(({role,content})=>({role,content}))
+  const prior=modelHistory(history)
   if(typed){$('input').value='';$('input').style.height='';shareHint()}
   const turn={role:'user',content}
   history.push(turn)
@@ -275,7 +309,7 @@ click('askNni',()=>{
 })
 click('send',async()=>{
   const content=$('input').value.trim()
-  if(!content || busy)return
+  if(!content || busy || deleting)return
   const source=shareHint()
   if(source==='multiple' || source==='invitation')return
   if(source){nniContext=null;return saveShare(content)}
@@ -295,7 +329,7 @@ click('clear',()=>{
   if(busy)throw Error(t('请等待回复完成','Wait for the reply to finish.'))
   sheet(t('清空对话？','Clear chat?'))
   add(node('p',t('本机保存的对话将被删除。资产账户和模型设置会保留。','This deletes local chat history. Your account and model settings will be kept.')))
-  action(t('确认清空','Clear chat'),async()=>{history=[];nniContext=null;await saveHistory();drawChat();close()})
+  action(t('确认清空','Clear chat'),()=>deleteHistory([]))
 })
 const short=s=>publicAddress(s).slice(0,12)+'…'+s.slice(-5)
 const time=t=>new Date(t*1000).toLocaleString(locale(),{hour12:false})

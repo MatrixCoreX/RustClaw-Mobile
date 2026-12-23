@@ -75,7 +75,9 @@ try {
             case 'mediaLog':value=[{site:'example.org',at:1893400000,admin:true,status:'saved',saved:1,received:31000},
               {site:'example.org',at:1893300000,admin:false,status:'stopped',saved:0,received:4500}];break
             case 'saveLocal':window.localShare=input;value={status:'saved',total:1,saved:1,gallery:true,bytes:1000};break
-            case 'history':value=true;break
+            case 'history':
+              if(window.rejectHistory){setTimeout(()=>window.receive(id,JSON.stringify({error:'Save failed'})),10);return}
+              window.savedItems=input.items;value=true;break
             case 'chat':{
               window.chatInput=input
               if(window.empty){
@@ -419,6 +421,26 @@ try {
     await page.getByText('Hello',{exact:true}).waitFor()
     assert.deepEqual(await page.evaluate(()=>chatInput.messages),[{role:'user',content:'你好'}])
     assert.ok(!await page.evaluate(()=>calls.some(op=>['start','stop','bind','wallet','trade','transfer'].includes(op))))
+    const menu=page.locator('#turns .messageOptions')
+    const size=await menu.count()
+    await menu.last().click()
+    await page.getByRole('button',{name:'取消',exact:true}).click()
+    assert.equal(await menu.count(),size)
+    await page.evaluate(()=>window.rejectHistory=true)
+    await menu.last().click()
+    await page.getByRole('button',{name:'仅删除这条消息'}).click()
+    await page.getByText('Save failed',{exact:true}).waitFor()
+    assert.equal(await menu.count(),size)
+    await page.evaluate(()=>window.rejectHistory=false)
+    await page.getByRole('button',{name:'仅删除这条消息'}).click()
+    await page.locator('dialog').waitFor({state:'hidden'})
+    assert.equal(await menu.count(),size-1)
+    assert.equal(await page.evaluate(()=>savedItems.at(-1).content),'你好')
+    await menu.nth(size-3).click()
+    await page.getByRole('button',{name:'删除这轮问答'}).click()
+    await page.locator('dialog').waitFor({state:'hidden'})
+    assert.equal(await menu.count(),size-3)
+    assert.ok(!await page.evaluate(()=>savedItems.some(m=>m.content.includes('现在产生的总量'))))
     await page.evaluate(()=>window.empty=true)
     await page.locator('#input').fill('测试额度')
     await page.locator('#send').click()

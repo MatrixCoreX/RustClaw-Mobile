@@ -295,3 +295,9 @@ header .logo,#top,.banner button{flex:none}
 #emptyQuota button{display:block}
 #turns details{max-width:100%;margin-top:7px;color:var(--muted);font-size:13px}
 #turns summary{font-weight:600;color:var(--accent);cursor:pointer}
+
+.messageRow{display:flex;align-items:flex-end;gap:3px}
+.messageRow.outgoing{flex-direction:row-reverse}
+.messageRow .bubble{min-width:0;max-width:calc(100% - 47px)}
+.messageOptions{background:none;color:var(--muted);padding:0;flex:0 0 44px;font-size:22px;line-height:1}
+.messageOptions:active{background:var(--soft);color:var(--accent)}
