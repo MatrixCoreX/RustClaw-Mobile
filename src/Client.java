@@ -95,6 +95,8 @@ final class Client {
             if (hosted && code>=400) {
                 if (code==401 && token!=null) throw new RelayUnauthorized();
                 String reason=relayError(c);
+                if("android_proof_rejected".equals(reason))throw new Warning(PhoneProof.DENIED);
+                if("android_proof_unavailable".equals(reason))throw new Warning(PhoneProof.RETRY);
                 if("device_blocked".equals(reason))throw new Warning("管理员已停用本机的 LLM 额度。解除后请重试。");
                 if("device_capacity".equals(reason))throw new Warning("设备名额暂满，请稍后重试");
                 if("device_not_allowlisted".equals(reason))throw new Warning("服务暂未开放自动配置，可使用自己的 API Key");
@@ -131,6 +133,8 @@ final class Client {
         }
         if (!r.optBoolean("ok")) {
             String e = r.optString("error","");
+            if ("nni_android_proof_rejected".equals(e)) throw new Warning(PhoneProof.DENIED);
+            if ("nni_android_proof_unavailable".equals(e)) throw new Warning(PhoneProof.RETRY);
             if (e.contains("interval_active") || e.contains("rate_limit")) throw new Warning("请求间隔未到，请稍后重试");
             if (e.contains("fingerprint_bound")) throw new Warning("这台设备已经绑定过其他模拟芯片");
             if (e.contains("balance") || e.contains("insufficient")) throw new Warning("可用余额不足");
@@ -310,6 +314,7 @@ final class Client {
                 if (t.optBoolean("owner_signature_required")) {
                     v.put("owner_signature",Identity.ownerSign(new JSONObject(vault.read("wallet")).getString("secret"), t.getString("challenge")));
                 }
+                if(!lab) PhoneProof.attach(app,"heartbeat",chip.pub,t,v);
                 JSONObject result=nniAt(enrollment,"join/verify",v);
                 if(!result.getBoolean("joined") || !result.getString("device_pubkey").equals(chip.pub) ||
                    !result.getString("asset_owner_pubkey").equals(owner)) throw new Warning("未能核实绑定结果");

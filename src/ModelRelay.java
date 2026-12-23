@@ -48,8 +48,10 @@ final class ModelRelay {
                 || !id.matches("[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}")
                 || expiry<=now || expiry>now+360 || !expected.equals(challenge.getString("challenge"))) throw invalid();
             if(!pub.equals(Identity.existingPublicKey()))throw invalid();
-            JSONObject result=enrollStep("verify",new JSONObject().put("device_pubkey",pub)
-                .put("challenge_id",id).put("signature",chip.sign(expected)));
+            JSONObject response=new JSONObject().put("device_pubkey",pub)
+                .put("challenge_id",id).put("signature",chip.sign(expected));
+            PhoneProof.attach(app,"llm",pub,challenge,response);
+            JSONObject result=enrollStep("verify",response);
             String token=result.getString("token");
             if(!pub.equals(result.getString("device_pubkey")) || !token.matches("lrk_[0-9a-f]{32}_[A-Za-z0-9_-]{43}")
                 || !token.substring(4,36).equals(result.getString("key_id"))) throw invalid();

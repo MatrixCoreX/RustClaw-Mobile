@@ -148,6 +148,7 @@
 <div class="line"><h2 data-en="LLM allowance">LLM 用量</h2><button class="link" id="quotaRefresh" data-en="Refresh" hidden>刷新</button></div>
 <div class="line" id="quotaNumbers" hidden><span class="micro" data-en="Left today">今日剩余</span><strong id="quotaCount"></strong></div>
 <p class="micro" id="quotaHint" role="status"></p>
+<p class="micro" data-en="For phone verification, the official app sends a hardware certificate chain and a one-time signature. No extra installation is needed.">真机验证时，正式版会提交硬件证书链和本次请求的签名，无需另装插件。</p>
 <button class="wide soft" id="quotaEnable" data-en="Set up LLM in one tap">一键配置 LLM</button>
 </div>
 <div class="card nodes">
@@ -165,6 +166,7 @@
 <div class="line"><h2 data-en="Background heartbeat">后台心跳</h2><span class="badge" id="serviceState"></span></div>
 <p class="micro" id="serviceNote"></p>
 <p class="micro" data-en="If you leave heartbeat on, reopening the app will try to resume it. Device checks are separate.">开启后，重新打开应用会尝试恢复心跳。设备巡检需单独领取。</p>
+<p class="micro" data-en="When phone verification is required, only the official app on a supported physical device can earn rewards. Emulators, modified apps and phones without trusted hardware attestation cannot qualify.">节点要求真机验证时，请在支持硬件证明的手机上使用正式版。模拟器、修改版和无法提供可信证明的设备不能领取心跳奖励。</p>
 <button id="toggle">开启心跳奖励</button>
 <button id="alerts" class="link" hidden data-en="Allow heartbeat notifications">允许显示心跳通知</button>
 </div>

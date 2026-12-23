@@ -102,8 +102,12 @@ public final class Pulse extends Service implements SharedPreferences.OnSharedPr
                 !owner.equals(t.getString("asset_owner_pubkey")) || !chip.pub.equals(t.getString("device_pubkey")))
                 throw new Client.Warning("心跳验证未通过");
             if(ended) return;
-            JSONObject r=client.nniAt(node,"heartbeat/verify",new JSONObject().put("task_id",task)
-                .put("signature",chip.sign(c)).put("agent_session_signature",session.sign(c)));
+            JSONObject response=new JSONObject().put("task_id",task)
+                .put("signature",chip.sign(c)).put("agent_session_signature",session.sign(c));
+            if(HeartbeatNodes.FIRST.equals(node) || HeartbeatNodes.SECOND.equals(node))
+                PhoneProof.attach(this,"heartbeat",chip.pub,t,response);
+            if(ended || !"1".equals(vault.read("enabled"))) return;
+            JSONObject r=client.nniAt(node,"heartbeat/verify",response);
             if(!task.equals(r.getString("task_id")) || !"heartbeat_accepted".equals(r.getString("status")) ||
                 !owner.equals(r.getString("asset_owner_pubkey")) || !chip.pub.equals(r.getString("device_pubkey")))
                 throw new Client.Warning("未能核实本次心跳");

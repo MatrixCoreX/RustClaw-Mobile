@@ -1,0 +1,64 @@
+package one.matrixai.mobile;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Base64;
+import java.nio.charset.StandardCharsets;
+import java.security.*;
+import java.security.cert.Certificate;
+import java.security.spec.ECGenParameterSpec;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** An attested signing key is independent of the asset and device identity keys. */
+final class PhoneProof {
+    static final String DENIED = "无法验证手机或应用。请在未解锁系统的真机上安装最新正式版。";
+    static final String RETRY = "真机验证服务暂不可用，请稍后重试。";
+
+    static void attach(Context app, String purpose, String pub, JSONObject task, JSONObject reply)
+            throws Exception {
+        if (!task.has("android_nonce")) return; // The server owns the admission policy.
+        String nonce=task.optString("android_nonce","");
+        if(!nonce.matches("[0-9a-f]{64}") || !pub.matches("[0-9a-f]{128}") ||
+            !(purpose.equals("heartbeat") || purpose.equals("llm"))) throw new Client.Warning(DENIED);
+        try {
+            reply.put("android_proof",sign(app,purpose,pub,nonce,task.getString("challenge")));
+        } catch (Exception unavailable) { throw new Client.Warning(DENIED); }
+    }
+
+    private static String encode(byte[] input) { return Base64.encodeToString(input,Base64.NO_WRAP); }
+
+    private static synchronized JSONObject sign(Context app, String purpose, String pub,
+            String nonce, String challenge) throws Exception {
+        String binding=purpose+"\n"+pub+"\n"+nonce;
+        byte[] expected=MessageDigest.getInstance("SHA-256").digest(
+            ("android-key-v1\n"+binding).getBytes(StandardCharsets.UTF_8));
+        String alias="attested.proof.v1."+purpose;
+        SharedPreferences prefs=app.getSharedPreferences("proof",Context.MODE_PRIVATE);
+        KeyStore store=KeyStore.getInstance("AndroidKeyStore");
+        store.load(null);
+        // Rotate when the issuer's challenge or installed release changes. A heartbeat
+        // still signs its own fresh task, without exhausting remote provisioning keys.
+        String generation=encode(expected)+"."+app.getPackageManager()
+            .getPackageInfo(app.getPackageName(),0).getLongVersionCode();
+        if (!generation.equals(prefs.getString(alias,"")) || !store.containsAlias(alias)) {
+            if(store.containsAlias(alias)) store.deleteEntry(alias);
+            KeyPairGenerator generator=KeyPairGenerator.getInstance("EC","AndroidKeyStore");
+            generator.initialize(new KeyGenParameterSpec.Builder(alias,KeyProperties.PURPOSE_SIGN)
+                .setAlgorithmParameterSpec(new ECGenParameterSpec("secp256r1"))
+                .setDigests(KeyProperties.DIGEST_SHA256).setAttestationChallenge(expected).build());
+            generator.generateKeyPair();
+            if(!prefs.edit().putString(alias,generation).commit()) throw new GeneralSecurityException();
+        }
+        Certificate[] chain=store.getCertificateChain(alias);
+        if(chain==null || chain.length<3 || chain.length>7) throw new GeneralSecurityException();
+        JSONArray certs=new JSONArray();
+        for(Certificate cert:chain) certs.put(encode(cert.getEncoded()));
+        Signature signature=Signature.getInstance("SHA256withECDSA");
+        signature.initSign((PrivateKey)store.getKey(alias,null));
+        signature.update(("android-request-v1\n"+binding+"\n"+challenge).getBytes(StandardCharsets.UTF_8));
+        return new JSONObject().put("chain",certs).put("signature",encode(signature.sign()));
+    }
+}
