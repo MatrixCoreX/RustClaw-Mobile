@@ -49,6 +49,12 @@ try {
               }
               value=nodes;break
             case 'checkNode':value=123;break
+            case 'check':
+              value=input.name==='claim'?{status:'unbound'}:
+                {status:'ok',name:input.name,metrics:{width:393,scroll:340}}
+              break
+            case 'checkHistory':value=[{status:'ok',name:'browse',remote:false,elapsed:120,at:1893400000,metrics:{scroll:340}}];break
+            case 'ocr':value={status:'ok',text:'Local file 12345'};break
             case 'language':
               sessionStorage.languageMode=input.language
               value=input.language==='system' ? sessionStorage.phoneLanguage || 'zh' : input.language
@@ -94,6 +100,23 @@ try {
       await page.locator('nav [data-tab=settings]').click()
     }
     await checkLanguage('system','zh-CN')
+    assert.equal(await page.evaluate(()=>calls.some(op=>['check','start','bind'].includes(op))),false)
+    await page.locator('#checks > summary').click()
+    assert.equal(await page.locator('#checkList button').count(),9)
+    await page.locator('#test-browse').click()
+    await page.locator('#checkOutput').getByText(/340 px/).waitFor()
+    await page.locator('#claimCheck').click()
+    await page.locator('#checkOutput').getByText(/绑定本机/).waitFor()
+    await page.locator('#checkHistory summary').click()
+    await page.locator('#checkRows').getByText(/本机.*120 ms/).waitFor()
+    await page.locator('#checks > summary').click()
+    await page.locator('#localAI > summary').click()
+    await page.locator('#ocr').click()
+    await page.locator('#aiText').getByText('Local file 12345').waitFor()
+    await page.locator('#clearAI').click()
+    assert.equal(await page.locator('#aiText').textContent(),'')
+    await page.locator('#localAI > summary').click()
+    assert.equal(await page.evaluate(()=>calls.some(op=>['chat','start','bind'].includes(op))),false)
     assert.equal(await page.locator('#mediaTarget').innerText(),'f'.repeat(32))
     assert.ok(await page.locator('#receiveMedia').isHidden())
     const direct=page.locator('#directReceive')
@@ -237,6 +260,10 @@ try {
     await appearance('console',opposite,opposite)
     await choose('mode','system')
     assert.equal(await page.locator('#toggle').innerText(),'Stop heartbeat')
+    await page.locator('#checks > summary').click()
+    assert.equal(await page.locator('#test-network').innerText(),'Connection quality')
+    assert.ok(await page.locator('#checkList button').evaluateAll(bs=>bs.every(b=>b.scrollWidth<=b.clientWidth)))
+    await page.locator('#checks > summary').click()
     assert.match(await current.innerText(),/second/)
     assert.ok(await page.evaluate(()=>['settings','nodeList'].every(id=>{
       const el=document.getElementById(id);return el.scrollWidth<=el.clientWidth

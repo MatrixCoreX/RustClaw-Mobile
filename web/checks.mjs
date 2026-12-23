@@ -55,7 +55,8 @@ const status={
  unreachable:['未能连接工作服务，请检查节点和本机授权。','Check the node and device authorization.'],
  busy:['已有巡检在运行。','A check is already running.'],
  unsupported:['此设备仅支持本机检测。','This device supports local checks only.'],
- reported:['上次检测结果已补交。','Previous results delivered.']
+ reported:['上次检测结果已补交。','Previous results delivered.'],
+ expired:['上次任务已失效，结果未提交。可以领取新任务。','The previous check expired before delivery. You can claim a new one.']
 }
 const localName=name=>t(...(names[name]||['等待派单','Waiting for assignment']))
 function metrics(values){
@@ -80,6 +81,7 @@ export function setupChecks({$,click,request,node,notify,time}){
      area.append(img)
    }
    if(last.pending)area.append(node('small',t('结果待回传，下次领取时将先补交。','Result pending. The next claim will retry delivery.')))
+   if(last.expired)area.append(node('small',t(...status.expired)))
  }
  async function history(){
    if(!$('checkHistory').open)return

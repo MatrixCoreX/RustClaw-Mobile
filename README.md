@@ -4,6 +4,14 @@
 
 Standalone Android app for direct model conversations, NNI assets, simulated heartbeat participation and Bancor. Android 9 or later and a current Android System WebView are required. The display name comes from `configs/product_identity.toml`.
 
+### Device checks and on-device AI
+
+In **Settings → Device checks**, run nine fixed diagnostics. Page interaction, screenshots and layout checks use a bundled test page. Network tests use the built-in nodes. Throughput, media extraction and short playback use a public sample with a pinned digest. The AI check uses generated text and silence. Choose personal files separately in **On-device AI** for local OCR, classification or English and Chinese WAV transcription. See [model notices](THIRD_PARTY.md).
+
+Heartbeat enrollment is off on first install. It never claims checks. **Claim and run one check** requires a bound device, a supported built-in node and an Android-capable work service. The app uses the desktop HTTPS work challenge and signed control envelopes. Each tap requests at most one device-specific check, with up to 25 seconds of idle waiting. The app rejects commands, custom parameters and arbitrary targets. Only status and numeric metrics are reported. The last 30 checks are available on the phone. Screenshots are transient.
+
+首次安装默认关闭心跳。进入「设置 → 设备巡检」可独立运行九项固定测试。网页检查使用内置页面，网络检查访问内置节点，测速、播放和媒体检查使用固定视频样本。管理员巡检需要手机已绑定、服务端支持安卓巡检，并由机主点击「领取并运行一次」。每次最多领取一项，空闲等待上限为 25 秒。仅回传状态和数字指标，本机保留最近 30 条记录。截图仅供当次预览。在「本地 AI」选择的图片和语音仅在本机处理。
+
 ### Download in Chat
 
 Paste a supported public post or its copied share message into Chat. When the button changes to **Save**, tap it to download on this phone. The link and the receipt stay in local chat history and are excluded from model requests. This action cannot target another phone. Only the separate signed invitation path supports cross-device delivery.

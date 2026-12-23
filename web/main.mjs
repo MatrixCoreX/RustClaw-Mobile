@@ -360,7 +360,7 @@ function paintPulse(d) {
   $('board').dataset.phase=phase
   $('online').textContent=phase==='idle'?t('已停止','Stopped'):phase==='active'?t('运行中','Running'):
     d.confirmed===false?t('重试中','Retrying'):d.time && d.eligible===false?t('暂未计奖','Not eligible'):t('等待确认','Pending')
-  $('pulseStatus').textContent=d.active?(d.message||t('正在发送首次心跳','Sending the first heartbeat…')):t('开启后在后台定期发送心跳，模拟芯片的奖励权重为真实芯片的 1/100。','Send periodic heartbeats in the background. A simulated chip has 1/100 of a hardware chip’s reward weight.')
+  $('pulseStatus').textContent=d.active?(d.message||t('正在发送首次心跳','Sending the first heartbeat…')):t('首次安装默认关闭。开启后会在后台定期发送心跳，模拟芯片的奖励权重为真实芯片的 1/100。','Off on first install. Once enabled, heartbeats run periodically in the background. A simulated chip has 1/100 of a hardware chip’s reward weight.')
   if(phase==='pending' && d.time && d.confirmed!==false && d.eligible){
     $('pulseStatus').textContent=t('正在等待新的心跳确认…','Waiting for a new heartbeat confirmation…')
   }

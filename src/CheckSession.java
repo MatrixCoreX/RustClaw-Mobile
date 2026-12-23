@@ -73,7 +73,11 @@ final class CheckSession {
             String prior=vault.read(OUTBOX);
             if(!prior.isEmpty()){
                 JSONObject saved=new JSONObject(prior);
-                exchange(saved.getString("node"),identity,protocol,saved.getJSONObject("report"));
+                try{exchange(saved.getString("node"),identity,protocol,saved.getJSONObject("report"));}
+                catch(WorkProtocol.ReportExpired expired){
+                    vault.write(OUTBOX,"");
+                    return answer("expired");
+                }
                 vault.write(OUTBOX,"");
                 return answer("reported");
             }
@@ -105,6 +109,9 @@ final class CheckSession {
             try{
                 exchange(node,identity,protocol,result);
                 vault.write(OUTBOX,"");
+            }catch(WorkProtocol.ReportExpired expired){
+                vault.write(OUTBOX,"");
+                view.put("expired",true);
             }catch(Exception ex){view.put("pending",true);}
         }
         storeHistory(view);

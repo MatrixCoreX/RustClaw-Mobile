@@ -12,6 +12,8 @@ import org.json.*;
 
 /** NNI work poll v1 / signed control and assignments v2, shared with desktop. */
 final class WorkProtocol {
+    // Only a verified terminal reply may retire a report that was never accepted.
+    static final class ReportExpired extends Exception {}
     static final List<String> CHECKS=Collections.unmodifiableList(Arrays.asList("browse","interact","network","availability","cdn","layout","playback","media","ai"));
     final String device, arch;
     private final String keyId;
@@ -66,14 +68,17 @@ final class WorkProtocol {
     JSONObject read(JSONObject reply,String request,boolean reporting,long now)throws Exception{
         require(request.equals(reply.getString("task_id")));
         JSONObject c=envelope(reply.getJSONObject("work_control"),"control",request,now);
-        require(device.equals(c.getString("device_pubkey")) && c.isNull("work_report_error_code") && c.isNull("work_poll_error_code"));
+        require(device.equals(c.getString("device_pubkey")) && c.isNull("work_poll_error_code"));
         String status=c.getString("work_poll_status");
         if(reporting){
             String accepted=c.getString("work_report_status");
-            require(("accepted".equals(accepted)||"already_reported".equals(accepted)) &&
-                "disabled".equals(status) && c.isNull("work_assignment"));
+            require("disabled".equals(status) && c.isNull("work_assignment"));
+            if("error".equals(accepted) && Arrays.asList("nni_work_lease_expired","nni_work_lease_not_active",
+                    "nni_work_task_not_found").contains(c.optString("work_report_error_code")))throw new ReportExpired();
+            require(c.isNull("work_report_error_code") && ("accepted".equals(accepted)||"already_reported".equals(accepted)));
             return null;
         }
+        require(c.isNull("work_report_error_code") && "none".equals(c.getString("work_report_status")));
         if("idle".equals(status) && c.isNull("work_assignment"))return null;
         require("leased".equals(status));
         JSONObject job=envelope(c.getJSONObject("work_assignment"),"assignment",request,now);

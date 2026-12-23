@@ -34,6 +34,8 @@ javac --release 11 -cp "$android:out/classes" -d out/tests tests/LanguageTest.ja
 java -cp "$android:out/classes:out/tests" one.matrixai.mobile.LanguageTest
 javac --release 11 -cp "out/classes:out/jsoup.jar:out/test-json.jar" -d out/tests tests/MediaTest.java
 java -cp "out/classes:out/tests:out/jsoup.jar:out/test-json.jar" one.matrixai.mobile.MediaTest
+javac --release 11 -cp "out/classes:out/bc.jar:out/test-json.jar" -d out/tests tests/WorkTest.java
+java -cp "out/classes:out/tests:out/bc.jar:out/test-json.jar" one.matrixai.mobile.WorkTest
 "$tools/d8" --lib "$android" --min-api 28 --output out/dex out/bc.jar out/jsoup.jar out/ai/*.jar out/classes/one/matrixai/mobile/*.class
 password=$(openssl rand -hex 24)
 keytool -genkeypair -keyalg RSA -keysize 3072 -keystore out/test.jks -alias android -storepass "$password" -keypass "$password" -validity 365 -dname "CN=Android Test"
