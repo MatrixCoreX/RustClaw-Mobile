@@ -690,6 +690,11 @@ function show(next) {
     },3500)
   }
 }
+click('copyReceiver',async()=>{
+  await request('copyMediaTarget')
+  notify(t('已复制本机接收码','Receiving ID copied'))
+})
+click('receiveMedia',()=>Host.receiveMedia())
 const wakeGuide=document.querySelector('.wakeGuide')
 wakeGuide.ontoggle=()=>{
   if(wakeGuide.open)wakeGuide.scrollIntoView({block:wakeGuide.offsetHeight>$('settings').clientHeight?'start':'nearest'})
@@ -760,6 +765,10 @@ for(const button of document.querySelectorAll('[data-language]'))click(button,as
 })
 async function init(){
   state=await request('init')
+  if(/^[a-f0-9]{32}$/.test(state.mediaTarget)){
+    $('mediaTarget').textContent=state.mediaTarget
+    $('receiver').hidden=false
+  }
   createBoard($('board'))
   applyLanguage()
   history=JSON.parse(state.history||'[]')

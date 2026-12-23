@@ -82,6 +82,12 @@ public final class Main extends Activity {
     }
 
     private final class Bridge {
+        @JavascriptInterface public void receiveMedia() {
+            runOnUiThread(()->{
+                if(visible && !isFinishing() && !isDestroyed())
+                    startActivity(new android.content.Intent(Main.this,MediaActivity.class));
+            });
+        }
         @JavascriptInterface public String appearance() throws org.json.JSONException {
             return new Appearance(Main.this).json();
         }

@@ -1,0 +1,79 @@
+package one.matrixai.mobile;
+
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.security.*;
+import java.util.*;
+
+public class MediaTest {
+    private static final String PHONE="00112233445566778899aabbccddeeff";
+    private static final long NOW=1800000000L;
+    private static final String SHARE="https://www.douyin.com/video/123";
+    private static void check(boolean b){if(!b)throw new AssertionError();}
+    private static String encode(byte[] bytes){
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+    private static String sign(KeyPair kp,String url) throws Exception {
+        byte[] payload=("save-media-v1\n"+PHONE+"\n"+NOW+"\n"+PHONE+"\n"+url).getBytes(StandardCharsets.UTF_8);
+        Signature sig=Signature.getInstance("SHA256withECDSA");
+        sig.initSign(kp.getPrivate());
+        sig.update(payload);
+        return "MEDIA1."+encode(payload)+"."+encode(sig.sign());
+    }
+    private static void deny(String code,byte[] key,String phone,long now) {
+        try{MediaTask.verify(code,key,phone,now);throw new AssertionError("accepted invalid invitation");}
+        catch(IllegalArgumentException|GeneralSecurityException expected){}
+    }
+    private static List<MediaPage.Item> parse(String url,String html){
+        URI uri=URI.create(url);
+        return new MediaPage(MediaTask.Source.from(uri),uri).parse(html);
+    }
+    private static void one(String page,String html,String expected,boolean video){
+        List<MediaPage.Item> result=parse(page,html);
+        check(result.size()==1 && result.get(0).url.toString().equals(expected) && result.get(0).video==video);
+    }
+    public static void main(String[] args)throws Exception {
+        KeyPairGenerator gen=KeyPairGenerator.getInstance("EC");
+        gen.initialize(256);
+        KeyPair owner=gen.generateKeyPair();
+        byte[] pub=owner.getPublic().getEncoded();
+        String good=sign(owner,SHARE);
+        MediaTask task=MediaTask.verify(good,pub,PHONE,NOW);
+        check(task.share.toString().equals(SHARE));
+        Map<String,Long> receipts=new HashMap<>();
+        check(task.consume(receipts,NOW) && !task.consume(receipts,NOW+1));
+        check(!task.consume(receipts,NOW+1800));
+        deny(SHARE,pub,PHONE,NOW);
+        deny(sign(gen.generateKeyPair(),SHARE),pub,PHONE,NOW);
+        deny(good,pub,PHONE.replace('0','1'),NOW);
+        deny(good,pub,PHONE,NOW-600);
+        deny(good,pub,PHONE,NOW+1800);
+        String changed=sign(owner,SHARE+"1");
+        deny(changed.substring(0,changed.lastIndexOf('.'))+good.substring(good.lastIndexOf('.')),pub,PHONE,NOW);
+        for(String bad:new String[]{"file:///sdcard/a","http://www.douyin.com/video/123","https://127.0.0.1/",
+            "https://douyin.com.example.org/","https://douyin.com@evil.example/","https://www.douyin.com:444/",
+            "https://unknown.example/","https://www.douyin.com/a\nb","https://upload.wikimedia.org/a"}){
+            deny(sign(owner,bad),pub,PHONE,NOW);
+        }
+        check(!task.source.accepts(URI.create("https://www.xiaohongshu.com/"),true));
+        check(!task.source.accepts(URI.create("https://localhost/"),true));
+        check(task.source.accepts(URI.create("https://v.douyinvod.com/file"),true));
+        String mp4="https://v.douyinvod.com/a.mp4";
+        one(SHARE,"<script>window._ROUTER_DATA = {\"items\":[{\"aweme_id\":\"999\",\"video\":{\"play_addr\":\"https://v.douyinvod.com/other.mp4\"}},{\"aweme_id\":\"123\",\"video\":{\"play_addr\":{\"url_list\":[\""+mp4+"?watermark=1\",\""+mp4+"\"]}}}]}</script>",mp4,true);
+        String xhs="https://www.xiaohongshu.com/explore/abc";
+        String gallery="<script>window.__INITIAL_STATE__={\"note\":{\"noteId\":\"abc\",\"imageList\":[{\"urlDefault\":\"https://img.xhscdn.com/a.jpg\"},{\"urlDefault\":\"https://img.xhscdn.com/b.jpg\"}]}}</script>";
+        List<MediaPage.Item> images=parse(xhs,gallery);
+        check(images.size()==2 && !images.get(0).video && images.get(1).url.getPath().equals("/b.jpg"));
+        check(parse(xhs+"d",gallery).isEmpty());
+        one(xhs,"<script>{\"noteId\":\"abc\",\"video\":{\"media\":{\"stream\":{\"EF4\":[{\"masterUrl\":\"https://v.xhscdn.com/1\"}]}}}}</script>","https://v.xhscdn.com/1",true);
+        one("https://www.kuaishou.com/short-video/112","<script>{\"photoId\":\"112\",\"mainMvUrls\":[{\"url\":\"https://v.yximgs.com/file\"}]}</script>","https://v.yximgs.com/file",true);
+        one("https://www.tiktok.com/@user/video/123","<script>{\"id\":\"123\",\"video\":{\"playAddr\":\"https://v.tiktokcdn.com/a\"}}</script>","https://v.tiktokcdn.com/a",true);
+        one("https://m.weibo.cn/status/abc","<script>{\"mblogid\":\"abc\",\"pics\":[{\"large\":{\"url\":\"https://i.sinaimg.cn/a\"}}]}</script>","https://i.sinaimg.cn/a",false);
+        one("https://www.toutiao.com/article/123","<script>{\"group_id\":\"123\",\"image_list\":[{\"url\":\"https://i.toutiaoimg.com/1\"}]}</script>","https://i.toutiaoimg.com/1",false);
+        one("https://www.bilibili.com/video/BV123","<script>window.__playinfo__={\"data\":{\"durl\":[{\"url\":\"https://i.bilivideo.com/1.mp4\"}]}}</script>","https://i.bilivideo.com/1.mp4",true);
+        one("https://commons.wikimedia.org/wiki/File:Example.jpg","<div class=fullImageLink><a href='https://upload.wikimedia.org/wikipedia/commons/a/a9/Example.jpg'></a></div>","https://upload.wikimedia.org/wikipedia/commons/a/a9/Example.jpg",false);
+        check(parse(SHARE,"<meta property='og:image' content='https://i.douyinpic.com/cover.jpg'>").isEmpty());
+        check(parse(SHARE,"<meta property='og:video' content='https://localhost/file'>").isEmpty());
+        System.out.println("Signed invitations, target, expiry, replay, URL restrictions and eight public page formats passed");
+    }
+}

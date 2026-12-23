@@ -2,6 +2,14 @@
 
 Standalone Android app for direct model conversations, NNI assets, simulated heartbeat participation and Bancor. Android 9 or later and a current Android System WebView are required. The display name comes from `configs/product_identity.toml`.
 
+### Receive media
+
+Use **Settings → Receive media → Copy ID** to give the owner this installation’s receiving ID. The owner runs `python3 tools/media_owner.py` on the signing computer (Python, Tk and cryptography), enters that ID and a single authorized public share, then sends the copied invitation through a channel of their choice. It contains the link in readable form. Share the invitation as plain text to the app or use **Verify invitation**. The recipient reviews the site and can accept, decline or stop. No remote listener, heartbeat enrollment, USB debugging, model or server-side parser is involved.
+
+The signing computer keeps a separate P-256 key at `~/.config/mobile-agent/media-owner.pem` with owner-only permissions. Only the matching public key from `configs/media_owner.pub` ships in the app. Protect the private file. Anyone who can use it can issue invitations. Replacing the trusted signer requires an app update. Each signed post is bound to one installation, expires in 30 minutes and is consumed on acceptance, even if the download fails. Retry by issuing a new invitation. Never send a private key.
+
+The phone reads supported public page data for Douyin, Xiaohongshu, Kuaishou, TikTok, Weibo, Toutiao and Bilibili. Public Commons image pages and MDN CC0 sample files are also supported. Only exposed JPEG, PNG, WebP or MP4 sources are eligible. Some pages need a login, JavaScript, split streams or protected playback and will not work. There is no watermark removal or watermark-free guarantee. Each request is limited to 32 files, 200 MiB total and five minutes. Android 10+ writes to Pictures/Media or Movies/Media. Android 9 saves to app-specific external storage. No media or history is uploaded to the owner.
+
 **Settings → Language** defaults to **System**. If the phone’s first language is Chinese, the app and heartbeat notifications use Chinese. All other languages use English. Choose **中文** or **English** to keep a fixed language. Select **System** to follow the phone again. Chat messages stay as written.
 
 In **Settings → Appearance**, choose **Console** for the desktop colors or **Classic green** for the original palette. By default, Console follows the phone’s light or dark mode. Choose **Light** or **Dark** to keep one mode. The phone remembers both choices.
@@ -24,7 +32,11 @@ CI tests the exact commit and builds two APKs. Only the lab variant can reach a 
 
 ## 手机端
 
-只保留模型对话、NNI 资产、心跳奖励和 Bancor。已授权的手机可在「设置 → LLM 用量」启用本机额度，查看今日剩余次数和重置时间。也可在「模型设置」填写服务地址、模型名和自己的 API Key。模型设置与 NNI 账户相互独立。
+「设置 → 媒体接收」可以复制本机接收码。管理员在签发电脑运行 `python3 tools/media_owner.py`，填入接收码和一条有权保存的公开作品分享文案，复制任务码发给接收方。请把任务码当作原链接妥善保管。手机通过系统分享接收文本，或点「验证任务码」粘贴。确认接收后，手机自行解析和下载，不回传文件。心跳、模型和资产功能独立运行。
+
+任务码绑定一台手机，30 分钟内有效，确认后即用掉，失败或取消后需要重新签发。签发电脑的管理员私钥不可外传。应用只接收固定管理员的签名，普通链接无法执行。仅支持页面公开提供的部分图片和 MP4，无法保证无水印。需要登录、动态加载、音视频分轨或受保护的内容可能无法保存。
+
+已授权的手机可在「设置 → LLM 用量」启用本机额度，查看今日剩余次数和重置时间。也可在「模型设置」填写服务地址、模型名和自己的 API Key。模型设置与 NNI 账户相互独立。
 
 「设置 → 界面语言」默认跟随系统。手机的首选语言为中文时，界面和心跳通知显示中文，其他语言显示英文。手动选择「中文」或「English」后会记住选择，点「跟随系统」可恢复自动切换。对话原文不变。
 

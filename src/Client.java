@@ -170,7 +170,7 @@ final class Client {
     Object call(String op, JSONObject data) throws Exception {
         switch (op) {
         case "init": return new JSONObject().put("name",label).put("language",UiText.language(app))
-            .put("languageMode",UiText.languageMode(app)).put("settings",publicSettings())
+            .put("languageMode",UiText.languageMode(app)).put("mediaTarget",MediaActivity.target(app)).put("settings",publicSettings())
             .put("history",vault.read("history")).put("address",vault.read("address"))
             .put("owner",vault.read("owner")).put("pulse",Pulse.status(app,vault)).put("nodes",nodes.list());
         case "checkNode":
@@ -193,6 +193,12 @@ final class Client {
             if(!app.getSharedPreferences("ui",0).edit().putString("language",lang).commit())
                 throw new Warning("无法保存语言设置，请重试");
             return UiText.language(app);
+        case "copyMediaTarget":
+            String target=MediaActivity.target(app);
+            if(target.isEmpty())throw new Warning("无法获取本机标识");
+            app.getSystemService(android.content.ClipboardManager.class)
+                .setPrimaryClip(android.content.ClipData.newPlainText("Receiver",target));
+            return true;
         case "deviceKey": return Identity.existingPublicKey();
         case "copyPublicKey":
             String pubText=data.getString("key");

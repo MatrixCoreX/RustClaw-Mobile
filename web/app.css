@@ -237,6 +237,10 @@ header .logo,#top,.banner button{flex:none}
 .wakeGuide li+li{margin-top:9px}
 .wakeGuide li::marker{color:var(--accent);font-weight:700}
 .wakeGuide p{margin:12px 0 15px}
+.receiver p{margin-bottom:6px}
+#mediaTarget{font-size:13px;min-width:0;overflow-wrap:anywhere;user-select:all}
+#copyReceiver{flex:none}
+#receiveMedia{margin-top:6px;padding-block:9px}
 .allowance .link{min-height:36px}
 .allowance p{margin-bottom:0}
 #quotaNumbers{margin-top:6px;flex-wrap:wrap}

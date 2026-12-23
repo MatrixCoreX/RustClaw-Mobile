@@ -32,7 +32,7 @@ try {
             case 'init':{
               const languageMode=sessionStorage.languageMode || 'system'
               const language=languageMode==='system' ? sessionStorage.phoneLanguage || 'zh' : languageMode
-              value={language,languageMode,nodes,pulse,name:'Mobile',settings:{ready:false},history:'[]'}
+              value={language,languageMode,mediaTarget:'f'.repeat(32),nodes,pulse,name:'Mobile',settings:{ready:false},history:'[]'}
               break
             }
             case 'heartbeatNode':
@@ -78,6 +78,9 @@ try {
       await page.locator('nav [data-tab=settings]').click()
     }
     await checkLanguage('system','zh-CN')
+    assert.equal(await page.locator('#mediaTarget').innerText(),'f'.repeat(32))
+    assert.equal(await page.locator('#receiveMedia').innerText(),'验证任务码')
+    assert.equal(await page.locator('#receiver input').count(),0)
     const guide=page.locator('.wakeGuide')
     const steps=guide.locator('ol')
     const checkGuide=async lang=>{
@@ -100,6 +103,8 @@ try {
     await page.evaluate(()=>window.refreshSystemLanguage('en'))
     await checkLanguage('system','en-US')
     await checkGuide('en')
+    assert.equal(await page.locator('#receiveMedia').innerText(),'Verify invitation')
+    assert.ok(await page.locator('#receiver').evaluate(el=>el.scrollWidth<=el.clientWidth))
     await guide.locator('summary').click()
     assert.ok(await steps.isHidden())
     assert.ok(!await page.evaluate(()=>calls.includes('language')))
