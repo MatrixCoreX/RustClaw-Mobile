@@ -785,13 +785,14 @@ function paintMediaAccess(){
 }
 async function directImport(allow){
   state.directImport=await request('directImport',{allow})
+  state.askMedia=false
   paintMediaAccess()
   if(dialog.open)close()
 }
 function mediaConsent(){
   sheet(t('允许管理员媒体任务？','Allow admin invitations?'))
   add(node('p',t('开启后，分享或导入发给本机的签名任务码，会直接开始下载，不再逐次询问。每次最多 32 个文件、200 MB。来源网站会看到你的出口 IP，文件只保存在本机。','A signed invitation for this phone starts a download when shared or imported here, without a second prompt. Each can save up to 32 files and download 200 MB. The site sees your public IP. Files stay on this phone.')))
-  add(node('p',t('你可以停止下载，在设置里查看调用记录或关闭授权。不开启也能使用本机下载和心跳。','You can stop downloads, review activity or disable access in Settings. Chat downloads and heartbeat work independently.'),'micro'))
+  add(node('p',t('你可以停止下载，在设置里查看调用记录或关闭授权。','You can stop downloads, review activity or disable access in Settings.'),'micro'))
   action(t('同意并开启','Allow and enable'),()=>directImport(true))
   action(t('暂不开启','Leave off'),()=>directImport(false),'soft')
 }
@@ -799,7 +800,7 @@ click('directReceive',()=>{
   if(!state.directImport)return mediaConsent()
   sheet(t('关闭会影响任务收益','Turning this off affects future earnings'))
   add(node('p',t('收益功能上线后，关闭期间将无法接收管理员发来的付费媒体任务，也无法获得对应收益。','Once paid media tasks launch, you will not receive these tasks or earn rewards from them while this setting is off.')))
-  add(node('p',t('目前媒体任务尚未接入收益结算。关闭不影响心跳奖励或本机下载。','Media tasks do not currently earn payouts. Heartbeat rewards and local downloads are unaffected.'),'micro'))
+  add(node('p',t('媒体任务收益功能尚未上线。','Paid media tasks are not available yet.'),'micro'))
   action(t('确认关闭','Turn off'),()=>directImport(false))
   action(t('保留开启','Keep enabled'),close,'soft')
 })
@@ -892,9 +893,12 @@ async function init(){
   show(page)
   document.documentElement.dataset.ready=''
   if(state.askMedia){
-    // Dismissing the introductory sheet leaves access off and never repeats the prompt.
-    await request('directImport',{allow:false})
-    if(!dialog.open)mediaConsent()
+    mediaConsent()
+    // A system activity restart is not a decision. Persist only a user choice or dismissal.
+    dialog.addEventListener('close',()=>{
+      if(state.askMedia)request('directImport',{allow:false}).catch(error)
+      state.askMedia=false
+    },{once:true})
   }
 }
 init().catch(e=>{error(e);clearTimeout(timer)})

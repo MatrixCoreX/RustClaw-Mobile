@@ -114,7 +114,8 @@ try {
     }
     await page.locator('#mediaLog summary').click()
     await direct.click()
-    await page.getByText(/不影响心跳奖励/).waitFor()
+    await page.getByText(/媒体任务收益功能尚未上线/).waitFor()
+    assert.doesNotMatch(await page.locator('#form').innerText(),/心跳|本机下载/)
     assert.equal(await page.locator('#heading').innerText(),'关闭会影响任务收益')
     assert.match(await page.locator('#form').innerText(),/收益功能上线后/)
     if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'disable-'+width+'.png')})
