@@ -61,6 +61,18 @@ final class Client {
         return fetch(url,body,token,true);
     }
 
+    private static String relayError(HttpURLConnection c) {
+        try(InputStream in=c.getErrorStream();ByteArrayOutputStream body=new ByteArrayOutputStream()){
+            if(in==null)return "";
+            byte[] buf=new byte[512];
+            for(int n;(n=in.read(buf))!=-1;){
+                if(body.size()+n>4096)return "";
+                body.write(buf,0,n);
+            }
+            return new JSONObject(body.toString("UTF-8")).getJSONObject("error").getString("code");
+        }catch(Exception ignored){return "";}
+    }
+
     private JSONObject fetch(String url, JSONObject body, String token, boolean hosted) throws Exception {
         HttpURLConnection c = (HttpURLConnection)new URL(url).openConnection();
         try {
@@ -82,6 +94,10 @@ final class Client {
             if (code >= 300 && code < 400) throw new Warning("地址发生跳转，请填写最终服务地址");
             if (hosted && code>=400) {
                 if (code==401 && token!=null) throw new RelayUnauthorized();
+                String reason=relayError(c);
+                if("device_blocked".equals(reason))throw new Warning("管理员已停用本机的 LLM 额度。解除后请重试。");
+                if("device_capacity".equals(reason))throw new Warning("设备名额暂满，请稍后重试");
+                if("device_not_allowlisted".equals(reason))throw new Warning("服务暂未开放自动配置，可使用自己的 API Key");
                 if (code==401 || code==403) throw new Warning("本机尚未获得模型额度，请联系管理员");
                 if (code==429) throw new Warning("请求过于频繁或今日额度已用完，请在设置中检查余量");
                 throw new Warning("模型请求失败，状态码 " + code);
@@ -204,6 +220,7 @@ final class Client {
                 .putBoolean("directImport",data.getBoolean("allow")).commit())throw new IllegalStateException();
             return MediaInbox.directImport(app);
         case "init": return new JSONObject().put("name",label).put("language",UiText.language(app))
+            .put("phoneBrand",android.os.Build.BRAND).put("manufacturer",android.os.Build.MANUFACTURER)
             .put("directImport",MediaInbox.directImport(app))
             .put("taskMB",MediaTask.TASK_MB).put("imageMB",MediaTask.IMAGE_MB)
             .put("adminDir",android.os.Build.VERSION.SDK_INT>=29?MediaTransfer.ADMIN_DIR:

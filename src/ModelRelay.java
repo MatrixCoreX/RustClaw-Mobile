@@ -35,9 +35,11 @@ final class ModelRelay {
             String saved=vault.read(TOKEN);
             if(!saved.isEmpty() && !saved.equals(previous)) return saved;
 
-            String pub=Identity.existingPublicKey();
-            if(pub.isEmpty()) throw new Client.Warning("本机尚未建立设备身份，请先在设置中开启心跳");
-            JSONObject challenge=enrollStep("request",new JSONObject().put("device_pubkey",pub));
+            // Creating the local signing identity does not join NNI or start heartbeat.
+            Identity chip=new Identity(app);
+            String pub=chip.pub;
+            JSONObject challenge=enrollStep("request",new JSONObject().put("device_pubkey",pub)
+                .put("auto_configure",true));
             String id=challenge.getString("challenge_id");
             long expiry=challenge.getLong("expires_at_epoch");
             long now=System.currentTimeMillis()/1000;
@@ -45,8 +47,7 @@ final class ModelRelay {
             if(challenge.getInt("schema_version")!=1 || !pub.equals(challenge.getString("device_pubkey"))
                 || !id.matches("[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}")
                 || expiry<=now || expiry>now+360 || !expected.equals(challenge.getString("challenge"))) throw invalid();
-            Identity chip=new Identity(app);
-            if(!chip.pub.equals(pub))throw invalid();
+            if(!pub.equals(Identity.existingPublicKey()))throw invalid();
             JSONObject result=enrollStep("verify",new JSONObject().put("device_pubkey",pub)
                 .put("challenge_id",id).put("signature",chip.sign(expected)));
             String token=result.getString("token");

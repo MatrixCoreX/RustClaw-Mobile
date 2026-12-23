@@ -231,6 +231,9 @@ header .logo,#top,.banner button{flex:none}
 .wakeGuide svg,.wakeGuide .line span{flex:none}
 .wakeGuide .line span{margin-left:auto;color:var(--accent);font-size:13px;font-weight:600}
 .wakeGuide .chevron{width:16px;height:16px;margin-left:-5px}
+.wakeGuide label{font-weight:600}
+.wakeGuide select{margin:6px 0 12px;font-size:14px;min-height:44px}
+.wakeGuide select:focus-visible{outline:2px solid var(--accent)}
 .wakeGuide[open] .chevron{transform:rotate(180deg)}
 .wakeHint{display:block;margin-top:8px}
 .wakeGuide ol{margin:0;padding:12px 0 0 1.5em;border-top:1px solid var(--border)}

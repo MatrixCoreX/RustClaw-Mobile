@@ -32,7 +32,7 @@ final class Identity {
         return hex(p.getAffineX())+hex(p.getAffineY());
     }
     // A read must never enroll a new device or replace a missing key.
-    static String existingPublicKey() throws Exception {
+    static synchronized String existingPublicKey() throws Exception {
         KeyStore ks=KeyStore.getInstance("AndroidKeyStore");
         ks.load(null);
         java.security.cert.Certificate cert=ks.getCertificate(CHIP);
@@ -45,6 +45,11 @@ final class Identity {
         Mac mac=Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(id.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8),"HmacSHA256"));
         fingerprint=Hex.toHexString(mac.doFinal("nni-simulated-reward-device-v1".getBytes(StandardCharsets.UTF_8)));
+        KeyStore ks=signingStore();
+        key=(PrivateKey)ks.getKey(CHIP,null);
+        pub=point(ks.getCertificate(CHIP));
+    }
+    private static synchronized KeyStore signingStore() throws Exception {
         KeyStore ks=KeyStore.getInstance("AndroidKeyStore");
         ks.load(null);
         if(!ks.containsAlias(CHIP)) {
@@ -54,8 +59,7 @@ final class Identity {
                 .setDigests(KeyProperties.DIGEST_SHA256).build());
             g.generateKeyPair();
         }
-        key=(PrivateKey)ks.getKey(CHIP,null);
-        pub=point(ks.getCertificate(CHIP));
+        return ks;
     }
     JSONObject claim() throws Exception {
         return new JSONObject().put("device_pubkey",pub).put("simulated_fingerprint",fingerprint);

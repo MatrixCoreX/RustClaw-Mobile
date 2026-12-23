@@ -52,7 +52,9 @@ final class UiText {
         case "服务未受理，请稍后重试": return "Request declined. Try again later.";
         case "请填写 HTTPS 服务地址和模型名称": return "Enter an HTTPS service URL and model name.";
         case "请为这个地址填写 API Key": return "Enter an API key for this URL.";
-        case "本机尚未建立设备身份，请先在设置中开启心跳": return "No device identity yet. Start heartbeat in Settings first.";
+        case "管理员已停用本机的 LLM 额度。解除后请重试。": return "The administrator blocked this device’s LLM allowance. Try again after it is unblocked.";
+        case "设备名额暂满，请稍后重试": return "No device slots are available. Try again later.";
+        case "服务暂未开放自动配置，可使用自己的 API Key": return "Automatic setup is unavailable on this server. You can use your own API key.";
         case "本机尚未获得模型额度，请联系管理员": return "Model access is not enabled for this phone. Contact the administrator.";
         case "请先启用本机额度": return "Enable the device allowance first.";
         case "设备授权校验失败，请重试": return "Could not verify device authorization. Try again.";

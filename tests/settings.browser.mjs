@@ -38,7 +38,7 @@ try {
               const languageMode=sessionStorage.languageMode || 'system'
               const language=languageMode==='system' ? sessionStorage.phoneLanguage || 'zh' : languageMode
               value={language,languageMode,taskMB:500,imageMB:24,adminDir:'Download/AdminMedia/',mediaTarget:'f'.repeat(32),nodes,pulse,name:'Mobile',settings:{ready:false},history:'[]',
-                askMedia:sessionStorage.media===undefined,directImport:sessionStorage.media==='true'}
+                phoneBrand:'Redmi',manufacturer:'Xiaomi',askMedia:sessionStorage.media===undefined,directImport:sessionStorage.media==='true'}
               break
             }
             case 'heartbeatNode':
@@ -68,6 +68,7 @@ try {
             case 'pulse':value=pulse;break
             case 'deviceKey':value='';break
             case 'relayEnable':
+              if(window.denied){setTimeout(()=>window.receive(id, JSON.stringify({error:'Device blocked'})),10);return}
               value={settings:{relay:true,ready:true,directReady:false},usage:{remaining:100,daily:100,reset:1893456000}}
               break
             case 'relayQuota':value={remaining:98,daily:100,reset:1893456000};break
@@ -172,10 +173,19 @@ try {
     const steps=guide.locator('ol')
     const checkGuide=async lang=>{
       const zh=lang==='zh'
-      assert.match(await guide.locator('summary').innerText(),zh?/开发者模式.*保持唤醒.*接通电源.*不要锁屏/:/Developer options.*Stay awake.*plugged in and unlocked/)
+      assert.match(await guide.locator('summary').innerText(),zh?/开发者模式.*保持唤醒/:/Developer options.*Stay awake/)
       await steps.waitFor()
       assert.equal(await steps.locator('li').count(),3)
-      assert.match(await steps.innerText(),zh?/版本号.*7 次/:/Build number.*7 times/)
+      assert.equal(await page.locator('#wakeBrand').inputValue(),'xiaomi')
+      assert.match(await steps.innerText(),zh?/小米手机.*版本号.*7 次/:/Xiaomi.*MIUI version.*7 times/)
+      assert.match(await guide.locator('p').innerText(),zh?/官方使用手册/:/official manual/)
+      for(const option of await page.locator('#wakeBrand option').all()){
+        await page.locator('#wakeBrand').selectOption(await option.getAttribute('value'))
+        assert.match(await steps.innerText(),zh?/7 次/:/7 times/)
+        assert.doesNotMatch(await steps.innerText(),/undefined/)
+        assert.ok(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth))
+      }
+      await page.locator('#wakeBrand').selectOption('xiaomi')
       assert.match(await steps.innerText(),zh?/拔掉电源/:/unplug/)
       assert.ok(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth))
       assert.ok(await guide.locator('summary b').evaluate(el=>el.offsetHeight<=Math.ceil(parseFloat(getComputedStyle(el).lineHeight))))
@@ -282,8 +292,23 @@ try {
     await page.locator('#form button').click()
     await page.locator('dialog').waitFor({state:'hidden'})
     assert.match(await current.innerText(),/primary/)
+    assert.equal(await page.evaluate(()=>calls.includes('relayEnable')),false)
+    assert.match(await page.locator('#quotaEnable').innerText(),/one tap/)
+    await page.locator('#modelSettings').click()
+    await page.locator('dialog').getByText('Set up LLM in one tap',{exact:true}).waitFor()
+    await page.locator('#close').click()
+    await page.evaluate(()=>window.denied=true)
     await page.locator('#quotaEnable').click()
+    await page.getByText('Device blocked',{exact:true}).waitFor()
+    assert.ok(await page.locator('#quotaNumbers').isHidden())
+    await page.evaluate(()=>window.denied=false)
+    if(width===320){
+      await page.locator('#modelSettings').click()
+      await page.locator('dialog').getByText('Set up LLM in one tap',{exact:true}).click()
+      await page.locator('dialog').waitFor({state:'hidden'})
+    }else await page.locator('#quotaEnable').click()
     await page.getByText('100 / 100 calls',{exact:true}).waitFor()
+    assert.equal(await page.evaluate(()=>calls.some(op=>['start','bind'].includes(op))),false)
     await page.locator('#quotaRefresh').click()
     await page.getByText('98 / 100 calls',{exact:true}).waitFor()
     await page.locator('nav [data-tab=chat]').click()

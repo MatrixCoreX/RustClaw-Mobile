@@ -1,5 +1,6 @@
 import {t,locale,setLanguage} from './i18n.mjs'
 import {setupChecks} from './checks.mjs'
+import {setupWakeGuide} from './wake.mjs'
 import {createBoard,pulsePhase} from './pulse.mjs'
 import {accountFunds,marketReserves,paymentState} from './funds.mjs'
 import {generateWallet, backup, importKey, publicAddress, deviceFormats, address, units, amount, checkIntent, signIntent} from './wallet.mjs'
@@ -94,6 +95,17 @@ dialog.addEventListener('cancel',e=>{e.preventDefault();close()})
 click('close',close)
 function settings() {
   sheet(t('连接大模型','Set up a model'),true)
+  if(!state.nodes.lab && !state.settings.relay){
+    add(node('p',quotaHelp()))
+    action(t('一键配置 LLM','Set up LLM in one tap'),async()=>{
+      if(relayBusy)return
+      const form=$('form').firstElementChild
+      await loadQuota(true)
+      if(!dialog.open || form!==$('form').firstElementChild)return
+      if(quotaError)throw Error(quotaError)
+      if(state.settings.relay && secretView)close()
+    },'soft')
+  }
   if(state.settings.relay){
     add(node('p',t('正在使用本机 LLM 额度。保存自定义模型会切换到自己的 API Key。','Device allowance is active. Saving a custom model switches to your own API key.')))
     action(t('停用本机额度','Stop using device allowance'),async()=>{
@@ -589,6 +601,9 @@ async function previewTrade(){
   }
 }
 let usage=null, relayBusy=false, quotaError=''
+function quotaHelp(){
+  return t('使用本机公钥自动获取并启用 MiniMax 额度，无需 API Key。管理员可查看设备公钥和用量。','Use this device’s public key to activate MiniMax without an API key. Admins can see the public key and usage.')
+}
 function modelLabel(){
   return state.settings.relay?t('MiniMax · 本机额度','MiniMax · Device allowance'):state.settings.model
 }
@@ -603,7 +618,7 @@ function paintQuota(){
   $('quotaCount').textContent=active && usage?usage.remaining+' / '+usage.daily+t(' 次',' calls'):''
   $('quotaHint').textContent=quotaError || (relayBusy?
     (active?t('正在查询额度…','Checking allowance…'):t('正在验证本机身份…','Verifying this phone…')):
-    !active?t('已获授权的设备可直接使用 MiniMax，无需填写 API Key。','Approved devices can use MiniMax without an API key.'):
+    !active?quotaHelp():
     usage?t('MiniMax · 下次重置 ','MiniMax · Resets ')+time(usage.reset):t('点击刷新查看剩余额度','Tap Refresh to check your allowance.'))
 }
 async function loadQuota(enable){
@@ -619,6 +634,7 @@ async function loadQuota(enable){
       state.settings=result.settings
       drawChat()
       paintNodes()
+      notify(t('LLM 已配置，可以开始对话','LLM ready. You can start chatting.'))
     }else usage=await request('relayQuota')
   }catch(e){
     usage=null
@@ -862,8 +878,10 @@ window.refreshAppearance()
 const labels=Array.from(document.querySelectorAll('[data-en]'),el=>[el,el.textContent])
 const aria=Array.from(document.querySelectorAll('[data-en-aria]'),el=>[el,el.getAttribute('aria-label')])
 const refreshChecks=setupChecks({$,click,request,node,notify,time})
+const refreshGuide=setupWakeGuide($)
 function applyLanguage(){
   setLanguage(state.language)
+  refreshGuide(state.phoneBrand,state.manufacturer)
   refreshChecks()
   document.documentElement.lang=locale()
   document.title=state.name

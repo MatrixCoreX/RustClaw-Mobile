@@ -34,7 +34,7 @@ In **Settings → Appearance**, choose **Console** for the desktop colors or **C
 
 Copy your asset address as `PUB_K1_`. Both prefixed and bare asset keys work for viewing accounts and sending funds. **Assets → Heartbeat rewards** shows and copies the simulated chip public key in NNI Base58 by default, just like the desktop app. You can switch to raw hex. It identifies the phone and cannot receive funds. Viewing it never enrolls a device. Green tiles indicate a recent eligible heartbeat, blue indicates waiting, retrying or ineligibility, and a static gray board indicates a stopped service. Only settled rewards appear as credits.
 
-In **Settings → LLM allowance**, an approved device can activate its own model allowance. The Android device signs the short-lived enrollment challenge using its existing simulated chip and saves the issued credential in private encrypted storage. Only the fixed relay receives it. The allowance view shows remaining calls and the next reset without making a chat request. Switch back to a personal API key under Model settings. No chat is sent during activation.
+In **Settings → LLM allowance** or **Model settings**, tap **Set up LLM in one tap**. The phone creates or reuses a local signing identity. Only a public key, a setup flag and proof of possession go to the fixed relay during enrollment. No heartbeat, chat, phone brand, account or administrator approval is needed. New devices require an available self-service slot on the server. The per-device credential stays in encrypted app storage. Admins can inspect usage and block or unblock a public key. A blocked credential cannot be reused. The allowance view shows remaining calls and the next reset without using a call.
 
 For a personal key the normal APK sends chat messages to the configured OpenAI-compatible HTTPS endpoint. Configure the base URL, model ID and your own API key. No model key ships with the app. Conversation history is local. NNI requests use a separate client with no access to the chat authorization header.
 
@@ -60,7 +60,7 @@ CI tests the exact commit and builds two APKs. Only the lab variant can reach a 
 
 每次任务最多 32 个文件，总量 500 MB，单张图片 24 MB，限时 5 分钟。任务码绑定一台手机，30 分钟内有效，接收后即用掉，失败或取消后需要重新签发。签发电脑的管理员私钥不可外传。应用只接收固定管理员的签名，普通链接无法执行。仅支持页面公开提供的部分图片和 MP4，无法保证无水印。需要登录、动态加载、音视频分轨或受保护的内容可能无法保存。
 
-已授权的手机可在「设置 → LLM 用量」启用本机额度，查看今日剩余次数和重置时间。也可在「模型设置」填写服务地址、模型名和自己的 API Key。模型设置与 NNI 账户相互独立。
+在「设置 → LLM 用量」或「模型设置」点「一键配置 LLM」，服务有自动接入名额时，手机会创建或复用本地设备身份，完成签名验证并启用额度。无需开启心跳或等待管理员逐台审批。后台按设备公钥管理用量和拉黑状态。你也可以在「模型设置」使用自己的 API Key。
 
 「设置 → 界面语言」默认跟随系统。手机的首选语言为中文时，界面和心跳通知显示中文，其他语言显示英文。手动选择「中文」或「English」后会记住选择，点「跟随系统」可恢复自动切换。对话原文不变。
 
