@@ -15,11 +15,15 @@ cp configs/media_owner.pub configs/work_assignment.pub out/assets/
 python3 ci/models.py
 node_modules/.bin/esbuild web/main.mjs --target=chrome100 --bundle --minify --outfile=out/assets/main.js
 python3 - <<'PY'
-import tomllib, pathlib, xml.etree.ElementTree as xml
+import tomllib, pathlib, re, xml.etree.ElementTree as xml
 data=tomllib.loads(pathlib.Path('configs/product_identity.toml').read_text())
-assert data['schema_version']==1 and data['display_name'].strip()
+if data['schema_version']!=1 or not data['display_name'].strip():
+    raise ValueError('Invalid product identity')
+if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9-]*/[a-zA-Z0-9][a-zA-Z0-9_.-]*',data['release_repository']):
+    raise ValueError('Expected owner/repository for release_repository')
 root=xml.Element('resources')
 xml.SubElement(root, 'string',name='app_name').text=data['display_name']
+xml.SubElement(root, 'string',name='release_repository',translatable='false').text=data['release_repository']
 xml.ElementTree(root).write("res/values/identity.xml",encoding="utf-8")
 PY
 curl --fail --silent --show-error --retry 3 https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk15to18/1.87/bcprov-jdk15to18-1.87.jar -o out/bc.jar
@@ -30,6 +34,8 @@ unzip -p out/jsoup.jar META-INF/jsoup/LICENSE >out/assets/jsoup-license.txt
 curl --fail --silent --show-error --retry 3 https://repo.maven.apache.org/maven2/org/json/json/20250517/json-20250517.jar -o out/test-json.jar
 echo "3ea61b2a06e31edf1c91134fe9106b0ebb16628be169f3db75bc7a2b06b45796  out/test-json.jar" | sha256sum --check
 javac --release 11 -cp "$android:out/bc.jar:out/jsoup.jar:out/ai/*" -d out/classes src/*.java
+javac --release 11 -cp "$android:out/classes:out/test-json.jar" -d out/tests tests/UpdateTest.java
+java -cp "out/classes:out/tests:out/test-json.jar:$android" one.matrixai.mobile.UpdateTest
 javac --release 11 -cp "$android:out/classes" -d out/tests tests/LanguageTest.java
 java -cp "$android:out/classes:out/tests" one.matrixai.mobile.LanguageTest
 javac --release 11 -cp "out/classes:out/jsoup.jar:out/test-json.jar" -d out/tests tests/MediaTest.java
@@ -44,7 +50,7 @@ for kind in mobile lab; do
   if test "$kind" = lab; then
     sed -i 's/package="one.matrixai.mobile"/package="one.matrixai.mobile.lab"/' out/AndroidManifest.xml
     sed -i 's@</network-security-config>@<domain-config cleartextTrafficPermitted="true"><domain>127.0.0.1</domain></domain-config></network-security-config>@' res/xml/network.xml
-    sed -i 's@</string>@ USB</string>@' res/values/identity.xml
+    sed -i '/name="app_name"/s@</string>@ USB</string>@' res/values/identity.xml
   fi
   "$tools/aapt2" compile --dir res -o out/compiled/
   "$tools/aapt2" link -I "$android" -A out/assets --manifest out/AndroidManifest.xml -o out/raw.apk out/compiled/*.flat

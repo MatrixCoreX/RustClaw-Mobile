@@ -186,6 +186,18 @@ public final class Main extends Activity {
                 runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript(js, null); });
             });
         }
+        @JavascriptInterface public void openRelease() {
+            runOnUiThread(() -> {
+                if (!foreground() || getPackageName().endsWith(".lab")) return;
+                try {
+                    startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse(Updates.page(Main.this))));
+                } catch (android.content.ActivityNotFoundException | SecurityException ex) {
+                    android.widget.Toast.makeText(Main.this, UiText.t(Main.this, "无法打开发布页，请检查浏览器"),
+                        android.widget.Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
         @JavascriptInterface public boolean needsAlerts() {
             return android.os.Build.VERSION.SDK_INT >= 33 &&
                 checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED;
@@ -213,7 +225,8 @@ public final class Main extends Activity {
         inbox.startPending();
         // Some devices keep the WebView alive while the user changes the system language.
         web.evaluateJavascript("if(window.refreshSystemLanguage)refreshSystemLanguage("
-            + JSONObject.quote(UiText.language(this)) + ");if(window.resumeAssets)resumeAssets()",null);
+            + JSONObject.quote(UiText.language(this)) + ");if(window.resumeAssets)resumeAssets();"
+            + "if(window.resumeUpdates)resumeUpdates()",null);
         if (Pulse.active) return;
         // A package update stops services. Only resume a previously opted-in account.
         pool.execute(() -> {

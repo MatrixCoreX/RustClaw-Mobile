@@ -1,4 +1,5 @@
 import {t,locale,setLanguage} from './i18n.mjs'
+import {setupUpdates} from './updates.mjs'
 import {setupChecks} from './checks.mjs'
 import {setupWakeGuide} from './wake.mjs'
 import {createBoard,pulsePhase} from './pulse.mjs'
@@ -877,10 +878,12 @@ window.refreshAppearance()
 // Capture only static labels, never chat, keys, model names, amounts or transaction memos.
 const labels=Array.from(document.querySelectorAll('[data-en]'),el=>[el,el.textContent])
 const aria=Array.from(document.querySelectorAll('[data-en-aria]'),el=>[el,el.getAttribute('aria-label')])
+const updates=setupUpdates({$,click,request})
 const refreshChecks=setupChecks({$,click,request,node,notify,time})
 const refreshGuide=setupWakeGuide($)
 function applyLanguage(){
   setLanguage(state.language)
+  updates.render()
   refreshGuide(state.phoneBrand,state.manufacturer)
   refreshChecks()
   document.documentElement.lang=locale()
@@ -938,6 +941,7 @@ async function init(){
   show(page)
   document.documentElement.dataset.ready=''
   Host.mediaReady()
+  updates.start(state)
   if(state.askMedia){
     mediaConsent()
     // A system activity restart is not a decision. Persist only a user choice or dismissal.

@@ -48,6 +48,12 @@ header strong{font-size:21px;letter-spacing:-.5px;margin-right:auto}
 .logo{display:flex;align-items:center;justify-content:center;background:var(--logo,var(--deep));width:32px;height:32px;gap:2px;border-radius:10px;position:relative}
 .logo i{width:5px;height:14px;margin-top:-4px;transform:skew(-23deg);background:var(--mark,var(--mint))}
 .logo:after{content:"";background:var(--mark,var(--mint));position:absolute;bottom:6px;left:7px;width:16px;height:3px;transform:skew(-23deg)}
+#updateBanner{display:flex;align-items:center;gap:10px;flex:none;margin:0 14px 6px;padding:6px 10px 6px 14px;background:var(--soft);border-radius:16px;font-size:14px}
+#updateTitle{margin-right:auto;overflow-wrap:anywhere;line-height:1.35}
+#updateBanner button{flex:none;font-size:14px}
+#updateOpen{padding:8px 12px}
+#updates .line{flex-wrap:wrap}
+#updateStatus{margin-top:6px}
 main,section{flex:1;min-height:0;display:flex;flex-direction:column}
 section{overflow-y:auto;padding:6px 18px 28px;display:block}
 #chat{display:flex;padding-bottom:8px}

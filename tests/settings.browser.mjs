@@ -17,6 +17,7 @@ try {
       const pulse={active:true,confirmed:true,bound:true,time:Math.floor(Date.now()/1000),count:27,eligible:true}
       window.calls=[]
       window.Host={
+        openRelease(){window.releaseOpens=(window.releaseOpens || 0)+1},
         mediaReady(){window.inboxReady=true},
         stopAdminMedia(){window.mediaProgress('',0,0)},
         protect(){},needsAlerts(){return false},
@@ -37,10 +38,15 @@ try {
             case 'init':{
               const languageMode=sessionStorage.languageMode || 'system'
               const language=languageMode==='system' ? sessionStorage.phoneLanguage || 'zh' : languageMode
-              value={language,languageMode,taskMB:500,imageMB:24,adminDir:'Download/AdminMedia/',mediaTarget:'f'.repeat(32),nodes,pulse,name:'Mobile',settings:{ready:false},history:'[]',
+              value={language,languageMode,version:'1.9.9',taskMB:500,imageMB:24,adminDir:'Download/AdminMedia/',mediaTarget:'f'.repeat(32),nodes,pulse,name:'Mobile',settings:{ready:false},history:'[]',
                 phoneBrand:'Redmi',manufacturer:'Xiaomi',askMedia:sessionStorage.media===undefined,directImport:sessionStorage.media==='true'}
               break
             }
+            case 'checkUpdate':
+              window.manualUpdate=input.manual
+              value=window.release || {latest:'1.10.0',available:true,remind:!window.later}
+              break
+            case 'updateLater':window.later=input.version;value=true;break
             case 'heartbeatNode':
               if(input.action==='remove'){delete nodes.custom;nodes.selected=presets[0]}
               else {
@@ -83,6 +89,10 @@ try {
     await page.goto(url)
     await page.getByText('暂不开启',{exact:true}).waitFor()
     assert.match(await page.locator('#form').innerText(),/500 MB/)
+    await page.locator('#updateBanner').waitFor()
+    assert.equal(await page.evaluate(()=>window.manualUpdate),false)
+    assert.equal(await page.evaluate(()=>window.releaseOpens),undefined)
+    assert.ok(await page.locator('dialog').isVisible())
     if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'intro-'+width+'.png')})
     await page.getByText('暂不开启',{exact:true}).click()
     await page.locator('nav [data-tab=chat][aria-current=page]').waitFor()
@@ -101,6 +111,29 @@ try {
       await page.locator('nav [data-tab=settings]').click()
     }
     await checkLanguage('system','zh-CN')
+    assert.equal(await page.locator('#installedVersion').innerText(),'1.9.9')
+    assert.match(await page.locator('#updateTitle').innerText(),/1\.10\.0/)
+    assert.ok(await page.locator('#updateBanner').evaluate(el=>el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().bottom<=document.querySelector('main').getBoundingClientRect().top))
+    await page.locator('#updateLater').click()
+    await page.waitForFunction(()=>window.later==='1.10.0')
+    await page.evaluate(()=>window.resumeUpdates())
+    assert.ok(await page.locator('#updateBanner').isHidden())
+    assert.equal(await page.evaluate(()=>window.releaseOpens),undefined)
+    await page.locator('#releasePage').click()
+    assert.equal(await page.evaluate(()=>window.releaseOpens),1)
+    await page.evaluate(()=>window.release={failed:true})
+    await page.locator('#checkUpdate').click()
+    await page.locator('#releasePage').getByText('查看发布页').waitFor()
+    assert.equal(await page.evaluate(()=>window.manualUpdate),true)
+    assert.match(await page.locator('#updateStatus').innerText(),/无法检查/)
+    await page.evaluate(()=>window.release={latest:'1.9.9',available:false})
+    await page.locator('#checkUpdate').click()
+    await page.getByText('已是最新版本',{exact:true}).waitFor()
+    assert.ok(await page.locator('#releasePage').isHidden())
+    await page.evaluate(()=>window.release={latest:'1.8.0',available:false})
+    await page.locator('#checkUpdate').click()
+    await page.locator('#updateStatus').getByText(/1\.8\.0/).waitFor()
+    assert.ok(await page.locator('#updateBanner').isHidden())
     assert.equal(await page.evaluate(()=>calls.some(op=>['check','start','bind'].includes(op))),false)
     await page.locator('#checks > summary').click()
     assert.equal(await page.locator('#checkList button').count(),9)
@@ -207,6 +240,11 @@ try {
     assert.ok(!await page.evaluate(()=>calls.includes('language')))
     await reopen('en')
     await checkLanguage('system','en-US')
+    await page.locator('#updateOpen').waitFor()
+    assert.match(await page.locator('#updateTitle').innerText(),/Update available/)
+    await page.locator('#updateOpen').click()
+    assert.equal(await page.evaluate(()=>window.releaseOpens),1)
+    await page.locator('#updateLater').click()
     // Pin English even though the current system language already displays English.
     await page.locator('[data-language=en]').click()
     await checkLanguage('en','en-US')

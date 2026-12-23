@@ -4,6 +4,10 @@
 
 Standalone Android app for direct model conversations, NNI assets, simulated heartbeat participation and Bancor. Android 9 or later and a current Android System WebView are required. The display name comes from `configs/product_identity.toml`.
 
+### App updates
+
+The release build checks the repository in `configs/product_identity.toml` on startup and foreground return. Automatic checks wait 24 hours after success or one hour after failure. Settings offers a manual check. Publish a stable `vX.Y.Z` tag with both `<display_name>-X.Y.Z.apk` and `SHA256SUMS`. A newer version opens its GitHub page only after a tap. See [Installation](INSTALL.md) for verification and upgrade steps.
+
 ### Device checks and on-device AI
 
 In **Settings → Device checks**, run nine fixed diagnostics. Page interaction, screenshots and layout checks use a bundled test page. Network tests use the built-in nodes. Throughput, media extraction and short playback use a public sample with a pinned digest. The AI check uses generated text and silence. Choose personal files separately in **On-device AI** for local OCR, classification or English and Chinese WAV transcription. See [model notices](THIRD_PARTY.md).

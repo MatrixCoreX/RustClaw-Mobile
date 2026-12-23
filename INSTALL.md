@@ -16,7 +16,7 @@
 
 **充电时保持常亮（可选）**　在「设置 → 保持屏幕常亮」中查看本机品牌的步骤，支持手动切换。小米手机可在「关于手机 → 全部参数与信息」连续点按 OS 版本或 MIUI 版本 7 次。其他机型请选择对应品牌，菜单不一致时以官方手册为准。无需开启 USB 调试。离开手机时请锁屏。
 
-**更新**　直接安装同一签名的新版本。请勿卸载旧版或清除数据。若提示签名不一致，先停止安装并核对来源。卸载会删除设备身份及未备份的私钥；资产备份无法恢复设备密钥。
+**更新**　启动或回到前台时，应用会检查 GitHub 正式发布页，成功后 24 小时内不重复自动联网检查。检查只读取公开版本信息，不发送设备密钥或聊天记录。发现新版本时，点「前往更新」打开发布页，或点「稍后」将该版本的提醒推迟 24 小时。在「设置 → 应用更新」可以随时手动检查。网络失败时可重试或直接查看发布页。应用不会自动下载安装。下载并校验后，直接安装同一签名的新版本。请勿卸载旧版或清除数据。若提示签名不一致，先停止安装并核对来源。卸载会删除设备身份及未备份的私钥；资产备份无法恢复设备密钥。
 
 **校验**　同时下载发布页里的 `SHA256SUMS`，将它与 APK 放在同一目录，按下文校验。校验失败请勿安装。
 
@@ -30,7 +30,7 @@
 6. In **Settings → Device checks** you can run local checks independently. **Claim and run one check** requests a single admin check from a compatible built-in node. Keep the app in the foreground. Only status and numeric metrics are returned. Paid tasks are not available.
 7. In **Settings → On-device AI**, select a local image or a 16 kHz mono, 16-bit PCM WAV file up to five minutes long. Processing stays on the phone. The APK includes offline models, so consider downloading over Wi-Fi.
 
-**Upgrades**　Install a newer, identically signed APK over the current version. Stop if signatures differ. Uninstalling or clearing storage removes device keys and any unbacked-up private keys. Asset backups cannot restore the device identity.
+**Upgrades**　On launch or return to the foreground, the app checks public GitHub release information. After a successful check it waits 24 hours before checking automatically again. Device keys and chats stay out of the request. Tap **Get update** to open the release or **Later** to pause reminders for that version for 24 hours. Use **Settings → App updates → Check for updates** anytime. If the check fails, retry or open the releases page. Download, verify and install the newer, identically signed APK over your current version. Stop if signatures differ. Uninstalling or clearing storage removes device keys and any unbacked-up private keys. Asset backups cannot restore the device identity.
 
 **Phone verification**　No plugin is needed. Some phones require a system network connection to replenish attestation keys. When required by the service, the built-in endpoints receive a hardware certificate chain and a fresh signature. The private key stays on the phone. Checks include the app signer and version, verified boot and certificate validity. Emulators, modified apps, unlocked bootloaders and phones that cannot provide trusted hardware attestation may be ineligible for the model allowance or heartbeat rewards. Update the official app and system, or use your own model account. Do not relock your bootloader to troubleshoot this.
 

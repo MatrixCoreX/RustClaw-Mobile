@@ -1,2 +1,3 @@
 schema_version = 1
 display_name = "rustclaw"
+release_repository = "MatrixCoreX/RustClaw-Mobile"

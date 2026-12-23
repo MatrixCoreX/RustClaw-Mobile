@@ -7,6 +7,11 @@
 <header><span class="logo"><i></i><i></i></span><strong id="title">移动助手</strong>
 <button id="mediaBadge" class="soft" data-en="Saving…" hidden>下载中</button>
 <button id="top" class="link"></button></header>
+<aside id="updateBanner" hidden>
+<strong id="updateTitle" role="status"></strong>
+<button class="link" id="updateLater" data-en="Later">稍后</button>
+<button id="updateOpen" data-en="Get update">前往更新</button>
+</aside>
 <main>
 <section id="chat">
 <div id="messages">
@@ -85,6 +90,12 @@
 <button data-mode="light" data-en="Light">浅色</button>
 <button data-mode="dark" data-en="Dark">深色</button>
 </div>
+</div>
+<div class="card" id="updates" hidden>
+<div class="line"><h2 data-en="App updates">应用更新</h2><button class="link" id="checkUpdate" data-en="Check for updates">检查更新</button></div>
+<div class="line"><span class="micro" data-en="Current version">当前版本</span><strong id="installedVersion"></strong></div>
+<p class="micro" id="updateStatus" role="status"></p>
+<button class="wide soft" id="releasePage" hidden></button>
 </div>
 <details class="card mediaLog checks" id="checks">
 <summary class="line"><b data-en="Device checks">设备巡检</b><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>

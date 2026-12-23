@@ -223,8 +223,14 @@ final class Client {
             if(!app.getSharedPreferences("media_receiver",0).edit()
                 .putBoolean("directImport",data.getBoolean("allow")).commit())throw new IllegalStateException();
             return MediaInbox.directImport(app);
+        case "checkUpdate":
+            if (lab) throw new Warning("此操作未开放");
+            return Updates.check(app, label, data.optBoolean("manual"));
+        case "updateLater":
+            Updates.later(app, data.getString("version"));
+            return true;
         case "init": return new JSONObject().put("name",label).put("language",UiText.language(app))
-            .put("phoneBrand",android.os.Build.BRAND).put("manufacturer",android.os.Build.MANUFACTURER)
+            .put("version",Updates.installed(app)).put("phoneBrand",android.os.Build.BRAND).put("manufacturer",android.os.Build.MANUFACTURER)
             .put("directImport",MediaInbox.directImport(app))
             .put("taskMB",MediaTask.TASK_MB).put("imageMB",MediaTask.IMAGE_MB)
             .put("adminDir",android.os.Build.VERSION.SDK_INT>=29?MediaTransfer.ADMIN_DIR:
