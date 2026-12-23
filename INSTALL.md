@@ -8,7 +8,7 @@
 2. 在手机的「下载」中点开 APK。如果系统询问安装来源，仅为打开 APK 的浏览器或文件管理器允许本次安装，完成后关闭该权限。日常使用无需 USB 调试或开发者模式。
 3. 首次打开可选择「暂不开启」管理员媒体任务。开启后，导入发给本机的签名任务码会使用本机网络下载文件，来源网站可以看到出口 IP。可在「设置」中关闭和查看记录。
 4. 在「设置 → LLM 用量」或「模型设置」点「一键配置 LLM」。支持自动接入且有名额时，手机通过设备签名自动领取并启用额度，无需管理员逐台审批。管理员可查看公钥和用量，并能停用该公钥的 LLM 权限。也可自行配置服务地址、模型名和 API 密钥。保存公开媒体无需模型。
-5. 新装后不会自动参加心跳奖励。进入「设置 → 后台心跳 → 开启心跳奖励」，按提示创建账户或绑定已有账户。请离线备份资产私钥，切勿发给他人。在「资产 → 心跳奖励」查看确认状态，实际到账以流水为准。开启后重新打开应用会尝试恢复心跳，点「停止心跳」可关闭自动恢复。
+5. 首次安装后，奖励默认关闭。进入「设置 → 奖励设置 → 开启奖励」，按提示创建账户或绑定已有账户。请离线备份资产私钥，切勿发给他人。在「资产 → 奖励」查看确认状态，实际到账以流水为准。开启后重新打开应用会尝试恢复心跳，点「关闭奖励」可关闭自动恢复。
 6. 「设置 → 设备巡检」可单独运行本机测试。只有点「领取并运行一次」才会向支持手机巡检的内置节点请求一次管理员任务。请保持应用在前台。巡检只回传状态和数字指标，任务收益尚未上线。
 7. 在「设置 → 本地 AI」选择图片或音频，文件在手机上处理。语音支持最长 5 分钟的 16 kHz 单声道、16 位 PCM WAV 文件。安装包包含离线模型，建议用 Wi-Fi 下载。
 
@@ -16,7 +16,7 @@
 
 **在聊天中查询 NNI**　点一下空白输入框，下方才会随机显示三个问题。开始输入或点到别处会收起建议。点一条即可发送，也可以直接问「我挖了多少」「现在产生的总量多少」「100 USD 能换多少 AIC」。可接着问「那昨天呢」。累计奖励以本机签名查询的账本为准。全网已发奖励与总发行量分别展示。指定日期超出本机最近 100 条明细时，会标注并汇总绑定账户的奖励入账，可能包含多台设备。模型通过只读工具选择查询并解读结果，会收到问题和必要的统计数据。私钥、完整公钥与签名不会作为查询结果发送给模型。一次查询通常使用两次模型额度。用完后可点「配置自己的模型」，或等待重置。心跳操作、转账和兑换仍需前往对应页面确认。
 
-**真机验证**　无需另装插件或关闭锁屏。部分手机会由系统联网补充证明密钥。服务要求验证时，官方节点会收到用于核验的硬件证书链和签名，私钥保留在手机中。验证会检查应用签名、版本、系统启动状态和证书有效性。模拟器、修改版、解锁引导程序的设备以及无法提供可信硬件证明的手机可能无法领取额度或心跳奖励。请先更新正式版和系统，仍不通过时可使用自己的模型账号。请勿为此自行重锁引导程序。
+**真机验证**　无需另装插件或关闭锁屏。部分手机会由系统联网补充证明密钥。服务要求验证时，官方节点会收到用于核验的硬件证书链和签名，私钥保留在手机中。验证会检查应用签名、版本、系统启动状态和证书有效性。模拟器、修改版、解锁引导程序的设备以及无法提供可信硬件证明的手机可能无法领取额度或奖励。请先更新正式版和系统，仍不通过时可使用自己的模型账号。请勿为此自行重锁引导程序。
 
 **充电时保持常亮（可选）**　在「设置 → 保持屏幕常亮」中查看本机品牌的步骤，支持手动切换。小米手机可在「关于手机 → 全部参数与信息」连续点按 OS 版本或 MIUI 版本 7 次。其他机型请选择对应品牌，菜单不一致时以官方手册为准。无需开启 USB 调试。离开手机时请锁屏。
 
@@ -30,7 +30,7 @@
 2. Open the APK from Downloads. If needed, temporarily allow that browser or file manager to install apps. Turn the permission off afterward. USB debugging and developer mode are optional.
 3. Choose whether to allow signed admin media invitations. An imported invitation uses your phone’s connection and the media site sees your public IP. Review activity or turn invitations off in Settings.
 4. Tap **Set up LLM in one tap** in **Settings → LLM allowance** or in model settings. A compatible service with available slots automatically verifies a device signature and issues an allowance. Admins can see public keys and usage and can block individual keys. You can also configure your own provider, model ID and API key. Public media downloads work without a model.
-5. Heartbeat rewards are off on first install. Choose **Settings → Background heartbeat → Start heartbeat** to create or link an account. Back up the asset key offline and keep it private. Review confirmations and transactions in **Assets**. Reopening the app attempts to resume an enabled heartbeat. **Stop heartbeat** disables automatic resumption.
+5. Rewards are off on first install. Choose **Settings → Reward settings → Enable rewards** to create or link an account. Back up the asset key offline and keep it private. Review confirmations and transactions in **Assets**. Reopening the app attempts to resume an enabled heartbeat. **Disable rewards** disables automatic resumption.
 6. In **Settings → Device checks** you can run local checks independently. **Claim and run one check** requests a single admin check from a compatible built-in node. Keep the app in the foreground. Only status and numeric metrics are returned. Paid tasks are not available.
 7. In **Settings → On-device AI**, select a local image or a 16 kHz mono, 16-bit PCM WAV file up to five minutes long. Processing stays on the phone. The APK includes offline models, so consider downloading over Wi-Fi.
 
@@ -40,7 +40,7 @@
 
 **Ask about NNI**　Suggestions stay hidden until you tap the empty message box. Three questions appear below it and disappear when you type or tap elsewhere. Tap one to send it, or ask about your mining rewards, total issuance, balances or a swap quote. Follow up with “Yesterday?” for personal rewards. Account queries use your device signature. If a date is outside the last 100 device entries, the result is labeled as linked-account credits and may include other devices. The model selects read-only queries and explains the results. It receives your question and necessary figures, excluding keys and signatures. Usually two model calls are used. If your allowance runs out, set up your own model or wait for the reset. Use the existing controls for heartbeat changes, transfers and trades.
 
-**Phone verification**　No plugin is needed. Some phones require a system network connection to replenish attestation keys. When required by the service, the built-in endpoints receive a hardware certificate chain and a fresh signature. The private key stays on the phone. Checks include the app signer and version, verified boot and certificate validity. Emulators, modified apps, unlocked bootloaders and phones that cannot provide trusted hardware attestation may be ineligible for the model allowance or heartbeat rewards. Update the official app and system, or use your own model account. Do not relock your bootloader to troubleshoot this.
+**Phone verification**　No plugin is needed. Some phones require a system network connection to replenish attestation keys. When required by the service, the built-in endpoints receive a hardware certificate chain and a fresh signature. The private key stays on the phone. Checks include the app signer and version, verified boot and certificate validity. Emulators, modified apps, unlocked bootloaders and phones that cannot provide trusted hardware attestation may be ineligible for the model allowance or rewards. Update the official app and system, or use your own model account. Do not relock your bootloader to troubleshoot this.
 
 **Optional charging display**　Open **Settings → Keep screen on** and select the phone brand. Follow the manufacturer’s manual when menus differ. Lock the phone when you leave.
 

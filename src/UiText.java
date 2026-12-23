@@ -27,8 +27,8 @@ final class UiText {
         switch(message) {
         case "无法打开发布页，请检查浏览器": return "Unable to open the release page. Check your browser.";
         case "NNI 心跳状态": return "NNI heartbeat status";
-        case "NNI 心跳奖励": return "NNI heartbeat rewards";
-        case "停止心跳": return "Stop heartbeat";
+        case "NNI 奖励": return "NNI rewards";
+        case "关闭奖励": return "Disable rewards";
         case "正在验证本机": return "Verifying this device";
         case "心跳运行中，等待下次确认": return "Heartbeat running. Waiting for the next confirmation.";
         case ChatReply.EXHAUSTED: return "Today's allowance is used up. Set up your own model or wait for the reset.";

@@ -52,7 +52,7 @@ async function accountCredits(read,owner,start,end,title,plan){
       }
     }
     if(previous<start||batch.has_more===false){
-      return rows(title+t(' · 本机绑定账户的心跳奖励到账  ',' · Heartbeat credits to linked account  ')+money(amount(sum)),
+      return rows(title+t(' · 本机绑定账户的奖励到账  ',' · Reward credits to linked account  ')+money(amount(sum)),
         t('共 ','Credits · ')+num(entries.length)+t(' 笔',''),
         t('按账户流水统计，包含绑定到该账户的其他设备。','Account history includes any other devices linked to this account.'),
         ...(plan.detail?entries.slice(0,plan.limit):[]))
@@ -67,7 +67,7 @@ async function rewardSummary(d,plan,now,read,owner){
   if(!Array.isArray(records)||d.total_reward_aic==null)throw Error()
   let label,earned,count,recent=records
   if(period==='all'){
-    label=t('本机累计心跳奖励','All-time rewards on this device')
+    label=t('本机累计奖励','All-time rewards on this device')
     earned=d.total_reward_aic
     count=d.reward_grant_count
   }else if(windows[period]){
@@ -123,7 +123,7 @@ function balance(d,label){
 }
 function activity(d,owner,limit){
   if(d.account.address!==owner)throw Error()
-  const kinds={heartbeat_reward_credit:t('心跳奖励','Reward'),asset_transfer:t('转账','Transfer'),
+  const kinds={heartbeat_reward_credit:t('奖励','Reward'),asset_transfer:t('转账','Transfer'),
     bancor_buy:t('买入','Buy'),bancor_sell:t('卖出','Sell')}
   const lines=d.activity.transactions.slice(0,limit).map(r=>{
     const flows=r.flows.filter(f=>(f.to?.address===owner||f.from?.address===owner)&&['AIC','USD'].includes(f.asset))
@@ -159,14 +159,14 @@ export async function nniAnswer(plan,state,request,now=Math.floor(Date.now()/100
     }
     return read('network_stats')
   }
-  const unbound=t('查询本机奖励前，请在「设置 → 后台心跳」绑定本机账户。','Link this device in Settings → Background heartbeat to check rewards.')
+  const unbound=t('查询本机奖励前，请在「设置 → 奖励设置」绑定本机账户。','Link this device in Settings → Reward settings to check rewards.')
   const help=t('可以问我本机挖了多少、全网产出、在线设备数、减半时间、账户余额、最近成交或 AIC 价格。','Ask about mining rewards, network totals, active devices, halving, balances, trades or AIC prices.')
   async function answer(action){
     switch(action){
       case 'privacy':return t('请勿在聊天中发送私钥或助记词。账户备份请前往「资产」。','Keep private keys and recovery phrases out of chat. Use Assets for backups.')
-      case 'controls':return t('聊天只查询数据。请到「设置」管理心跳，在「资产」转账或到 Bancor 确认兑换。','Chat provides read-only information. Use Settings for heartbeat controls, Assets for transfers or Bancor to review a swap.')
+      case 'controls':return t('聊天只查询数据。请到「设置 → 奖励设置」管理奖励，在「资产」转账或到 Bancor 确认兑换。','Chat provides read-only information. Use Settings → Reward settings for rewards, Assets for transfers or Bancor to review a swap.')
       case 'help':return help
-      case 'guide':return rows(t('在「设置 → 后台心跳」绑定账户并开启心跳。只有节点确认符合计奖条件，才会参加该期分配。','Link your account and enable Background heartbeat in Settings. Only eligible confirmations participate in each settlement.'),
+      case 'guide':return rows(t('在「设置 → 奖励设置」绑定账户并开启奖励。只有节点确认符合计奖条件，才会参加该期分配。','Link your account and enable rewards in Settings → Reward settings. Only eligible confirmations participate in each settlement.'),
         t('在「资产」查看上次确认。未计奖时检查网络、后台运行权限和节点连接。','Check the last confirmation in Assets. If missing, check connectivity and background permissions.'))
       case 'status':return pulseReport(await load('pulse'),state)
       case 'rewards':return state.pulse.bound?rewardSummary(await read('my_rewards'),plan,now,read,state.owner):unbound
@@ -179,7 +179,7 @@ export async function nniAnswer(plan,state,request,now=Math.floor(Date.now()/100
       case 'network':{
         const n=(await stats()).network_rewards
         return rows(plan.period!=='all'?t('节点只提供全网累计值。','Only the all-time network total is available.'):'',
-          t('全网累计发放的心跳奖励  ','Network heartbeat rewards distributed  ')+money(n.total_distributed_reward_aic),
+          t('全网累计发放的奖励  ','Network rewards distributed  ')+money(n.total_distributed_reward_aic),
           t('已结算 ','Settled periods · ')+num(n.settled_period_count)+t(' 期',''),n.latest_period_end_unix?t('截至 ','Through ')+stamp(n.latest_period_end_unix):'')
       }
       case 'supply':{

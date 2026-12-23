@@ -52,10 +52,10 @@ public final class Pulse extends Service implements SharedPreferences.OnSharedPr
         PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,Pulse.class).setAction("stop"),flags);
         return new Notification.Builder(this,CHANNEL)
             .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
-            .setContentTitle(UiText.t(this,"NNI 心跳奖励")).setContentText(UiText.t(this,text)).setOngoing(true).setOnlyAlertOnce(true)
+            .setContentTitle(UiText.t(this,"NNI 奖励")).setContentText(UiText.t(this,text)).setOngoing(true).setOnlyAlertOnce(true)
             .setContentIntent(PendingIntent.getActivity(this,2,new Intent(this,Main.class)
                 .setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP),flags))
-            .addAction(new Notification.Action.Builder(null,UiText.t(this,"停止心跳"),stop).build()).build();
+            .addAction(new Notification.Action.Builder(null,UiText.t(this,"关闭奖励"),stop).build()).build();
     }
     @Override public IBinder onBind(Intent i){return null;}
     @Override public int onStartCommand(Intent intent,int flags,int id) {

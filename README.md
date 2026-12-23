@@ -36,7 +36,7 @@ The phone reads supported public page data for Douyin, Xiaohongshu, Kuaishou, Ti
 
 New installations start in **Dark** mode with the **Default** palette. In **Settings → Appearance**, you can switch to **Classic green** and choose **Light**, **Dark** or **System**. The app remembers both choices.
 
-Copy your asset address as `PUB_K1_`. Both prefixed and bare asset keys work for viewing accounts and sending funds. **Assets → Heartbeat rewards** shows and copies the simulated chip public key in NNI Base58 by default, just like the desktop app. You can switch to raw hex. It identifies the phone and cannot receive funds. Viewing it never enrolls a device. Green tiles indicate a recent eligible heartbeat, blue indicates waiting, retrying or ineligibility, and a static gray board indicates a stopped service. Only settled rewards appear as credits.
+Copy your asset address as `PUB_K1_`. Both prefixed and bare asset keys work for viewing accounts and sending funds. **Assets → Rewards** shows and copies the simulated chip public key in NNI Base58 by default, just like the desktop app. You can switch to raw hex. It identifies the phone and cannot receive funds. Viewing it never enrolls a device. Green tiles indicate a recent eligible heartbeat, blue indicates waiting, retrying or ineligibility, and a static gray board indicates a stopped service. Only settled rewards appear as credits.
 
 In **Settings → LLM allowance** or **Model settings**, tap **Set up LLM in one tap**. The phone creates or reuses a local signing identity. Only a public key, a setup flag and proof of possession go to the fixed relay during enrollment. No heartbeat, chat, phone brand, account or administrator approval is needed. New devices require an available self-service slot on the server. The per-device credential stays in encrypted app storage. Admins can inspect usage and block or unblock a public key. A blocked credential cannot be reused. The allowance view shows remaining calls and the next reset without using a call.
 
@@ -48,7 +48,7 @@ Create or import one local K1 account. Back up your private key before uninstall
 
 Use **Settings → NNI heartbeat node** to select one of two built-in nodes or check and use one trusted custom HTTPS origin. Test connection checks the selected node without submitting device information. Node 1 is the default. Each heartbeat uses one node for both the request and verification. Changing nodes takes effect on the next cycle without starting, stopping, or resetting the heartbeat. An active custom node receives the device fingerprint and public key. Its network check cannot establish operator trust. Removing it restores Node 1. Enrollment and financial requests only use built-in nodes.
 
-Start heartbeat from **Settings → Background heartbeat** to register the simulated device. An app-scoped installation fingerprint, the owner signature and a device signature establish the binding. Subsequent heartbeats require the enrolled key and a fresh process signature. A running foreground service can be stopped from the app or its notification. The OS may suspend or stop it. A signed heartbeat is not remote attestation. Resetting data, replacing the signing certificate or switching Android users may invalidate the binding. Backing up an asset key alone cannot restore an Android Keystore device key.
+Select **Settings → Reward settings → Enable rewards** to register the simulated device. An app-scoped installation fingerprint, the owner signature and a device signature establish the binding. Subsequent heartbeats require the enrolled key and a fresh process signature. A running foreground service can be stopped from the app or its notification. The OS may suspend or stop it. A signed heartbeat is not remote attestation. Resetting data, replacing the signing certificate or switching Android users may invalidate the binding. Backing up an asset key alone cannot restore an Android Keystore device key.
 
 CI tests the exact commit and builds two APKs. Only the lab variant can reach a loopback test server via USB reverse forwarding. Keep the test app out of production. Before updating a device, sign the verified CI package with the same locally held Android application certificate. Never commit signing material. Run module tests using `npm ci --ignore-scripts` and `npm test`.
 
@@ -70,12 +70,12 @@ CI tests the exact commit and builds two APKs. Only the lab variant can reach a 
 
 首次安装后使用「默认」配色和「深色」模式。在「设置 → 外观」可以切换到「经典绿」配色，明暗模式可选「浅色」「深色」或「跟随系统」。应用会记住这两项选择。
 
-收款请复制 `PUB_K1_` 开头的资产公钥，查看账户和转账也兼容原来的无前缀地址。「资产 → 心跳奖励」默认使用与电脑端一致的 NNI Base58 格式显示和复制模拟芯片公钥，也可切换为原始十六进制。它只用于识别设备，不能收款。查看公钥不会生成新身份。绿色方块表示最近心跳已确认且具备计奖资格，蓝色表示等待、重试或暂未计奖，灰色静止表示已停止。到账以流水为准。
+收款请复制 `PUB_K1_` 开头的资产公钥，查看账户和转账也兼容原来的无前缀地址。「资产 → 奖励」默认使用与电脑端一致的 NNI Base58 格式显示和复制模拟芯片公钥，也可切换为原始十六进制。它只用于识别设备，不能收款。查看公钥不会生成新身份。绿色方块表示最近心跳已确认且具备计奖资格，蓝色表示等待、重试或暂未计奖，灰色静止表示已停止。到账以流水为准。
 
 Bancor 走势图下方分别列出市场储备（AIC 和 USD）与资金池余额（USD）。两项仅供查看，买卖时以个人账户的可用余额为准。
 
 在「设置 → NNI 心跳节点」选择内置节点 1（默认）、节点 2，或添加一个可信的自定义 HTTPS 节点。可点「检测连接」检查当前节点，不提交设备信息。切换从下一轮心跳生效，不会重启服务或改变绑定。自定义节点会收到设备公钥与指纹，网络检查不能证明运营方可信。移除正在使用的自定义节点会恢复节点 1。账户绑定、资产和交易只使用内置节点。
 
-在「设置 → 后台心跳」中选择「开启心跳奖励」，或先在资产页导入已有资产账户。「资产 → 心跳奖励」仍显示奖励状态，可点「心跳设置」进入设置页。请设置锁屏密码并离线备份私钥。卸载或清空数据会删除本机的设备密钥，资产私钥备份不能还原设备身份。模拟芯片的奖励权重为真实芯片的 1/100。实际收益以结算流水为准。
+在「设置 → 奖励设置」中选择「开启奖励」，或先在资产页导入已有资产账户。「资产 → 奖励」仍显示奖励状态，可点「奖励设置」进入设置页。请设置锁屏密码并离线备份私钥。卸载或清空数据会删除本机的设备密钥，资产私钥备份不能还原设备身份。模拟芯片的奖励权重为真实芯片的 1/100。实际收益以结算流水为准。
 
-停用心跳请点「停止心跳」。系统省电、断网和强制停止可能影响后台心跳。设备指纹用于减少重复领取，无法证明物理设备唯一或程序未经修改。
+点「关闭奖励」可停止后台心跳。系统省电、断网和强制停止可能影响后台心跳。设备指纹用于减少重复领取，无法证明物理设备唯一或程序未经修改。

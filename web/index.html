@@ -35,9 +35,9 @@
 <div class="line"><span id="address">尚未设置资产账户</span><button id="copy" data-en="Copy key">复制公钥</button></div></div>
 <p id="balanceStatus" class="micro"></p>
 <div class="line actions"><button id="transfer" data-en="Transfer">转账</button><button class="soft" id="manage">账户与备份</button></div>
-<div class="card"><div class="line"><b data-en="Heartbeat rewards">心跳奖励</b><span class="badge" id="online">未开启</span></div>
+<div class="card"><div class="line"><b data-en="Rewards">奖励</b><span class="badge" id="online">未开启</span></div>
 <div id="board" aria-hidden="true"></div>
-<p id="pulseStatus"></p><small id="last"></small><button id="openHeartbeat" class="wide soft" data-en="Heartbeat settings">心跳设置</button>
+<p id="pulseStatus"></p><small id="last"></small><button id="openHeartbeat" class="wide soft" data-en="Reward settings">奖励设置</button>
 <div class="device">
 <div class="line"><b data-en="Simulated chip public key">模拟芯片公钥</b><button class="link" id="copyDevice" hidden data-en="Copy">复制</button></div>
 <small id="deviceHint"></small>
@@ -114,11 +114,11 @@
 </div>
 </div>
 <div class="card presence">
-<div class="line"><h2 data-en="Background heartbeat">后台心跳</h2><span class="badge" id="serviceState"></span></div>
+<div class="line"><h2 data-en="Reward settings">奖励设置</h2><span class="badge" id="serviceState"></span></div>
 <p class="micro" id="serviceNote"></p>
-<p class="micro" data-en="If you leave heartbeat on, reopening the app will try to resume it. Device checks are separate.">开启后，重新打开应用会尝试恢复心跳。设备巡检需单独领取。</p>
-<p class="micro" data-en="When phone verification is required, only the official app on a supported physical device can earn rewards. Emulators, modified apps and phones without trusted hardware attestation cannot qualify.">节点要求真机验证时，请在支持硬件证明的手机上使用正式版。模拟器、修改版和无法提供可信证明的设备不能领取心跳奖励。</p>
-<button id="toggle">开启心跳奖励</button>
+<p class="micro" data-en="Enabling rewards starts background heartbeats. Reopening the app will try to resume them. Device checks are separate.">开启奖励后，手机会在后台发送心跳。重新打开应用会尝试恢复心跳。设备巡检需单独领取。</p>
+<p class="micro" data-en="When phone verification is required, only the official app on a supported physical device can earn rewards. Emulators, modified apps and phones without trusted hardware attestation cannot qualify.">节点要求真机验证时，请在支持硬件证明的手机上使用正式版。模拟器、修改版和无法提供可信证明的设备不能领取奖励。</p>
+<button id="toggle">开启奖励</button>
 <button id="alerts" class="link" hidden data-en="Allow heartbeat notifications">允许显示心跳通知</button>
 </div>
 <details class="card mediaLog checks" id="checks">

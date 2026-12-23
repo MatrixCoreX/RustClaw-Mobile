@@ -324,7 +324,10 @@ click('configure',settings)
 click('modelSettings',settings)
 click('ownModel',settings)
 click('ownModelSettings',settings)
-click('openHeartbeat',()=>show('settings'))
+click('openHeartbeat',()=>{
+  show('settings')
+  document.querySelector('#settings .presence').scrollIntoView({block:'start'})
+})
 click('clear',()=>{
   if(busy)throw Error(t('请等待回复完成','Wait for the reply to finish.'))
   sheet(t('清空对话？','Clear chat?'))
@@ -354,7 +357,7 @@ function create(recover,thenEnable=false) {
   add(node('p',t('私钥加密保存在本机。请设置锁屏密码并备份私钥。卸载或清除数据会丢失未备份的私钥和设备身份。','Private keys are encrypted on this phone. Set a screen lock and back up your key. Uninstalling or clearing app data deletes your device identity and any keys you have not backed up.')))
   if(thenEnable)add(node('p',t('将生成模拟芯片并提交设备指纹和公钥，自动加入 NNI。每台设备限一个奖励身份，权重为真实芯片的 1/100。','A simulated chip will be created. Your device fingerprint and public key will be submitted to join NNI. Each device can have one reward identity. A simulated chip has 1/100 of a hardware chip’s reward weight.')))
   const key=recover?field(t('资产私钥','Asset private key'),t('仅用于本机签名','For signing locally only'),'','password'):null
-  action(thenEnable?t('创建并开启心跳','Create and start heartbeat'):recover?t('确认导入','Confirm import'):t('确认创建','Create account'),async()=>{
+  action(thenEnable?t('创建并开启奖励','Create and enable rewards'):recover?t('确认导入','Confirm import'):t('确认创建','Create account'),async()=>{
     const wallet=recover?importKey(key.value.trim()):generateWallet()
     await request('wallet',wallet)
     state.owner=state.address=wallet.pub
@@ -375,7 +378,7 @@ function displayDevice(){
   $('deviceKey').textContent=deviceKeys?.[$('deviceFormat').value]||''
   $('deviceHint').textContent=deviceKeys?
     t('用于识别这台手机，不能用于收款。','Identifies this phone. Cannot receive funds.'):
-    t('开启心跳奖励后，可在这里查看公钥。','Start heartbeat to see your device key here.')
+    t('开启奖励后，可在这里查看公钥。','Enable rewards to see your device key here.')
 }
 async function loadDeviceKey(){
   const rev=++deviceRead
@@ -446,7 +449,7 @@ async function balance(silent=false){
     const list=b.activity.transactions
     if(!list.length)$('history').append(node('p',t('还没有资产流水','No activity yet')))
     for(const entry of list) {
-      const title=({heartbeat_reward_credit:t('心跳奖励','Heartbeat reward'),asset_transfer:t('转账','Transfer'),bancor_buy:t('买入','Buy'),bancor_sell:t('卖出','Sell')})[entry.transaction_kind]||t('账户变动','Account activity')
+      const title=({heartbeat_reward_credit:t('奖励','Reward'),asset_transfer:t('转账','Transfer'),bancor_buy:t('买入','Buy'),bancor_sell:t('卖出','Sell')})[entry.transaction_kind]||t('账户变动','Account activity')
       const rows=entry.flows.filter(x=>x.from?.address===pub||x.to?.address===pub)
       const item=node('div','','line')
       const detail=node('div',title)
@@ -478,7 +481,7 @@ function paintPulse(d) {
     : $('pulseStatus').textContent
   if(d.active && d.confirmed===false)$('serviceNote').textContent=$('pulseStatus').textContent
   $('toggle').classList.toggle('soft',d.active)
-  $('toggle').textContent=d.active?t('停止心跳','Stop heartbeat'):t('开启心跳奖励','Start heartbeat')
+  $('toggle').textContent=d.active?t('关闭奖励','Disable rewards'):t('开启奖励','Enable rewards')
 }
 async function enable() {
   $('toggle').disabled=true
@@ -494,7 +497,7 @@ click('toggle',async()=>{
   if(state.pulse.active){await request('stop');await refreshPulse();notify(t('正在停止心跳','Stopping heartbeat…'));return}
   if(!state.owner)return create(false,true)
   if(state.pulse.bound)return enable()
-  sheet(t('开启心跳奖励','Start heartbeat'))
+  sheet(t('开启奖励','Enable rewards'))
   add(node('p',t('将本机模拟芯片与 ','Link this simulated chip to ')+short(state.owner)+t(' 绑定，自动申请加入白名单。每台设备只允许一个奖励身份。',' and request automatic enrollment. Only one reward identity is allowed per device.')))
   action(t('绑定并开启','Link and start'),async()=>{close();await enable()})
 })
