@@ -1,5 +1,7 @@
 # Android mobile agent
 
+[下载正式版 APK · Android release](https://github.com/MatrixCoreX/RustClaw-Mobile/releases/latest) · [安装说明 · Installation](INSTALL.md)
+
 Standalone Android app for direct model conversations, NNI assets, simulated heartbeat participation and Bancor. Android 9 or later and a current Android System WebView are required. The display name comes from `configs/product_identity.toml`.
 
 ### Download in Chat
