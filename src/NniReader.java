@@ -40,6 +40,15 @@ final class NniReader {
                 if (!validInterval(interval) || count<1 || count>300) throw new IllegalArgumentException();
                 return client.nniAt(root,"bancor/candles?interval_seconds="+interval+"&limit="+count+
                     "&price_kind=pool_marginal_usd_per_aic",null);
+            case "reward_credits":
+                String owner=vault.read("owner"), cursor=query.optString("cursor","");
+                if (!owner.matches("[1-9A-HJ-NP-Za-km-z]{48,52}") || !owner.equals(vault.read("bound"))
+                    || !cursor.matches("[A-Za-z0-9_-]{0,1024}")) throw new Client.Warning(INVALID);
+                JSONObject page=client.nniAt(root,"explorer/addresses/"+owner+
+                    "?per_page=100&transaction_kind=heartbeat_reward_credit"+
+                    (cursor.isEmpty() ? "" : "&cursor="+cursor),null);
+                if (!owner.equals(page.getJSONObject("account").getString("address"))) throw new Client.Warning(INVALID);
+                return page.getJSONObject("activity");
             case "my_rewards": return signed(root, true);
             case "bancor_account": return signed(root, false);
             default: throw new IllegalArgumentException();

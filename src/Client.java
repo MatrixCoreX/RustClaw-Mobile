@@ -9,7 +9,8 @@ import org.json.*;
 
 /** All network IO lives here. Web content can only select named actions. */
 final class Client {
-    static final class Warning extends Exception { Warning(String s) { super(s); } }
+    static class Warning extends Exception { Warning(String s) { super(s); } }
+    static final class Exhausted extends Warning { Exhausted() { super(ChatReply.EXHAUSTED); } }
     static final class RelayUnauthorized extends Exception {}
     private final ModelRelay relay;
     private final Vault vault;
@@ -99,7 +100,8 @@ final class Client {
                 if("device_capacity".equals(reason))throw new Warning("设备名额暂满，请稍后重试");
                 if("device_not_allowlisted".equals(reason))throw new Warning("服务暂未开放自动配置，可使用自己的 API Key");
                 if (code==401 || code==403) throw new Warning("本机尚未获得模型额度，请联系管理员");
-                if (code==429) throw new Warning("请求过于频繁或今日额度已用完，请在设置中检查余量");
+                if (ChatReply.dailyLimit(reason)) throw new Exhausted();
+                if (code==429) throw new Warning(ChatReply.THROTTLED);
                 throw new Warning("模型请求失败，状态码 " + code);
             }
             if (token!=null && code>=400) throw new Warning(code == 401 || code == 403 ?
@@ -193,14 +195,13 @@ final class Client {
         return publicSettings();
     }
 
-    private String chat(JSONObject input) throws Exception {
+    private Object chat(JSONObject input) throws Exception {
         boolean hosted=!lab && relay.enabled();
         JSONObject conf = hosted ? null : settings();
         if (!hosted && conf.getString("key").isEmpty() && !lab) throw new Warning("请先配置模型");
         JSONArray turns = input.getJSONArray("messages"), messages = new JSONArray();
-        if (hosted) messages.put(new JSONObject().put("role","system").put("content",
-            "Identify yourself as the app’s AI assistant. The app does not disclose its underlying provider or model name. " +
-            "If asked which model you use, explain that the app does not publish this information. Do not invent a name."));
+        String instruction = ChatReply.instruction(hosted,input);
+        if(!instruction.isEmpty())messages.put(new JSONObject().put("role","system").put("content",instruction));
         for (int i=Math.max(0,turns.length()-19); i<turns.length(); i++) {
             JSONObject m = turns.getJSONObject(i);
             if(m.optBoolean("local",false))continue;
@@ -208,14 +209,18 @@ final class Client {
             if (text.length()>24000) text=text.substring(0,24000);
             messages.put(new JSONObject().put("role",m.getString("role").equals("assistant")?"assistant":"user").put("content",text));
         }
-        JSONObject r = hosted ? relay.chat(messages) : fetch(conf.getString("url")+"/chat/completions",
-            new JSONObject().put("messages",messages).put("model",conf.getString("model")).put("stream",false),
-            conf.getString("key"));
+        JSONObject body=new JSONObject().put("messages",messages)
+            .put("model",hosted?"default":conf.getString("model")).put("stream",false);
+        boolean useTool=input.has("tool") && !input.has("observations");
+        if(useTool){
+            JSONObject tool=input.getJSONObject("tool");
+            if(!ChatReply.TOOL.equals(tool.getJSONObject("function").getString("name")))throw new IllegalArgumentException();
+            body.put("tools",new JSONArray().put(tool)).put("tool_choice","auto");
+        }
+        JSONObject r = hosted ? relay.chat(body) : fetch(conf.getString("url")+"/chat/completions",
+            body,conf.getString("key"));
         if (!r.has("choices")) throw new Warning("未收到模型回复，请检查模型名称和额度");
-        String text = r.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
-            .replaceAll("(?s)<think>.*?</think>","").trim();
-        if (text.isEmpty() || text.equals("null")) throw new Warning("模型没有返回文字，请重试");
-        return text;
+        return ChatReply.parse(r.getJSONArray("choices").getJSONObject(0).getJSONObject("message"),useTool);
     }
 
     Object call(String op, JSONObject data) throws Exception {

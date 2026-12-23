@@ -1,6 +1,5 @@
 import {t,locale,setLanguage} from './i18n.mjs'
-import {nniPlan} from './nni-plan.mjs'
-import {nniAnswer} from './nni-answers.mjs'
+import {agentTurn} from './nni-agent.mjs'
 import {setupUpdates} from './updates.mjs'
 import {setupChecks} from './checks.mjs'
 import {setupWakeGuide} from './wake.mjs'
@@ -15,7 +14,7 @@ window.receive=(n,json)=>{
   callbacks.delete(n)
   if(!job)return
   const r=JSON.parse(json)
-  r.error?job.reject(Error(r.error)):job.resolve(r.value)
+  r.error?job.reject(Object.assign(Error(r.error),{code:r.error_code})):job.resolve(r.value)
 }
 function request(op,payload={}) {
   return new Promise((resolve,reject)=>{
@@ -190,14 +189,23 @@ function drawChat() {
   $('configure').hidden=ready
   $('clear').hidden=!history.length
   $('askNni').disabled=busy
-  $('turns').replaceChildren(...history.map(m=>node('div',m.content,'bubble '+m.role)))
+  $('emptyQuota').hidden=!(state.settings.relay && exhausted)
+  $('turns').replaceChildren(...history.map(m=>{
+    const item=node('div',m.content,'bubble '+m.role)
+    if(m.observations){
+      const details=node('details','')
+      details.append(node('summary',t('查看 NNI 查询数据','View NNI source data')),node('div',m.observations))
+      item.append(details)
+    }
+    return item
+  }))
   if(savingMedia){
     const status=node('div',t('正在本机解析并下载…','Downloading on this phone…'),'bubble saveProgress')
     const stop=node('button',t('停止','Stop'),'link')
     click(stop,()=>request('stopLocal'))
     status.append(stop)
     $('turns').append(status)
-  }else if(busy)$('turns').append(node('div',t('正在回复…','Replying…'),'bubble'))
+  }else if(busy)$('turns').append(node('div',chatStage==='reading'?t('正在查询 NNI…','Checking NNI…'):chatStage==='writing'?t('正在整理查询结果…','Preparing the answer…'):t('正在回复…','Replying…'),'bubble'))
   $('messages').scrollTop=$('messages').scrollHeight
 }
 function saveHistory() {
@@ -207,27 +215,45 @@ function saveHistory() {
   historyQueue=historyQueue.catch(()=>{}).then(()=>request('history',{items}))
   return historyQueue
 }
-let nniContext=null
-async function askNni(content,plan,typed){
-  if(busy)return
-  nniContext=plan
+let nniContext=null,chatStage='',exhausted=false
+async function sendQuestion(content,typed){
+  if(busy || (relayBusy&&!state.settings.relay))return
+  if(!state.settings.ready)return settings()
+  if(/(?:PVT_K1_|PUB_K1_|[A-Fa-f0-9]{64}|[1-9A-HJ-NP-Za-km-z]{48,52}(?![A-Za-z0-9]))/.test(content))
+    throw Error(t('请移除密钥或完整公钥后再发送。','Remove credentials or full public keys before sending.'))
+  if(state.settings.relay && exhausted){
+    await loadQuota(false)
+    if(exhausted){if(!$('input').value)$('input').value=content;drawChat();return}
+  }
+  const prior=history.filter(m=>!m.local).map(({role,content})=>({role,content}))
   if(typed){$('input').value='';$('input').style.height='';shareHint()}
-  history.push({role:'user',local:true,content})
-  busy=true;drawChat()
+  const turn={role:'user',content}
+  history.push(turn)
+  chatStage='';busy=true;drawChat()
   try{
-    const response=await nniAnswer(plan,state,request)
-    history.push({role:'assistant',local:true,content:response})
-  }finally{busy=false;drawChat();await saveHistory()}
+    const result=await agentTurn({content,previous:nniContext,state,prior,request,stage:stage=>{chatStage=stage;drawChat()}})
+    if(typeof result.answer!=='string'||!result.answer.trim())throw Error(t('未收到有效回答，请重试。','No valid response. Please retry.'))
+    nniContext=result.context||null
+    if(nniContext)turn.local=true
+    history.push({role:'assistant',content:result.answer,...(nniContext?{local:true,observations:result.observations}:{})})
+    exhausted=false
+    paintQuota()
+  }catch(e){
+    history.pop()
+    if(!$('input').value){$('input').value=content;shareHint()}
+    if(e.code==='daily_quota'){exhausted=true;usage=null;paintQuota()}
+    else throw e
+  }finally{busy=false;chatStage='';drawChat();await saveHistory()}
 }
 click('askNni',()=>{
   if(busy)return
   sheet(t('NNI 查询','Ask about NNI'))
-  add(node('p',t('点选问题立即查询，也可以在聊天框里直接问。查询结果仅保存在本机，不消耗模型额度。','Tap to check live data or type a question in chat. Results stay on this phone and use no model allowance.')))
+  add(node('p',t('模型会理解问题并解读查询结果。仅发送问题和必要数据，不发送密钥。一次查询通常使用 2 次额度。','The model interprets your question and the necessary results. Keys stay on this phone. A query usually uses two calls.')))
   const grid=node('div','','nniQuestions')
-  if(nniContext?.actions.includes('rewards')){
+  if(nniContext?.plan.actions.includes('rewards')){
     const next=t('那昨天呢？','Yesterday?')
     const follow=node('button',next,'soft')
-    click(follow,async()=>{const plan=nniPlan(next,nniContext);close();if(plan)await askNni(next,plan,false)})
+    click(follow,async()=>{close();await sendQuestion(next,false)})
     grid.append(follow)
   }
   for(const question of [
@@ -240,10 +266,8 @@ click('askNni',()=>{
   ]){
     const b=node('button',question,'soft')
     click(b,async()=>{
-      const plan=nniPlan(question)
-      if(!plan)return
       close()
-      await askNni(question,plan,false)
+      await sendQuestion(question,false)
     })
     grid.append(b)
   }
@@ -259,26 +283,13 @@ click('send',async()=>{
     let priv=false; try { importKey(content);priv=true }catch{}
     if(priv)throw Error(t('不能将资产私钥发送给模型','You cannot send an asset private key to the model.'))
   }
-  const plan=nniPlan(content,nniContext)
-  if(plan)return askNni(content,plan,true)
-  nniContext=null
-  if(!state.settings.ready)return settings()
-  if(relayBusy && !state.settings.relay)return
-  history.push({role:'user',content})
-  $('input').value=''; $('input').style.height=''
-  busy=true;drawChat()
-  try {
-    const answer=await request('chat',{messages:history.filter(m=>!m.local).slice(-19)})
-    history.push({role:'assistant',content:answer})
-  }catch(e){
-    history.pop()
-    if(!$('input').value)$('input').value=content
-    throw e
-  }finally {busy=false;drawChat();await saveHistory()}
+  await sendQuestion(content,true)
 })
 $('input').oninput=()=>{const el=$('input');el.style.height='auto';el.style.height=el.scrollHeight+'px';shareHint()}
 click('configure',settings)
 click('modelSettings',settings)
+click('ownModel',settings)
+click('ownModelSettings',settings)
 click('openHeartbeat',()=>show('settings'))
 click('clear',()=>{
   if(busy)throw Error(t('请等待回复完成','Wait for the reply to finish.'))
@@ -665,7 +676,8 @@ function paintQuota(){
   $('quotaRefresh').disabled=relayBusy
   $('quotaNumbers').hidden=!active || !usage
   $('quotaCount').textContent=active && usage?usage.remaining+' / '+usage.daily+t(' 次',' calls'):''
-  $('quotaHint').textContent=quotaError || (relayBusy?
+  $('ownModelSettings').hidden=$('emptyQuota').hidden=!(active && exhausted)
+  $('quotaHint').textContent=quotaError || (active&&exhausted?t('今日额度已耗尽，建议配置自己的模型，或等待额度重置。','Today’s allowance is used up. Set up your own model or wait for the reset.'):relayBusy?
     (active?t('正在查询额度…','Checking allowance…'):t('正在验证本机身份…','Verifying this phone…')):
     !active?quotaHelp():
     usage?t('下次重置 ','Resets ')+time(usage.reset):t('点击刷新查看剩余额度','Tap Refresh to check your allowance.'))
@@ -683,8 +695,9 @@ async function loadQuota(enable){
       state.settings=result.settings
       drawChat()
       paintNodes()
-      notify(t('LLM 已配置，可以开始对话','LLM ready. You can start chatting.'))
+      if(usage.remaining>0)notify(t('LLM 已配置，可以开始对话','LLM ready. You can start chatting.'))
     }else usage=await request('relayQuota')
+    exhausted=usage.remaining===0
   }catch(e){
     usage=null
     quotaError=e.message

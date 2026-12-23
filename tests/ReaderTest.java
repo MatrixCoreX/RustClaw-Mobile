@@ -18,6 +18,16 @@ public final class ReaderTest {
             check(!NniReader.validTask(task,rewards,"device","owner",100));
         }
         check(NniReader.validInterval(3600) && !NniReader.validInterval(-1));
+        check(ChatReply.dailyLimit("requests_per_day_exceeded"));
+        check(ChatReply.dailyLimit("tokens_per_day_exceeded"));
+        check(!ChatReply.dailyLimit("key_inflight_limit_exceeded"));
+        check(!ChatReply.dailyLimit("upstream_rate_limited"));
+        JSONObject fn = new JSONObject().put("name","query_nni").put("arguments","{}");
+        JSONObject msg = new JSONObject().put("tool_calls",new org.json.JSONArray()
+            .put(new JSONObject().put("function",fn)));
+        check(((JSONObject)ChatReply.parse(msg,true)).getJSONArray("queries").length()==1);
+        fn.put("name","transfer");
+        try { ChatReply.parse(msg,true); throw new AssertionError(); } catch(Client.Warning ignored) {}
         System.out.println("Signed NNI read challenge tests passed");
     }
 }

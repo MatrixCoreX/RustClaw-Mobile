@@ -2,7 +2,6 @@ package one.matrixai.mobile;
 
 import android.content.Context;
 import org.json.JSONObject;
-import org.json.JSONArray;
 
 /** A device credential never travels through the WebView or a configurable endpoint. */
 final class ModelRelay {
@@ -83,8 +82,7 @@ final class ModelRelay {
         return summary;
     }
 
-    JSONObject chat(JSONArray messages) throws Exception {
-        return authorized("/chat/completions",new JSONObject().put("model","default")
-            .put("messages",messages).put("stream",false));
+    JSONObject chat(JSONObject body) throws Exception {
+        return authorized("/chat/completions",body);
     }
 }

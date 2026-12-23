@@ -178,7 +178,9 @@ public final class Main extends Activity {
                     else if("checkHistory".equals(op))reply.put("value",checks.history());
                     else reply.put("value", client.call(op, new JSONObject(raw)));
                 } catch (Exception ex) {
-                    try { reply.put("error", UiText.t(Main.this, ex instanceof Client.Warning ? ex.getMessage() :
+                    try {
+                        if (ex instanceof Client.Exhausted) reply.put("error_code","daily_quota");
+                        reply.put("error", UiText.t(Main.this, ex instanceof Client.Warning ? ex.getMessage() :
                          (ex instanceof java.io.IOException ? "连接失败，请检查网络后重试" : "操作失败，请核对输入或重试"))); }
                     catch (Exception ignored) { return; }
                 }

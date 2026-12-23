@@ -28,7 +28,41 @@ const bounds=(period,now)=>{
 }
 const windows={week:7,month:30,year:365}
 const windowName=key=>t('近 '+windows[key]+' 天','Last '+windows[key]+' days')
-function rewardSummary(d,plan,now){
+// A device ledger exposes at most 100 rows. A longer calendar period must be
+// labelled as account credits, because other devices may have the same owner.
+async function accountCredits(read,owner,start,end,title,plan){
+  const seen=new Set(),entries=[]
+  let cursor='',sum=0n,previous=Infinity
+  for(let page=0;page<12;page++){
+    const batch=await read('reward_credits',{cursor})
+    if(batch.filter?.transaction_kind!=='heartbeat_reward_credit'||!Array.isArray(batch.transactions))throw Error()
+    for(const entry of batch.transactions){
+      const at=entry.created_at_unix
+      if(!entry.transaction_id||seen.has(entry.transaction_id)||entry.transaction_kind!=='heartbeat_reward_credit'||
+        !Number.isSafeInteger(at)||at>previous)throw Error()
+      seen.add(entry.transaction_id)
+      previous=at
+      if(at<start||at>=end)continue
+      const incoming=entry.flows.filter(f=>f.asset==='AIC'&&f.to?.address===owner)
+      if(!incoming.length)throw Error()
+      for(const flow of incoming){
+        if(!/^[0-9]{1,24}$/.test(flow.amount_units))throw Error()
+        sum+=BigInt(flow.amount_units)
+        entries.push(stamp(at)+'  +'+money(amount(flow.amount_units)))
+      }
+    }
+    if(previous<start||batch.has_more===false){
+      return rows(title+t(' · 本机绑定账户的心跳奖励到账  ',' · Heartbeat credits to linked account  ')+money(amount(sum)),
+        t('共 ','Credits · ')+num(entries.length)+t(' 笔',''),
+        t('按账户流水统计，包含绑定到该账户的其他设备。','Account history includes any other devices linked to this account.'),
+        ...(plan.detail?entries.slice(0,plan.limit):[]))
+    }
+    if(!batch.next_cursor||batch.next_cursor===cursor||!batch.transactions.length)throw Error()
+    cursor=batch.next_cursor
+  }
+  throw Error()
+}
+async function rewardSummary(d,plan,now,read,owner){
   const period=plan.period,records=d.records
   if(!Array.isArray(records)||d.total_reward_aic==null)throw Error()
   let label,earned,count,recent=records
@@ -49,7 +83,8 @@ function rewardSummary(d,plan,now){
     label=title+t('已结算奖励',' · settled rewards')
     const dates=records.map(r=>r.awarded_at_unix)
     if(dates.some(n=>!Number.isSafeInteger(n)) || ((d.history_truncated||d.reward_grant_count>records.length)&&Math.min(...dates)>start))
-      return label+' · '+t('节点返回的明细未覆盖整个时段，无法准确合计。','Returned history does not cover this period.')
+      return accountCredits(read,owner,start,end===now?end+1:end,title,plan).catch(()=>
+        label+' · '+t('节点返回的明细未覆盖整个时段，无法准确合计。','Returned history does not cover this period.'))
     recent=records.filter(r=>r.awarded_at_unix>=start && (end===now?r.awarded_at_unix<=end:r.awarded_at_unix<end))
     earned=amount(recent.reduce((sum,r)=>sum+BigInt(r.reward_aic_units),0n))
     count=recent.length
@@ -134,7 +169,7 @@ export async function nniAnswer(plan,state,request,now=Math.floor(Date.now()/100
       case 'guide':return rows(t('在「设置 → 后台心跳」绑定账户并开启心跳。只有节点确认符合计奖条件，才会参加该期分配。','Link your account and enable Background heartbeat in Settings. Only eligible confirmations participate in each settlement.'),
         t('在「资产」查看上次确认。未计奖时检查网络、后台运行权限和节点连接。','Check the last confirmation in Assets. If missing, check connectivity and background permissions.'))
       case 'status':return pulseReport(await load('pulse'),state)
-      case 'rewards':return state.pulse.bound?rewardSummary(await read('my_rewards'),plan,now):unbound
+      case 'rewards':return state.pulse.bound?rewardSummary(await read('my_rewards'),plan,now,read,state.owner):unbound
       case 'apr':{
         if(!(plan.cost>0))return t('这台设备的成本是多少美元？例如「手机成本 300 美元，年化是多少？」','What did this device cost in USD? For example, “Estimate my mining APR for a $300 phone.”')
         if(!state.pulse.bound)return unbound

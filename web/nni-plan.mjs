@@ -2,7 +2,7 @@
 const network=/全网|全球|全平台|总共发放|累计发放|总共挖|累计产生|总计发放|总共产出|产出总|累计产出|累计产量|整个网络|全系统|一共发行|总发行|总产量|总量|所有设备|全链|network.wide|network total|across the network|worldwide|total (?:aic )?supply|network.*distributed/
 const own=/我|本人|本机|这台|本设备|我的手机|\b(my|i|mine|this device|this phone)\b/
 const income=/挖|采矿|矿工|产币|产出|出币|赚|收益|奖励|分红|结算|到账|发放|产量|产生|发了多少|收获|分了多少|拿了多少|reward|earn|payout|mined|mining|generated|produced|distributed/
-const topic=/\bnni\b|nni|aic|bancor|班科|心跳|矿池|挖矿|矿机|矿量|挖了|挖到|挖多少|挖出|挖的|挖币|产币|全网|产量|总发行|币价|奖励池|设备权重|减半|heartbeat|mine[d]? (so far|today)|\bmining\b/
+const topic=/(?<![a-z])(?:nni|aic|bancor)(?![a-z])|班科|心跳|矿池|挖矿|矿机|矿量|挖了|挖到|挖多少|挖出|挖的|挖币|产币|全网|产量|总发行|币价|奖励池|设备权重|减半|heartbeat|mine[d]? (so far|today)|\bmining\b/
 const status=/心跳|在线吗|连接状态|设备状态|绑定状态|参与资格|签名来源|是否绑定|节点|掉线|heartbeat|signer|\bnode\b|online|status/
 const policy=/减半|周期|多久|多长时间|间隔|每期|一轮|每轮|权重|分配|奖池|奖励池|奖励机制|下一次|下次结算|halv|schedule|interval|pool reward|reward pool|distribution|weight|next settlement/
 const devices=/几台|多少台|多少人|设备数|多少设备|几台设备|设备量|矿工数|参与人数|注册量|激活数|活跃|在线设备|在线数|how many (phones|devices|miners)|active (nni )?devices|registered devices/
@@ -24,7 +24,7 @@ function duration(s){
   if(/昨天|昨日|yesterday/.test(s))return 'yesterday'
   if(/前天/.test(s))return 'before'
   if(/今天|今日|today/.test(s))return 'today'
-  if(/24\s*(小时|h)/.test(s)||count===1)return 'day'
+  if(/24\s*(小时|h)|一天能挖|一天挖/.test(s)||count===1)return 'day'
   if(/本周|这周|this week/.test(s))return 'calendarWeek'
   if(/本月|这个月|这月|this month/.test(s))return 'calendarMonth'
   if(/上周|上个月/.test(s))return 'unsupported'
@@ -53,7 +53,10 @@ function candleArgs(s){
 export function nniPlan(input,previous=null){
   const s=input.normalize('NFKC').toLowerCase().trim()
   if(!s || s.length>700 || /https?:\/\/|www\.|[a-z0-9]{42,}/i.test(s))return null
-  const scoped=topic.test(s)||/产出总量|现在产生|全网|挖矿收益|累计挖|我赚了多少|有多少矿工|我的矿|设备奖励|本机收益|我的挖|挖到几个|挖到多少|我挖|我的年化|挖了几个|挖了几枚|挖了几次|奖励记录|网络总产|年化收益率|本机挖|总共产出|当前产生的总量|how much did i mine/.test(s)||/现在产生的总量|累计产生|我(今天|昨天|一共|总共|累计|已经)?(挖|赚了多少)|全网挖|收益明细|我的?(?:本机|手机|心跳|累计|挖矿|今天|昨天|最近|的)*(奖励|收益)|设备.*收益|我的?(账户|资产|钱包)?(余额|钱包)|我.*(收益率|回本)|how much (have i|did i) (earn|mine)|my (reward|balance|trades|earnings)|交易流水|市场成交|全平台|活跃设备|我有多少币|我有多少钱|挖了几|累计挖|心跳收益|累计奖励|本机奖励|最近的奖励|设备成本|奖励年化/.test(s)
+  const personalMining=/我(?:的|这台|手机|本机|今天|昨天|一共|总共|累计|已经|最近)*(?:挖|赚了多少|奖励|收益|矿|年化|余额|钱包)|我有多少(?:币|钱)|本机(?:挖|奖励|收益)|设备(?:奖励|收益|成本)/
+  const ledger=/总共产出|总共挖|累计挖|产出总量|产生的?总量|现在产生|累计产生|累计奖励|网络总产|有多少矿工|交易流水|奖励记录|奖励明细|收益明细|市场成交|活跃设备|奖励年化|挖了几|昨天挖|今天挖/
+  const scoped=topic.test(s)||personalMining.test(s)||ledger.test(s)||
+    /how much (?:have i|did i) (?:earn|mine)|my (?:rewards?|balance|trades|earnings)|^总量[?。!\s]*$/.test(s)
   const follow=previous && s.length<80 && /^(那|再看|再查|还有|查下|what about |and )?(今天|昨日|昨天|前天|最?近\s*\d+\s*天|这周|本周|本月|today|yesterday|last week|我|我的|本机|全网|总共|累计|一共|明细|收益|记录|最近|价格|余额|权重|节点|换算|年化|多少|mine|network|history|total|price|balance|[0-9.]+ ?(美元|美金|usd|刀))(的收益|呢|的呢|多少|是多少|怎么样)?[?。!\s]*$/.test(s)
   if(!scoped && !follow)return null
   if(/比特币|以太坊|\bbtc\b|\beth\b|彩票|黄金|股票|基金净值|挖土|挖坑|挖掘机/.test(s) && !/nni|aic/.test(s))return null
@@ -62,7 +65,7 @@ export function nniPlan(input,previous=null){
   if(action.test(s) && !/多少|几枚|预估|模拟|试算|报价|估算|how much|quote/.test(s))return {actions:['controls']}
   const actions=new Set(), add=(...items)=>items.forEach(k=>actions.add(k))
   const personal=own.test(s.replace(/帮我|给我|为我|告诉我/g,'')), terms=income.test(s)
-  const global=/全网|全球|全平台|整个网络|所有设备|network/.test(s) || !personal&&
+  const global=/全网|全球|全平台|整个网络|所有设备|产生的?总量|网络总产|network/.test(s) || !personal&&
     (network.test(s)||/现在有多少aic|总共.*aic|aic.*一共|累计.*发币|aic.*产出/.test(s))
   const limit=Math.min(20,Number(s.match(/(\d+)\s*(?:条|期|次|笔|trades?|rewards?)/)?.[1])||5)
   const plan={actions:[],limit,period:duration(s),detail:records.test(s)}
@@ -78,10 +81,10 @@ export function nniPlan(input,previous=null){
     if(trends.test(s)){add('candles');plan.candles=candleArgs(s)}
     if(trades.test(s))add(personal?'myTrades':'trades')
     if(transfers.test(s))add('activity')
-    if(!global && (balance.test(s) || /我有多少|还剩多少/.test(s)))add('balance')
+    if((!global||personal) && (balance.test(s) || /我有多少|还剩多少/.test(s)))add('balance')
     if(devices.test(s)||/网络状态|网络统计|全网概况|network stats/.test(s))add('devices')
     if(policy.test(s))add('policy')
-    if(/总量|总发行|发行量|供应量|流通量|supply|现在有多少aic/.test(s) && !/我.*挖/.test(s))add('supply')
+    if(/总量|总发行|发行量|供应量|流通量|supply|现在有多少aic/.test(s) && (!personal||global||!terms))add('supply')
     if(global && ((!actions.size || actions.has('supply')) || /全网.*(奖励|产出|发放|总计)/.test(s)))add('network')
     if((terms && (!global||personal) && (!actions.size||personal||plan.detail||period.test(s))) ||
        /我.*挖|挖了多少|挖到多少|挖多少|我的收益/.test(s) && !global ||

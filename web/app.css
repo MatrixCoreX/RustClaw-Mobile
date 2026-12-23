@@ -290,3 +290,8 @@ header .logo,#top,.banner button{flex:none}
 #quotaNumbers{margin-top:6px;flex-wrap:wrap}
 #quotaCount{color:var(--accent);font-size:20px;font-variant-numeric:tabular-nums}
 #quotaEnable{padding-block:9px}
+
+#emptyQuota{background:var(--soft);color:var(--ink);font-size:14px;border-radius:15px;padding:10px 14px 2px;margin:5px 0 8px}
+#emptyQuota button{display:block}
+#turns details{max-width:100%;margin-top:7px;color:var(--muted);font-size:13px}
+#turns summary{font-weight:600;color:var(--accent);cursor:pointer}

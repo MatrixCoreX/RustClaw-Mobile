@@ -76,7 +76,18 @@ try {
               {site:'example.org',at:1893300000,admin:false,status:'stopped',saved:0,received:4500}];break
             case 'saveLocal':window.localShare=input;value={status:'saved',total:1,saved:1,gallery:true,bytes:1000};break
             case 'history':value=true;break
-            case 'chat':window.chatInput=input;value='Hello';break
+            case 'chat':{
+              window.chatInput=input
+              if(window.empty){
+                setTimeout(()=>window.receive(id,JSON.stringify({error:'No allowance',error_code:'daily_quota'})),10)
+                return
+              }
+              const q=input.messages.at(-1).content
+              if(input.observations)value='模型回答 '+input.observations
+              else if(q==='你好')value='Hello'
+              else value={queries:[{actions:q.includes('总量')?['supply','network']:['rewards']}]}
+              break
+            }
             case 'pulse':value=pulse;break
             case 'deviceKey':value='';break
             case 'relayEnable':
@@ -393,21 +404,30 @@ try {
     await page.locator('#input').fill('保留草稿')
     await page.locator('#askNni').click()
     assert.ok(await page.locator('.nniQuestions').evaluate(el=>el.scrollWidth<=el.clientWidth))
-    await page.getByRole('button',{name:'我挖了多少？'}).click()
-    await page.locator('#turns').getByText(/8,912.04 AIC/).waitFor()
+    await page.getByRole('button',{name:'我挖了多少？',exact:true}).click()
+    await page.locator('#turns .assistant').filter({hasText:/模型回答.*8,912.04 AIC/}).waitFor()
     assert.equal(await page.locator('#input').inputValue(),'保留草稿')
     await page.locator('#input').fill('那昨天呢？')
     await page.locator('#send').click()
-    await page.locator('#turns').getByText(/昨天已结算奖励/).waitFor()
+    await page.locator('#turns .assistant').filter({hasText:/模型回答.*昨天已结算奖励/}).waitFor()
     await page.locator('#input').fill('现在产生的总量多少')
     await page.locator('#send').click()
-    await page.locator('#turns').getByText(/56,780,000 AIC/).waitFor()
-    assert.ok(!await page.evaluate(()=>calls.includes('chat')))
+    await page.locator('#turns .assistant').filter({hasText:/模型回答.*56,780,000 AIC/}).waitFor()
+    assert.equal(await page.evaluate(()=>calls.filter(x=>x==='chat').length),6)
     await page.locator('#input').fill('你好')
     await page.locator('#send').click()
     await page.getByText('Hello',{exact:true}).waitFor()
     assert.deepEqual(await page.evaluate(()=>chatInput.messages),[{role:'user',content:'你好'}])
     assert.ok(!await page.evaluate(()=>calls.some(op=>['start','stop','bind','wallet','trade','transfer'].includes(op))))
+    await page.evaluate(()=>window.empty=true)
+    await page.locator('#input').fill('测试额度')
+    await page.locator('#send').click()
+    await page.locator('#emptyQuota').waitFor()
+    assert.equal(await page.locator('#input').inputValue(),'测试额度')
+    await page.locator('#ownModel').click()
+    await page.getByText('API Key',{exact:true}).waitFor()
+    await page.locator('#close').click()
+    assert.equal(await page.locator('#input').inputValue(),'测试额度')
     assert.deepEqual(errors,[])
     console.log('Consent and revocation, history, local media isolation, settings and balances passed at',width,colorScheme)
     await page.close()
