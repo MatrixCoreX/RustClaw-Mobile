@@ -236,7 +236,10 @@ try {
     const steps=guide.locator('ol')
     const checkGuide=async lang=>{
       const zh=lang==='zh'
-      assert.match(await guide.locator('summary').innerText(),zh?/开发者模式.*保持唤醒/:/Developer options.*Stay awake/)
+      assert.match(await guide.locator('summary').innerText(),zh?/自动锁屏.*充电/:/screen timeout.*charging/)
+      assert.match(await guide.locator('#wakeTimeout').innerText(),zh?/锁屏 → 自动锁屏/:/Lock screen → Sleep/)
+      assert.match(await guide.locator('#wakeTimeout + .micro').innerText(),zh?/永不.*最长时间/:/Never.*longest/)
+      assert.match(await steps.innerText(),zh?/开发者选项.*保持唤醒/:/Developer options.*Stay awake/)
       await steps.waitFor()
       assert.equal(await steps.locator('li').count(),3)
       assert.equal(await page.locator('#wakeBrand').inputValue(),'xiaomi')
@@ -246,6 +249,10 @@ try {
         await page.locator('#wakeBrand').selectOption(await option.getAttribute('value'))
         assert.match(await steps.innerText(),zh?/7 次/:/7 times/)
         assert.doesNotMatch(await steps.innerText(),/undefined/)
+        const path=await guide.locator('#wakeTimeout').innerText()
+        assert.match(path,zh?/设置/:/Settings/)
+        if(await option.getAttribute('value')==='huawei')assert.match(path,zh?/显示和亮度 → 休眠/:/Display & brightness → Sleep/)
+        if(await option.getAttribute('value')==='other')assert.match(path,zh?/搜索/:/Search/)
         assert.ok(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth))
       }
       await page.locator('#wakeBrand').selectOption('xiaomi')

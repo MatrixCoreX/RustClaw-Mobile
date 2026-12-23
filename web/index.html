@@ -150,16 +150,20 @@
 <span data-en="Steps">设置步骤</span>
 <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
 </span>
-<span class="wakeHint" data-en="Optional. To keep the screen on while charging, use Developer options → Stay awake.">如需充电时保持屏幕常亮，可开启开发者模式，打开「保持唤醒」。</span>
+<span class="wakeHint" data-en="Choose your phone brand for screen timeout and charging instructions.">选择手机品牌，查看如何延长自动锁屏时间或仅在充电时保持常亮。</span>
 </summary>
 <label for="wakeBrand" data-en="Phone brand">手机品牌</label>
 <select id="wakeBrand"></select>
+<h3 data-en="Keep the screen on when unplugged">不充电时也保持常亮</h3>
+<div id="wakeTimeout" aria-live="polite"></div>
+<div class="micro" data-en="Choose Never if available. If you only see time limits, choose the longest one. For continuous use while charging, follow the steps below.">有「永不」或「从不」就选它。如果只能选择时长，请选最长时间。需要持续亮屏时，可用下面的充电方式。</div>
+<h3 data-en="Stay awake while charging">仅在充电时保持常亮</h3>
 <ol>
 <li><span id="wakeVersion"></span> <span id="wakeExtra"></span> <span data-en="Stop when enabled. If prompted, unlock your phone.">看到已开启提示即可停止。如系统要求，请验证锁屏密码。</span></li>
 <li><span id="wakeOptions"></span> <span data-en="Turn on Stay awake. If it is missing, check your model’s manual.">打开「保持唤醒」（也叫「不锁定屏幕」或「充电时保持唤醒」）。</span></li>
-<li data-en="Plug in and unlock your phone. Your usual screen timeout returns when you unplug it.">接上充电器并解锁手机。拔掉电源后，屏幕会按原来的设置自动熄灭。</li>
+<li data-en="Plug in and unlock your phone. When unplugged, the screen timeout you selected applies.">接上电源并解锁手机。拔掉电源后，恢复使用上面的自动锁屏设置。</li>
 </ol>
-<p class="micro" data-en="For other phones or different menus, check the official manual for your model. No USB debugging or passcode changes needed. Lock the phone when you leave.">使用其他手机，或菜单与示例不一致时，请查阅对应机型的官方使用手册。无需开启 USB 调试或关闭锁屏密码，离开时请锁屏。</p>
+<p class="micro" data-en="If menus differ, check the official manual for your model. No USB debugging or passcode changes are needed. An always-on display only shows limited information. Lock your phone when you step away.">「息屏显示」只能显示时钟等信息。菜单不同请查阅机型的官方使用手册。无需开启 USB 调试或取消锁屏密码，离开时请手动锁屏。</p>
 </details>
 <div class="card receiver" id="receiver" hidden>
 <div class="line"><h2 data-en="Admin invites">管理员媒体任务</h2><span class="badge" data-en="Signed only">仅限签名</span></div>

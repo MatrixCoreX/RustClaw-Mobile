@@ -244,7 +244,10 @@ header .logo,#top,.banner button{flex:none}
 .wakeGuide select:focus-visible{outline:2px solid var(--accent)}
 .wakeGuide[open] .chevron{transform:rotate(180deg)}
 .wakeHint{display:block;margin-top:8px}
-.wakeGuide ol{margin:0;padding:12px 0 0 1.5em;border-top:1px solid var(--border)}
+.wakeGuide h3{margin:0 0 7px;padding-top:12px;border-top:1px solid var(--border);font-size:15px}
+#wakeTimeout{color:var(--accent);font-weight:600}
+#wakeTimeout+.micro{margin:6px 0 14px}
+.wakeGuide ol{margin:0;padding-left:1.5em}
 .wakeGuide li+li{margin-top:9px}
 .wakeGuide li::marker{color:var(--accent);font-weight:700}
 .wakeGuide p{margin:12px 0 15px}

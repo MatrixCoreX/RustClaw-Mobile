@@ -44,11 +44,27 @@ const guides=[
   ['other',['其他安卓手机','Other Android phones'],about,system]
 ]
 
+const displayTimeout=['设置 → 显示 → 屏幕超时（或休眠）','Settings → Display → Screen timeout or Sleep']
+const sleep=['设置 → 显示和亮度 → 休眠','Settings → Display & brightness → Sleep']
+const autoOff=['设置 → 显示与亮度 → 自动息屏','Settings → Display & brightness → Auto screen off']
+const timeouts={
+  xiaomi:['设置 → 锁屏 → 自动锁屏。部分版本在「息屏与锁屏」中。','Settings → Lock screen → Sleep. Some versions use Always-on display & Lock screen.'],
+  huawei:sleep,honor:sleep,oppo:autoOff,oneplus:autoOff,
+  realme:['设置 → 显示与亮度 → 自动息屏，或「显示 → 屏幕超时」。','Settings → Display & brightness → Auto screen off, or Display → Screen timeout.'],
+  vivo:['设置 → 显示与亮度 → 自动锁屏（或屏幕超时）','Settings → Display & brightness → Screen timeout or Auto-lock'],
+  samsung:['设置 → 显示 → 自动息屏（或屏幕超时）','Settings → Display → Screen timeout'],
+  google:['设置 → 显示和触控 → 屏幕超时。旧版本请在「显示」中查找。','Settings → Display & touch → Screen timeout. On older versions, look under Display.'],
+  motorola:['设置 → 显示 → 屏幕超时。部分版本需先展开「高级」。','Settings → Display → Screen timeout. On some versions, open Advanced first.'],
+  sony:displayTimeout,asus:displayTimeout,nothing:displayTimeout,lenovo:displayTimeout,lge:displayTimeout,htc:displayTimeout
+}
+const searchTimeout=['在设置中搜索「自动锁屏」「自动息屏」「休眠」或「屏幕超时」。','Search Settings for Screen timeout, Sleep, Auto screen off or Auto-lock.']
+
 export function setupWakeGuide($){
   const picker=$('wakeBrand')
   let initialized=false
   function render(){
     const [,label,path,location,note]=guides[picker.selectedIndex]
+    $('wakeTimeout').textContent=t(...(timeouts[picker.value]||searchTimeout))
     const parts=t(...path).split(' → ')
     const target=parts.pop()
     $('wakeVersion').textContent=t('以'+label[0]+'为例，进入「设置 → '+parts.join(' → ')+'」，连续点按「'+target+'」7 次。',
