@@ -89,7 +89,7 @@ function field(label,placeholder='',value='',type='text'){
   input.spellcheck=false
   add(l,input);return input
 }
-window.lockPrivate=()=>{if(secretView)close()}
+window.lockPrivate=()=>{hideSuggestions();if(secretView)close()}
 window.handleBack=()=>{
   if(dialog.open){close();return true}
   if(page!=='chat'){show('chat');return true}
@@ -193,7 +193,6 @@ async function deleteHistory(items){
     await persistHistory(items)
     history=items
     nniContext=null
-    showSuggestions(true)
     close()
     drawChat()
     $('messages').scrollTop=Math.max(0,oldTop+$('messages').scrollHeight-oldHeight)
@@ -216,7 +215,7 @@ function drawChat() {
   $('tip').textContent=ready?modelLabel()+t(' · 支持连续对话',' · Ready to chat'):t('连接大模型，开始你的第一段对话。','Connect a model to start your first conversation.')
   $('configure').hidden=ready
   $('clear').hidden=!history.length
-  showSuggestions()
+  if(busy)hideSuggestions()
   $('emptyQuota').hidden=!(state.settings.relay && exhausted)
   $('turns').replaceChildren(...history.map(m=>{
     const item=node('div',m.content,'bubble '+m.role)
@@ -279,20 +278,35 @@ async function sendQuestion(content,typed){
     if(!$('input').value){$('input').value=content;shareHint()}
     if(e.code==='daily_quota'){exhausted=true;usage=null;paintQuota()}
     else throw e
-  }finally{busy=false;chatStage='';showSuggestions(true);drawChat();await saveHistory()}
+  }finally{busy=false;chatStage='';drawChat();await saveHistory()}
 }
-function showSuggestions(refresh=false){
+function hideSuggestions(){
+  $('suggestions').hidden=true
+}
+// Only an explicit tap may open this list. Focus can also be restored by Android.
+$('input').onclick=()=>{
+  if(!state||page!=='chat'||busy||deleting||$('input').value||(state.settings.relay&&exhausted))return
   const list=$('suggestions')
-  list.hidden=page!=='chat'||busy||!!$('input').value||!!(state.settings.relay&&exhausted)
-  if(list.hidden||(!refresh&&list.childElementCount))return
   const last=Array.from(list.children,el=>el.textContent)
   list.replaceChildren(...sampleQuestions(last,nniContext).map(question=>{
     const button=node('button',question,'soft')
-    click(button,()=>sendQuestion(question,false))
+    click(button,()=>{hideSuggestions();return sendQuestion(question,false)})
     return button
   }))
+  list.hidden=false
 }
-$('input').onfocus=()=>showSuggestions(true)
+document.addEventListener('click',event=>{
+  if(event.target!==$('input'))hideSuggestions()
+})
+$('input').onblur=event=>{
+  if(!$('suggestions').contains(event.relatedTarget))hideSuggestions()
+}
+$('suggestions').onmousedown=event=>event.preventDefault()
+let chatHeight=innerHeight
+window.addEventListener('resize',()=>{
+  if(innerHeight>chatHeight+90)hideSuggestions()
+  chatHeight=innerHeight
+})
 click('send',async()=>{
   const content=$('input').value.trim()
   if(!content || busy || deleting)return
@@ -305,7 +319,7 @@ click('send',async()=>{
   }
   await sendQuestion(content,true)
 })
-$('input').oninput=()=>{const el=$('input');el.style.height='auto';el.style.height=el.scrollHeight+'px';shareHint();showSuggestions()}
+$('input').oninput=()=>{const el=$('input');el.style.height='auto';el.style.height=el.scrollHeight+'px';shareHint();hideSuggestions()}
 click('configure',settings)
 click('modelSettings',settings)
 click('ownModel',settings)
@@ -689,7 +703,7 @@ function modelLabel(){
 }
 function paintQuota(){
   const active=state.settings.relay
-  showSuggestions()
+  if(active&&exhausted)hideSuggestions()
   $('allowance').hidden=state.nodes.lab
   $('quotaEnable').hidden=!!active
   $('quotaEnable').disabled=relayBusy
@@ -830,7 +844,8 @@ function show(next) {
   }
   paintHeader(next)
   if(next!=='settings')click('top',next==='chat'?settings:next==='assets'?refreshAssets:refreshBancor)
-  if(next==='chat'){showSuggestions(true);drawChat()}
+  hideSuggestions()
+  if(next==='chat')drawChat()
   if(next==='bancor'){
     funds=null
     refreshBancor().catch(error)
@@ -965,6 +980,7 @@ const refreshChecks=setupChecks({$,click,request,node,notify,time})
 const refreshGuide=setupWakeGuide($)
 function applyLanguage(){
   setLanguage(state.language)
+  hideSuggestions()
   $('suggestions').replaceChildren()
   updates.render()
   refreshGuide(state.phoneBrand,state.manufacturer)

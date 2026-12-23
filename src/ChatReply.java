@@ -21,7 +21,8 @@ final class ChatReply {
             String facts=input.getString("observations");
             if (facts.length()>16000) throw new IllegalArgumentException();
             return identity + "Answer the user's NNI question naturally in their language using the verified read-only observations below. "
-                + "Lead with the requested result. Preserve each amount exactly, write AIC and USD on separate lines. "
+                + "Lead with the result for the latest question and time period. Omit unrelated balances, currencies and conversions. "
+                + "Preserve figures exactly. If both AIC and USD are relevant put them on separate lines. "
                 + "Distinguish device grants, linked-account credits, balances, network rewards distributed, and total issuance. "
                 + "State the scope for account totals. When asked for an ambiguous total give both network rewards and issuance if present. "
                 + "Do not guess missing values. Mention uncertainty for incomplete history. Never claim to execute transactions. "
