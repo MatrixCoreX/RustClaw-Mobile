@@ -52,10 +52,13 @@ final class MediaTask {
                 uri.getRawUserInfo()==null && uri.getRawFragment()==null && uri.toString().length()<=8192 &&
                 host.equalsIgnoreCase(uri.getRawAuthority());
         }
+        private static boolean videoHost(String host){
+            return host.endsWith(".douyinvod.com") || host.matches("v[0-9]+-dy-ov-experiment\\.zjcdn\\.com");
+        }
         // A delivery edge is valid only as a redirect of the same video from the platform's CDN.
         boolean deliveryEdge(URI from,URI next){
             if(this!=DOUYIN || !secure(from) || !secure(next) ||
-                !from.getHost().toLowerCase(Locale.ROOT).endsWith(".douyinvod.com"))return false;
+                !videoHost(from.getHost().toLowerCase(Locale.ROOT)))return false;
             String path=from.getRawPath();
             int start=path.indexOf("/video/tos/");
             return start>=0 && next.getRawPath().endsWith(path.substring(start)) &&
@@ -64,6 +67,7 @@ final class MediaTask {
         boolean accepts(URI uri,boolean media) {
             if(!secure(uri))return false;
             String host=uri.getHost().toLowerCase(Locale.ROOT);
+            if(this==DOUYIN && media && videoHost(host))return true;
             if(this==DOUYIN && host.equals("aweme.snssdk.com"))
                 return media && uri.getRawPath().matches("/aweme/v1/play(?:wm)?/") &&
                     uri.getRawQuery()!=null && uri.getRawQuery().matches("(?:[^&]+&)*video_id=[A-Za-z0-9_-]{8,128}(?:&[^&]+)*");

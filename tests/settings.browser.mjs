@@ -17,6 +17,8 @@ try {
       const pulse={active:true,confirmed:true,bound:true,time:Math.floor(Date.now()/1000),count:27,eligible:true}
       window.calls=[]
       window.Host={
+        mediaReady(){window.inboxReady=true},
+        stopAdminMedia(){window.mediaProgress('',0,0)},
         protect(){},needsAlerts(){return false},
         localMediaHost(text){
           return text.includes('MEDIA1.')?'invitation':text.includes('https://v.douyin.com/')?'v.douyin.com':''
@@ -35,7 +37,7 @@ try {
             case 'init':{
               const languageMode=sessionStorage.languageMode || 'system'
               const language=languageMode==='system' ? sessionStorage.phoneLanguage || 'zh' : languageMode
-              value={language,languageMode,mediaTarget:'f'.repeat(32),nodes,pulse,name:'Mobile',settings:{ready:false},history:'[]',
+              value={language,languageMode,adminDir:'Download/AdminMedia/',mediaTarget:'f'.repeat(32),nodes,pulse,name:'Mobile',settings:{ready:false},history:'[]',
                 askMedia:sessionStorage.media===undefined,directImport:sessionStorage.media==='true'}
               break
             }
@@ -104,7 +106,27 @@ try {
     await page.locator('#directReceive[aria-checked=true]').waitFor()
     await reopen('zh')
     assert.equal(await page.locator('#receiveMedia').innerText(),'导入任务码')
-    await page.locator('#mediaLog summary').click()
+    assert.equal(await page.locator('#adminDir').innerText(),'Download/AdminMedia/')
+    await page.locator('nav [data-tab=chat]').click()
+    await page.locator('#input').fill('保留这段草稿')
+    assert.ok(await page.evaluate(()=>window.inboxReady))
+    await page.evaluate(()=>window.mediaProgress('example.org',1,2))
+    assert.equal(await page.locator('#input').inputValue(),'保留这段草稿')
+    assert.ok(await page.locator('dialog').isHidden())
+    assert.ok(await page.locator('#input').isEditable())
+    await page.locator('#mediaBadge').click()
+    assert.ok(await page.locator('#adminProgress').isVisible())
+    assert.match(await page.locator('#adminStatus').innerText(),/1 \/ 2/)
+    assert.ok(await page.locator('#receiveMedia').isDisabled())
+    assert.ok(await page.locator('header').evaluate(el=>el.scrollWidth<=el.clientWidth))
+    if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'active-'+width+'.png')})
+    await page.locator('#stopAdmin').click()
+    await page.locator('#mediaBadge').waitFor({state:'hidden'})
+    assert.ok(await page.locator('#receiveMedia').isEnabled())
+    await page.locator('nav [data-tab=chat]').click()
+    assert.equal(await page.locator('#input').inputValue(),'保留这段草稿')
+    await page.locator('#input').fill('')
+    await page.locator('nav [data-tab=settings]').click()
     await page.locator('.mediaRecord').first().waitFor()
     assert.equal(await page.locator('.mediaRecord').count(),2)
     assert.match(await page.locator('#mediaRecords').innerText(),/31 KB/)

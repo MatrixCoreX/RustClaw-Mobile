@@ -30,6 +30,12 @@ public final class Main extends Activity {
         if(req==902 && unlockPending) unlockResult(result==RESULT_OK);
     }
     private Client client;
+    private final MediaInbox inbox=new MediaInbox(this);
+    boolean foreground(){return visible && !isFinishing() && !isDestroyed();}
+    void mediaProgress(String site,int index,int total){
+        if(!isDestroyed())web.evaluateJavascript("if(window.mediaProgress)mediaProgress("+
+            JSONObject.quote(site)+","+index+","+total+")",null);
+    }
     private static final String ORIGIN = "https://appassets.androidplatform.net/";
 
     @Override public void onCreate(Bundle state) {
@@ -73,6 +79,15 @@ public final class Main extends Activity {
         });
         web.addJavascriptInterface(new Bridge(), "Host");
         web.loadUrl(ORIGIN + "index.html");
+        if(state==null)inbox.receive(getIntent());
+    }
+    @Override protected void onNewIntent(android.content.Intent intent){
+        super.onNewIntent(intent);
+        inbox.receive(intent);
+    }
+    @Override public void onWindowFocusChanged(boolean focused){
+        super.onWindowFocusChanged(focused);
+        if(focused)inbox.startPending();
     }
 
     @Override public void onConfigurationChanged(android.content.res.Configuration config) {
@@ -86,11 +101,10 @@ public final class Main extends Activity {
             return LocalShare.inspect(message);
         }
         @JavascriptInterface public void receiveMedia() {
-            runOnUiThread(()->{
-                if(visible && !isFinishing() && !isDestroyed())
-                    startActivity(new android.content.Intent(Main.this,MediaActivity.class));
-            });
+            runOnUiThread(()->{if(foreground())inbox.paste();});
         }
+        @JavascriptInterface public void mediaReady(){runOnUiThread(inbox::ready);}
+        @JavascriptInterface public void stopAdminMedia(){runOnUiThread(inbox::stop);}
         @JavascriptInterface public String appearance() throws org.json.JSONException {
             return new Appearance(Main.this).json();
         }
@@ -152,6 +166,7 @@ public final class Main extends Activity {
     @Override protected void onResume() {
         visible=true;
         super.onResume();
+        inbox.startPending();
         // Some devices keep the WebView alive while the user changes the system language.
         web.evaluateJavascript("if(window.refreshSystemLanguage)refreshSystemLanguage("
             + JSONObject.quote(UiText.language(this)) + ");if(window.resumeAssets)resumeAssets()",null);
@@ -176,7 +191,12 @@ public final class Main extends Activity {
         web.evaluateJavascript("if(window.lockPrivate)lockPrivate()", null);
         super.onPause();
     }
+    @Override protected void onStop(){
+        inbox.stop();
+        super.onStop();
+    }
     @Override public void onDestroy() {
+        inbox.stop();
         client.stopLocalDownload();
         pool.shutdownNow();
         web.removeJavascriptInterface("Host");

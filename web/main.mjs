@@ -140,6 +140,7 @@ function localResult(r){
   const reasons={
     busy:t('另一项下载正在进行，请稍后再试。','Another download is in progress. Try again later.'),
     unavailable:t('没有找到公开原文件。作品可能需要登录或不支持此格式。','No public original found. The post may require login or use an unsupported format.'),
+    tooLarge:t('文件超出下载上限。单个视频最多 180 MB，图片 24 MB，每次共 200 MB。','Size limit exceeded. Up to 180 MB per video, 24 MB per image and 200 MB per task.'),
     stopped:t('下载已停止。','Download stopped.'),
     partial:t('部分文件未能保存。','Some files could not be saved.'),
     failed:t('下载未完成，请检查网络、链接和存储空间。','Download incomplete. Check the network, link and free space.')
@@ -752,7 +753,26 @@ function show(next) {
     },3500)
   }
 }
-let mediaRead=0
+let mediaRead=0, adminTask=null
+function paintAdminTask(){
+  $('mediaBadge').hidden=$('adminProgress').hidden=!adminTask
+  $('receiveMedia').disabled=!!adminTask
+  if(!adminTask)return
+  const {site,index,total}=adminTask
+  const progress=total?t('下载 ','Saving ')+index+' / '+total:t('解析中','Reading post')
+  $('adminStatus').textContent=site+' · '+progress
+}
+window.mediaProgress=(site,index,total)=>{
+  adminTask=site?{site,index,total}:null
+  paintAdminTask()
+  refreshMediaLog()
+}
+click('mediaBadge',()=>{
+  show('settings')
+  $('mediaLog').open=true
+  $('receiver').scrollIntoView({block:'start'})
+})
+click('stopAdmin',()=>Host.stopAdminMedia())
 async function refreshMediaLog(){
   if(page!=='settings' || !$('mediaLog').open)return
   const current=++mediaRead
@@ -761,7 +781,8 @@ async function refreshMediaLog(){
     if(current!==mediaRead)return
     const states={
       running:t('下载中','Saving'),saved:t('已保存','Saved'),failed:t('失败','Failed'),
-      stopped:t('已停止','Stopped'),partial:t('部分保存','Partial'),interrupted:t('已中断','Interrupted')
+      stopped:t('已停止','Stopped'),partial:t('部分保存','Partial'),interrupted:t('已中断','Interrupted'),
+      tooLarge:t('超出大小限制','Size limit exceeded'),unavailable:t('没有公开原文件','No public file')
     }
     const entries=rows.map(row=>{
       const card=node('div','','mediaRecord')
@@ -785,6 +806,7 @@ function paintMediaAccess(){
 }
 async function directImport(allow){
   state.directImport=await request('directImport',{allow})
+  if(!state.directImport)Host.stopAdminMedia()
   state.askMedia=false
   paintMediaAccess()
   if(dialog.open)close()
@@ -792,7 +814,7 @@ async function directImport(allow){
 function mediaConsent(){
   sheet(t('允许管理员媒体任务？','Allow admin invitations?'))
   add(node('p',t('开启后，分享或导入发给本机的签名任务码，会直接开始下载，不再逐次询问。每次最多 32 个文件、200 MB。来源网站会看到你的出口 IP，文件只保存在本机。','A signed invitation for this phone starts a download when shared or imported here, without a second prompt. Each can save up to 32 files and download 200 MB. The site sees your public IP. Files stay on this phone.')))
-  add(node('p',t('你可以停止下载，在设置里查看调用记录或关闭授权。','You can stop downloads, review activity or disable access in Settings.'),'micro'))
+  add(node('p',t('下载时可以继续聊天，离开应用会停止任务。可在设置里查看调用记录、停止下载或关闭授权。','You can chat during downloads. Leaving the app stops the task. Review activity, stop downloads or turn off access in Settings.'),'micro'))
   action(t('同意并开启','Allow and enable'),()=>directImport(true))
   action(t('暂不开启','Leave off'),()=>directImport(false),'soft')
 }
@@ -850,6 +872,7 @@ function applyLanguage(){
   for(const [el,zh] of labels)el.textContent=t(zh,el.dataset.en)
   for(const [el,zh] of aria)el.setAttribute('aria-label',t(zh,el.dataset.enAria))
   $('input').placeholder=t('输入消息或粘贴媒体链接…',$('input').dataset.enPlaceholder)
+  paintAdminTask()
   shareHint()
   $('notice').hidden=true
 }
@@ -883,6 +906,7 @@ async function init(){
   state=await request('init')
   if(/^[a-f0-9]{32}$/.test(state.mediaTarget)){
     $('mediaTarget').textContent=state.mediaTarget
+    $('adminDir').textContent=state.adminDir
     paintMediaAccess()
     $('receiver').hidden=false
   }
@@ -892,6 +916,7 @@ async function init(){
   for(const b of document.querySelectorAll('nav button'))click(b,()=>show(b.dataset.tab))
   show(page)
   document.documentElement.dataset.ready=''
+  Host.mediaReady()
   if(state.askMedia){
     mediaConsent()
     // A system activity restart is not a decision. Persist only a user choice or dismissal.

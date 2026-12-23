@@ -21,7 +21,9 @@ import javax.net.ssl.HttpsURLConnection;
 final class MediaTransfer {
     interface Progress { void update(int done,int count); }
     static final class Missing extends IOException {}
-    static final AtomicBoolean BUSY=new AtomicBoolean();
+    static final class TooLarge extends IOException {}
+    static final AtomicBoolean LOCAL_BUSY=new AtomicBoolean(), ADMIN_BUSY=new AtomicBoolean();
+    static final String ADMIN_DIR=Environment.DIRECTORY_DOWNLOADS+"/AdminMedia/";
     private static final long MB=1_000_000;
     private final Context app;
     private final URI share;
@@ -70,7 +72,7 @@ final class MediaTransfer {
     }
     private void fetch(HttpsURLConnection c,OutputStream output,long limit) throws IOException {
         long size=c.getContentLengthLong();
-        if(size>limit || size>remaining)throw new IOException();
+        if(size>limit || size>remaining)throw new TooLarge();
         long n=0;
         try(InputStream input=c.getInputStream()){
             byte[] buf=new byte[32768];
@@ -78,7 +80,7 @@ final class MediaTransfer {
                 check();
                 remaining-=r;
                 n+=r;
-                if(n>limit || remaining<0)throw new IOException();
+                if(n>limit || remaining<0)throw new TooLarge();
                 output.write(buf,0,r);
             }
         }
@@ -137,13 +139,13 @@ final class MediaTransfer {
         }
         check();
     }
-    private void publish(File file,String mime,int index) throws IOException {
+    private void publish(File file,String mime,int index,boolean admin) throws IOException {
         boolean video=mime.startsWith("video/");
         String directory=video?Environment.DIRECTORY_MOVIES:Environment.DIRECTORY_PICTURES;
         String name="Media_"+fileID.substring(0,12)+String.format(Locale.ROOT,"_%02d.",index)
             + ("image/jpeg".equals(mime)?"jpg":mime.substring(mime.indexOf('/')+1));
         if(Build.VERSION.SDK_INT<29){
-            File parent=app.getExternalFilesDir(directory);
+            File parent=app.getExternalFilesDir(admin?ADMIN_DIR:directory);
             if(parent==null)throw new IOException();
             File out=new File(parent,name);
             if(!out.createNewFile())throw new IOException();
@@ -155,9 +157,11 @@ final class MediaTransfer {
         ContentValues values=new ContentValues();
         values.put(MediaStore.MediaColumns.DISPLAY_NAME,name);
         values.put(MediaStore.MediaColumns.MIME_TYPE,mime);
-        values.put(MediaStore.MediaColumns.RELATIVE_PATH,directory+"/Media/");
+        values.put(MediaStore.MediaColumns.RELATIVE_PATH,admin?ADMIN_DIR:directory+"/Media/");
         values.put(MediaStore.MediaColumns.IS_PENDING,1);
-        Uri entry=resolver.insert(video?MediaStore.Video.Media.EXTERNAL_CONTENT_URI:MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);
+        Uri collection=admin?MediaStore.Downloads.EXTERNAL_CONTENT_URI:
+            (video?MediaStore.Video.Media.EXTERNAL_CONTENT_URI:MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+        Uri entry=resolver.insert(collection,values);
         if(entry==null)throw new IOException();
         boolean done=false;
         try{
@@ -172,13 +176,19 @@ final class MediaTransfer {
         MediaLog.begin(app,fileID,source.pages[0],admin);
         String outcome="failed";
         try{
-            download();
+            download(admin);
             outcome=saved==total?"saved":"partial";
+        }catch(TooLarge e){
+            outcome=saved>0?"partial":"tooLarge";
+            throw e;
+        }catch(Missing e){
+            outcome="unavailable";
+            throw e;
         }finally{
             MediaLog.finish(app,fileID,stopped?"stopped":outcome,saved,200*MB-remaining);
         }
     }
-    private void download() throws Exception {
+    private void download(boolean admin) throws Exception {
         check();
         List<MediaPage.Item> items=resolve();
         if(items.isEmpty())throw new Missing();
@@ -196,7 +206,7 @@ final class MediaTransfer {
                 check();
                 String mime=verify(file,item);
                 check();
-                publish(file,mime,i+1);
+                publish(file,mime,i+1,admin);
                 bytes+=file.length();
                 saved++;
             }catch(IOException | RuntimeException failure){

@@ -9,16 +9,13 @@
         <service android:name="one.matrixai.mobile.Pulse" android:foregroundServiceType="specialUse" android:exported="false">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled signed NNI presence with a persistent stop control"/>
         </service>
-        <activity android:name="one.matrixai.mobile.MediaActivity" android:exported="true"
-            android:excludeFromRecents="true" android:configChanges="orientation|screenSize|keyboardHidden">
+        <activity android:name="one.matrixai.mobile.Main" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="text/plain"/>
             </intent-filter>
-        </activity>
-        <activity android:name="one.matrixai.mobile.Main" android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

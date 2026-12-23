@@ -29,7 +29,7 @@ final class Client {
     private JSONObject saveLocal(String text) throws Exception {
         URI share=LocalShare.parse(text);
         if(share==null)throw new IllegalArgumentException();
-        if(!MediaTransfer.BUSY.compareAndSet(false,true))return new JSONObject().put("status","busy");
+        if(!MediaTransfer.LOCAL_BUSY.compareAndSet(false,true))return new JSONObject().put("status","busy");
         try{
             MediaTransfer current=new MediaTransfer(app,share,(i,n)->{});
             localDownload=current;
@@ -38,11 +38,12 @@ final class Client {
                 current.run(false);
                 status=current.saved==current.total?"saved":"partial";
             }catch(MediaTransfer.Missing e){status="unavailable";}
+            catch(MediaTransfer.TooLarge e){status=current.saved>0?"partial":"tooLarge";}
             catch(Exception e){status=current.cancelled()?"stopped":"failed";}
             return new JSONObject().put("status",status).put("total",current.total)
                 .put("saved",current.saved).put("bytes",current.bytes)
                 .put("gallery",android.os.Build.VERSION.SDK_INT>=29);
-        }finally{localDownload=null;MediaTransfer.BUSY.set(false);}
+        }finally{localDownload=null;MediaTransfer.LOCAL_BUSY.set(false);}
     }
 
     Client(Context app, Vault vault, boolean lab, String label) {
@@ -201,11 +202,13 @@ final class Client {
         case "directImport":
             if(!app.getSharedPreferences("media_receiver",0).edit()
                 .putBoolean("directImport",data.getBoolean("allow")).commit())throw new IllegalStateException();
-            return MediaActivity.directImport(app);
+            return MediaInbox.directImport(app);
         case "init": return new JSONObject().put("name",label).put("language",UiText.language(app))
-            .put("directImport",MediaActivity.directImport(app))
+            .put("directImport",MediaInbox.directImport(app))
+            .put("adminDir",android.os.Build.VERSION.SDK_INT>=29?MediaTransfer.ADMIN_DIR:
+                "Android/data/"+app.getPackageName()+"/files/"+MediaTransfer.ADMIN_DIR)
             .put("askMedia",!app.getSharedPreferences("media_receiver",0).contains("directImport"))
-            .put("languageMode",UiText.languageMode(app)).put("mediaTarget",MediaActivity.target(app)).put("settings",publicSettings())
+            .put("languageMode",UiText.languageMode(app)).put("mediaTarget",MediaInbox.target(app)).put("settings",publicSettings())
             .put("history",vault.read("history")).put("address",vault.read("address"))
             .put("owner",vault.read("owner")).put("pulse",Pulse.status(app,vault)).put("nodes",nodes.list());
         case "checkNode":
@@ -229,7 +232,7 @@ final class Client {
                 throw new Warning("无法保存语言设置，请重试");
             return UiText.language(app);
         case "copyMediaTarget":
-            String target=MediaActivity.target(app);
+            String target=MediaInbox.target(app);
             if(target.isEmpty())throw new Warning("无法获取本机标识");
             app.getSystemService(android.content.ClipboardManager.class)
                 .setPrimaryClip(android.content.ClipData.newPlainText("Receiver",target));

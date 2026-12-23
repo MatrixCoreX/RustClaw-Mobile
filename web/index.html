@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="app.css"><title>移动助手</title>
 </head><body>
 <header><span class="logo"><i></i><i></i></span><strong id="title">移动助手</strong>
+<button id="mediaBadge" class="soft" data-en="Saving…" hidden>下载中</button>
 <button id="top" class="link"></button></header>
 <main>
 <section id="chat">
@@ -107,7 +108,12 @@
 <p class="micro" data-en="Share this ID with the administrator to receive signed media invitations. Personal downloads in Chat are separate.">将本机接收码发给管理员，接收签名任务。自己下载请在对话中发送链接。</p>
 <div class="line"><code id="mediaTarget"></code><button class="link" id="copyReceiver" data-en="Copy ID">复制接收码</button></div>
 <button class="line" id="directReceive" role="switch" aria-checked="false" aria-describedby="directNote"><span data-en="Allow admin invites">允许管理员任务</span><i aria-hidden="true"></i></button>
-<p class="micro" id="directNote" data-en="Signed invitations shared or imported here start without a second prompt. You can stop downloads or turn this off.">开启后，分享或导入有效任务码即可保存，不再逐次询问。可以停止下载或随时关闭。</p>
+<p class="micro" id="directNote" data-en="Valid invitations start on import. Keep the app open. You can chat while files download.">导入有效任务码后自动保存。下载时可以继续聊天，离开应用会停止任务。</p>
+<p class="micro"><span data-en="Save folder">保存目录</span> · <code id="adminDir"></code></p>
+<div id="adminProgress" class="line" hidden>
+<div role="status"><b data-en="In progress">正在执行</b><small id="adminStatus"></small></div>
+<button class="link" id="stopAdmin" data-en="Stop">停止</button>
+</div>
 <button class="wide soft" id="receiveMedia" data-en="Import invitation">导入任务码</button>
 </div>
 <details class="card mediaLog" id="mediaLog">

@@ -8,7 +8,7 @@ import org.json.JSONObject;
 /** Installation-local activity, not a billing record. No full links, device IDs or signatures. */
 final class MediaLog {
     private static final int LIMIT=50;
-    private static String active;
+    private static final java.util.Set<String> active=new java.util.HashSet<>();
     private static SharedPreferences prefs(Context context){
         return context.getSharedPreferences("media_activity",0);
     }
@@ -23,18 +23,27 @@ final class MediaLog {
         JSONArray previous=read(context), next=new JSONArray();
         next.put(new JSONObject().put("id",id).put("at",System.currentTimeMillis()/1000)
             .put("site",site).put("admin",admin).put("status","running"));
-        for(int i=0;i<previous.length() && i<LIMIT-1;i++)next.put(previous.getJSONObject(i));
+        for(int i=0;i<previous.length();i++){
+            JSONObject row=previous.getJSONObject(i);
+            if(next.length()<LIMIT || active.contains(row.getString("id")))next.put(row);
+        }
+        for(int i=next.length()-1;next.length()>LIMIT && i>0;i--)
+            if(!active.contains(next.getJSONObject(i).getString("id")))next.remove(i);
         store(context,next);
-        active=id;
+        active.add(id);
     }
     static synchronized void finish(Context context,String id,String status,int saved,long received) throws Exception {
         try{
             JSONArray rows=read(context);
-            JSONObject first=rows.getJSONObject(0);
-            if(!id.equals(first.getString("id")))throw new IllegalStateException();
-            first.put("status",status).put("saved",saved).put("received",received);
-            store(context,rows);
-        }finally{active=null;}
+            for(int i=0;i<rows.length();i++){
+                JSONObject row=rows.getJSONObject(i);
+                if(!id.equals(row.getString("id")))continue;
+                row.put("status",status).put("saved",saved).put("received",received);
+                store(context,rows);
+                return;
+            }
+            throw new IllegalStateException();
+        }finally{active.remove(id);}
     }
     static synchronized JSONArray list(Context context) throws Exception {
         JSONArray rows=read(context);
@@ -42,7 +51,7 @@ final class MediaLog {
             JSONObject row=rows.getJSONObject(i);
             String id=row.getString("id");
             row.remove("id");
-            if("running".equals(row.getString("status")) && !id.equals(active))row.put("status","interrupted");
+            if("running".equals(row.getString("status")) && !active.contains(id))row.put("status","interrupted");
         }
         return rows;
     }

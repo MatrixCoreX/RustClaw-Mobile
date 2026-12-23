@@ -67,6 +67,9 @@ public class MediaTest {
         check(!task.source.accepts(URI.create("https://www.xiaohongshu.com/"),true));
         check(!task.source.accepts(URI.create("https://localhost/"),true));
         check(task.source.accepts(URI.create("https://v.douyinvod.com/file"),true));
+        URI edgeVideo=URI.create("https://v5-dy-ov-experiment.zjcdn.com/video/tos/cn/file");
+        check(task.source.accepts(edgeVideo,true) && !task.source.accepts(edgeVideo,false));
+        check(!task.source.accepts(URI.create("https://unrelated.zjcdn.com/file"),true));
         String mobile="https://www.iesdouyin.com/share/video/123/";
         check(task.source.page(URI.create(SHARE+"?share=abc")).toString().equals(mobile));
         check(task.source.page(URI.create(shortLink)).toString().equals(shortLink));
