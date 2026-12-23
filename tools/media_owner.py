@@ -23,7 +23,7 @@ def encode(raw):
 def issue(target, share):
     target = target.strip().lower()
     if not re.fullmatch('[0-9a-f]{32}', target):
-        raise ValueError('请复制手机「设置 → 媒体接收」中的 32 位接收码。')
+        raise ValueError('请复制手机「设置 → 管理员媒体任务」中的 32 位接收码。')
     urls = re.findall(r'https://[^\s<>"，。！？、【】《》“”]+', share)
     if len(urls) != 1:
         raise ValueError('每次请提供一条含 HTTPS 链接的分享文案。')

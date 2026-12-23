@@ -19,6 +19,31 @@ final class Client {
     final HeartbeatNodes nodes;
     private final String label;
     private final Context app;
+    private volatile MediaTransfer localDownload;
+
+    void stopLocalDownload(){
+        MediaTransfer current=localDownload;
+        if(current!=null)current.cancel();
+    }
+
+    private JSONObject saveLocal(String text) throws Exception {
+        URI share=LocalShare.parse(text);
+        if(share==null)throw new IllegalArgumentException();
+        if(!MediaTransfer.BUSY.compareAndSet(false,true))return new JSONObject().put("status","busy");
+        try{
+            MediaTransfer current=new MediaTransfer(app,share,(i,n)->{});
+            localDownload=current;
+            String status;
+            try {
+                current.run(false);
+                status=current.saved==current.total?"saved":"partial";
+            }catch(MediaTransfer.Missing e){status="unavailable";}
+            catch(Exception e){status=current.cancelled()?"stopped":"failed";}
+            return new JSONObject().put("status",status).put("total",current.total)
+                .put("saved",current.saved).put("bytes",current.bytes)
+                .put("gallery",android.os.Build.VERSION.SDK_INT>=29);
+        }finally{localDownload=null;MediaTransfer.BUSY.set(false);}
+    }
 
     Client(Context app, Vault vault, boolean lab, String label) {
         this.app = app; this.vault = vault; this.lab = lab; this.label = label;
@@ -153,6 +178,7 @@ final class Client {
         JSONArray turns = input.getJSONArray("messages"), messages = new JSONArray();
         for (int i=Math.max(0,turns.length()-19); i<turns.length(); i++) {
             JSONObject m = turns.getJSONObject(i);
+            if(m.optBoolean("local",false))continue;
             String text = m.getString("content");
             if (text.length()>24000) text=text.substring(0,24000);
             messages.put(new JSONObject().put("role",m.getString("role").equals("assistant")?"assistant":"user").put("content",text));
@@ -169,7 +195,16 @@ final class Client {
 
     Object call(String op, JSONObject data) throws Exception {
         switch (op) {
+        case "saveLocal":return saveLocal(data.getString("share"));
+        case "stopLocal":stopLocalDownload();return true;
+        case "mediaLog":return MediaLog.list(app);
+        case "directImport":
+            if(!app.getSharedPreferences("media_receiver",0).edit()
+                .putBoolean("directImport",data.getBoolean("allow")).commit())throw new IllegalStateException();
+            return MediaActivity.directImport(app);
         case "init": return new JSONObject().put("name",label).put("language",UiText.language(app))
+            .put("directImport",MediaActivity.directImport(app))
+            .put("askMedia",!app.getSharedPreferences("media_receiver",0).contains("directImport"))
             .put("languageMode",UiText.languageMode(app)).put("mediaTarget",MediaActivity.target(app)).put("settings",publicSettings())
             .put("history",vault.read("history")).put("address",vault.read("address"))
             .put("owner",vault.read("owner")).put("pulse",Pulse.status(app,vault)).put("nodes",nodes.list());

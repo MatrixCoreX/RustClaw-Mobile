@@ -18,6 +18,9 @@ try {
       window.calls=[]
       window.Host={
         protect(){},needsAlerts(){return false},
+        localMediaHost(text){
+          return text.includes('MEDIA1.')?'invitation':text.includes('https://v.douyin.com/')?'v.douyin.com':''
+        },
         appearance(){
           const {palette='console',mode='system'}=JSON.parse(sessionStorage.appearance || '{}')
           const dark=mode==='dark' || (mode==='system' && matchMedia('(prefers-color-scheme:dark)').matches)
@@ -32,7 +35,8 @@ try {
             case 'init':{
               const languageMode=sessionStorage.languageMode || 'system'
               const language=languageMode==='system' ? sessionStorage.phoneLanguage || 'zh' : languageMode
-              value={language,languageMode,mediaTarget:'f'.repeat(32),nodes,pulse,name:'Mobile',settings:{ready:false},history:'[]'}
+              value={language,languageMode,mediaTarget:'f'.repeat(32),nodes,pulse,name:'Mobile',settings:{ready:false},history:'[]',
+                askMedia:sessionStorage.media===undefined,directImport:sessionStorage.media==='true'}
               break
             }
             case 'heartbeatNode':
@@ -47,6 +51,12 @@ try {
               sessionStorage.languageMode=input.language
               value=input.language==='system' ? sessionStorage.phoneLanguage || 'zh' : input.language
               break
+            case 'directImport':sessionStorage.media=String(input.allow);value=input.allow;break
+            case 'mediaLog':value=[{site:'example.org',at:1893400000,admin:true,status:'saved',saved:1,received:31000},
+              {site:'example.org',at:1893300000,admin:false,status:'stopped',saved:0,received:4500}];break
+            case 'saveLocal':window.localShare=input;value={status:'saved',total:1,saved:1,gallery:true,bytes:1000};break
+            case 'history':value=true;break
+            case 'chat':window.chatInput=input;value='Hello';break
             case 'pulse':value=pulse;break
             case 'deviceKey':value='';break
             case 'relayEnable':
@@ -62,6 +72,9 @@ try {
       }
     })
     await page.goto(url)
+    await page.getByText('暂不开启',{exact:true}).waitFor()
+    if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'intro-'+width+'.png')})
+    await page.getByText('暂不开启',{exact:true}).click()
     await page.locator('nav [data-tab=chat][aria-current=page]').waitFor()
     await page.locator('nav [data-tab=settings]').click()
     const checkLanguage=async(mode,lang)=>{
@@ -79,7 +92,34 @@ try {
     }
     await checkLanguage('system','zh-CN')
     assert.equal(await page.locator('#mediaTarget').innerText(),'f'.repeat(32))
-    assert.equal(await page.locator('#receiveMedia').innerText(),'验证任务码')
+    assert.ok(await page.locator('#receiveMedia').isHidden())
+    const direct=page.locator('#directReceive')
+    assert.equal(await direct.getAttribute('aria-checked'),'false')
+    await direct.click()
+    assert.equal(await direct.getAttribute('aria-checked'),'false')
+    await page.locator('#close').click()
+    assert.equal(await direct.getAttribute('aria-checked'),'false')
+    await direct.click()
+    await page.getByText('同意并开启',{exact:true}).click()
+    await page.locator('#directReceive[aria-checked=true]').waitFor()
+    await reopen('zh')
+    assert.equal(await page.locator('#receiveMedia').innerText(),'导入任务码')
+    await page.locator('#mediaLog summary').click()
+    await page.locator('.mediaRecord').first().waitFor()
+    assert.equal(await page.locator('.mediaRecord').count(),2)
+    assert.match(await page.locator('#mediaRecords').innerText(),/31 KB/)
+    if(process.env.SCREEN_DIR){
+      await page.locator('#receiver').evaluate(el=>el.scrollIntoView({block:'start'}))
+      await page.screenshot({path:resolve(process.env.SCREEN_DIR,'log-'+width+'.png')})
+    }
+    await page.locator('#mediaLog summary').click()
+    await direct.click()
+    await page.getByText(/不影响心跳奖励/).waitFor()
+    assert.equal(await page.locator('#heading').innerText(),'关闭会影响任务收益')
+    assert.match(await page.locator('#form').innerText(),/收益功能上线后/)
+    if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'disable-'+width+'.png')})
+    await page.getByText('确认关闭',{exact:true}).click()
+    await page.locator('#directReceive[aria-checked=false]').waitFor()
     assert.equal(await page.locator('#receiver input').count(),0)
     const guide=page.locator('.wakeGuide')
     const steps=guide.locator('ol')
@@ -103,7 +143,7 @@ try {
     await page.evaluate(()=>window.refreshSystemLanguage('en'))
     await checkLanguage('system','en-US')
     await checkGuide('en')
-    assert.equal(await page.locator('#receiveMedia').innerText(),'Verify invitation')
+    assert.equal(await page.locator('#receiveMedia').textContent(),'Import invitation')
     assert.ok(await page.locator('#receiver').evaluate(el=>el.scrollWidth<=el.clientWidth))
     await guide.locator('summary').click()
     assert.ok(await steps.isHidden())
@@ -219,9 +259,24 @@ try {
     await page.locator('[data-language=zh]').click()
     await page.getByText('NNI 心跳节点',{exact:true}).waitFor()
     await page.getByText('98 / 100 次',{exact:true}).waitFor()
+    await page.locator('nav [data-tab=chat]').click()
+    const share='复制这条分享 https://v.douyin.com/abc/ 打开应用'
+    await page.locator('#input').fill('MEDIA1.test.signature')
+    await page.locator('#send').click()
+    assert.ok(!await page.evaluate(()=>calls.includes('chat')||calls.includes('saveLocal')))
+    await page.locator('#input').fill(share)
+    assert.equal(await page.locator('#send').innerText(),'保存')
+    await page.locator('#send').click()
+    await page.getByText(/已保存 1 \/ 1/).waitFor()
+    assert.deepEqual(await page.evaluate(()=>localShare),{share})
+    assert.ok(!await page.evaluate(()=>calls.includes('chat')))
+    await page.locator('#input').fill('你好')
+    await page.locator('#send').click()
+    await page.getByText('Hello',{exact:true}).waitFor()
+    assert.deepEqual(await page.evaluate(()=>chatInput.messages),[{role:'user',content:'你好'}])
     assert.ok(!await page.evaluate(()=>calls.some(op=>['start','stop','bind','wallet','trade','transfer'].includes(op))))
     assert.deepEqual(errors,[])
-    console.log('Wake guide, system language, overrides, appearance, settings, quota and separate currency rows passed at',width,colorScheme)
+    console.log('Consent and revocation, history, local media isolation, settings and balances passed at',width,colorScheme)
     await page.close()
   }
 } finally {await browser.close()}

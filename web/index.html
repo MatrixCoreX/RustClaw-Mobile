@@ -13,7 +13,8 @@
 <h1 data-en="What’s on your mind?">今天想聊些什么？</h1>
 <p id="tip">连接大模型，开始你的第一段对话。</p><button id="configure" data-en="Set up a model">配置大模型</button></div>
 <div id="turns"></div></div>
-<div class="composer"><textarea rows="1" placeholder="输入消息…" data-en-placeholder="Message…" maxlength="8000" id="input"></textarea>
+<div class="micro" id="shareHint" hidden></div>
+<div class="composer"><textarea rows="1" placeholder="输入消息或粘贴媒体链接…" data-en-placeholder="Message or paste a media link…" maxlength="8000" id="input"></textarea>
 <button id="send" aria-label="发送" data-en-aria="Send"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button></div>
 <button id="clear" class="muted" data-en="Clear local chat">清空本机对话</button>
 </section>
@@ -102,11 +103,18 @@
 <p class="micro" data-en="No USB debugging or passcode changes needed. Lock your phone when you step away.">无需关闭锁屏密码或开启 USB 调试。离开时请锁屏。</p>
 </details>
 <div class="card receiver" id="receiver" hidden>
-<div class="line"><h2 data-en="Receive media">媒体接收</h2><span class="badge" data-en="Owner-signed">仅管理员签发</span></div>
-<p class="micro" data-en="Give the owner your receiving ID. Check each invitation before saving public photos or videos on this phone. No files are sent back.">将本机接收码发给管理员。每次接收前由你确认，图片和视频只保存在本机，不会回传。</p>
+<div class="line"><h2 data-en="Admin invites">管理员媒体任务</h2><span class="badge" data-en="Signed only">仅限签名</span></div>
+<p class="micro" data-en="Share this ID with the administrator to receive signed media invitations. Personal downloads in Chat are separate.">将本机接收码发给管理员，接收签名任务。自己下载请在对话中发送链接。</p>
 <div class="line"><code id="mediaTarget"></code><button class="link" id="copyReceiver" data-en="Copy ID">复制接收码</button></div>
-<button class="wide soft" id="receiveMedia" data-en="Verify invitation">验证任务码</button>
+<button class="line" id="directReceive" role="switch" aria-checked="false" aria-describedby="directNote"><span data-en="Allow admin invites">允许管理员任务</span><i aria-hidden="true"></i></button>
+<p class="micro" id="directNote" data-en="Signed invitations shared or imported here start without a second prompt. You can stop downloads or turn this off.">开启后，分享或导入有效任务码即可保存，不再逐次询问。可以停止下载或随时关闭。</p>
+<button class="wide soft" id="receiveMedia" data-en="Import invitation">导入任务码</button>
 </div>
+<details class="card mediaLog" id="mediaLog">
+<summary class="line"><b data-en="Download activity">调用记录</b><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+<p class="micro" data-en="Last 50 downloads on this phone. Sizes show received file and page data, not carrier billing.">本机最近 50 次下载。数据量统计收到的网页和文件内容，实际流量以运营商为准。</p>
+<div id="mediaRecords" role="status"></div>
+</details>
 <div class="card allowance" id="allowance" hidden>
 <div class="line"><h2 data-en="LLM allowance">LLM 用量</h2><button class="link" id="quotaRefresh" data-en="Refresh" hidden>刷新</button></div>
 <div class="line" id="quotaNumbers" hidden><span class="micro" data-en="Left today">今日剩余</span><strong id="quotaCount"></strong></div>

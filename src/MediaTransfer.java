@@ -13,25 +13,29 @@ import android.os.SystemClock;
 import android.provider.MediaStore;
 import java.io.*;
 import java.net.*;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import javax.net.ssl.HttpsURLConnection;
 
 /** One foreground, local-only transfer. No account headers, cookies or executable output. */
 final class MediaTransfer {
     interface Progress { void update(int done,int count); }
     static final class Missing extends IOException {}
-    private static final long MB=1024L*1024;
+    static final AtomicBoolean BUSY=new AtomicBoolean();
+    private static final long MB=1_000_000;
     private final Context app;
-    private final MediaTask task;
+    private final URI share;
+    private final MediaTask.Source source;
+    private final String fileID=UUID.randomUUID().toString().replace("-","");
     private final Progress progress;
     private volatile boolean stopped;
     private final long deadline=SystemClock.elapsedRealtime()+300000;
     private long remaining=200*MB;
-    int saved,total;
+    volatile int saved,total;
+    long bytes;
 
-    MediaTransfer(Context app, MediaTask task,Progress progress) {
-        this.app=app;this.task=task;this.progress=progress;
+    MediaTransfer(Context app,URI share,Progress progress) {
+        this.app=app;this.share=share;this.source=MediaTask.Source.from(share);this.progress=progress;
     }
     void cancel(){ stopped=true; }
     boolean cancelled(){return stopped;}
@@ -42,7 +46,7 @@ final class MediaTransfer {
     private HttpsURLConnection open(URI uri,boolean media) throws IOException {
         for(int redirects=0;redirects<=5;redirects++){
             check();
-            if(!task.source.accepts(uri,media))throw new IOException();
+            if(!source.accepts(uri,media))throw new IOException();
             HttpsURLConnection c=(HttpsURLConnection)uri.toURL().openConnection();
             c.setInstanceFollowRedirects(false);
             c.setConnectTimeout(10000);
@@ -78,14 +82,14 @@ final class MediaTransfer {
         if(n==0 || size>=0 && size!=n)throw new IOException();
     }
     private List<MediaPage.Item> resolve() throws Exception {
-        if(task.source==MediaTask.Source.MDN)
-            return Collections.singletonList(new MediaPage.Item(task.share,task.share.getPath().endsWith(".mp4")));
-        HttpsURLConnection c=open(task.share,false);
+        if(source==MediaTask.Source.MDN)
+            return Collections.singletonList(new MediaPage.Item(share,share.getPath().endsWith(".mp4")));
+        HttpsURLConnection c=open(share,false);
         try{
             ByteArrayOutputStream bytes=new ByteArrayOutputStream();
             fetch(c,bytes,4*MB);
             check();
-            return new MediaPage(task.source,c.getURL().toURI()).parse(bytes.toString("UTF-8"));
+            return new MediaPage(source,c.getURL().toURI()).parse(bytes.toString("UTF-8"));
         }finally{c.disconnect();}
     }
     private static String verify(File file,boolean video) throws IOException {
@@ -131,7 +135,7 @@ final class MediaTransfer {
     private void publish(File file,String mime,int index) throws IOException {
         boolean video=mime.startsWith("video/");
         String directory=video?Environment.DIRECTORY_MOVIES:Environment.DIRECTORY_PICTURES;
-        String name="Media_"+task.nonce.substring(0,12)+String.format(Locale.ROOT,"_%02d.",index)
+        String name="Media_"+fileID.substring(0,12)+String.format(Locale.ROOT,"_%02d.",index)
             + ("image/jpeg".equals(mime)?"jpg":mime.substring(mime.indexOf('/')+1));
         if(Build.VERSION.SDK_INT<29){
             File parent=app.getExternalFilesDir(directory);
@@ -159,7 +163,18 @@ final class MediaTransfer {
             done=true;
         }finally{if(!done)resolver.delete(entry,null,null);}
     }
-    void run() throws Exception {
+    void run(boolean admin) throws Exception {
+        MediaLog.begin(app,fileID,source.pages[0],admin);
+        String outcome="failed";
+        try{
+            download();
+            outcome=saved==total?"saved":"partial";
+        }finally{
+            MediaLog.finish(app,fileID,stopped?"stopped":outcome,saved,200*MB-remaining);
+        }
+    }
+    private void download() throws Exception {
+        check();
         List<MediaPage.Item> items=resolve();
         if(items.isEmpty())throw new Missing();
         total=items.size();
@@ -177,6 +192,7 @@ final class MediaTransfer {
                 String mime=verify(file,item.video);
                 check();
                 publish(file,mime,i+1);
+                bytes+=file.length();
                 saved++;
             }catch(IOException | RuntimeException failure){
                 check();

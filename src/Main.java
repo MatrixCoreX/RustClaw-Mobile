@@ -82,6 +82,9 @@ public final class Main extends Activity {
     }
 
     private final class Bridge {
+        @JavascriptInterface public String localMediaHost(String message) {
+            return LocalShare.inspect(message);
+        }
         @JavascriptInterface public void receiveMedia() {
             runOnUiThread(()->{
                 if(visible && !isFinishing() && !isDestroyed())
@@ -174,6 +177,7 @@ public final class Main extends Activity {
         super.onPause();
     }
     @Override public void onDestroy() {
+        client.stopLocalDownload();
         pool.shutdownNow();
         web.removeJavascriptInterface("Host");
         web.destroy();

@@ -16,14 +16,18 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicBoolean;
+import static one.matrixai.mobile.MediaTransfer.BUSY;
 
 /** A shared signed invitation requires an explicit, visible decision before any network access. */
 public final class MediaActivity extends Activity {
-    private static final AtomicBoolean BUSY=new AtomicBoolean();
     private AlertDialog dialog;
     private MediaTransfer transfer;
+    private MediaTask pending;
     private boolean english;
+
+    static boolean directImport(Context app){
+        return app.getSharedPreferences("media_receiver",MODE_PRIVATE).getBoolean("directImport",false);
+    }
 
     static synchronized String target(Context app) {
         SharedPreferences prefs=app.getSharedPreferences("media_receiver",MODE_PRIVATE);
@@ -82,7 +86,8 @@ public final class MediaActivity extends Activity {
             field.setHint(t("粘贴管理员签发的任务码","Paste the signed invitation"));
             show(sheet().setMessage(t("只接收发给本机的一次性任务码。普通链接无效。","Only a one-time invitation signed for this phone is valid. Plain links are not accepted."))
                 .setView(field).setNegativeButton(t("取消","Cancel"),(d,w)->finish())
-                .setPositiveButton(t("验证","Verify"),(d,w)->preview(field.getText().toString())));
+                .setPositiveButton(directImport(this)?t("验证并保存","Verify and save"):t("验证","Verify"),
+                    (d,w)->preview(field.getText().toString())));
         }else finish();
     }
     private void preview(String code){
@@ -96,13 +101,26 @@ public final class MediaActivity extends Activity {
                 "Invalid, expired or used invitation. Ask the owner to check the receiving ID and issue a new one."));
             return;
         }
-        String where=Build.VERSION.SDK_INT>=29?t("系统相册","your gallery"):t("应用专属目录","app storage");
-        String message=t("管理员签名已验证。来源为 ","Owner signature verified. Source is ")+task.share.getHost()+
-            t("。\n\n本机将访问公开作品，最多保存 32 个文件到",".\n\nThis phone will fetch one public post and save up to 32 files to ")+where+
-            t("，流量上限为 200 MB。无法保证无水印。文件不会回传。请仅接收获准保存的内容。",
-              " using up to 200 MB. Watermarks may remain. No files are sent back. Only accept content you may save.");
-        show(sheet().setMessage(message).setNegativeButton(t("拒绝","Decline"),(d,w)->finish())
-            .setPositiveButton(t("同意接收","Accept"),(d,w)->start(task)));
+        if(!directImport(this)){
+            result(t("管理员任务未开启。可在设置中查看说明并授权。","Admin invitations are off. Review and enable them in Settings."));
+            return;
+        }
+        pending=task;
+        if(hasWindowFocus())startPending();
+    }
+    @Override public void onWindowFocusChanged(boolean focused){
+        super.onWindowFocusChanged(focused);
+        if(focused)startPending();
+    }
+    private void startPending(){
+        if(pending==null || isFinishing() || isDestroyed())return;
+        MediaTask task=pending;
+        pending=null;
+        if(!directImport(this) || getSystemService(android.app.KeyguardManager.class).isKeyguardLocked()){
+            result(t("请先解锁并在设置中开启管理员任务。","Unlock your phone and enable admin invitations in Settings first."));
+            return;
+        }
+        start(task);
     }
     private void start(MediaTask task){
         if(!BUSY.compareAndSet(false,true)){
@@ -114,15 +132,16 @@ public final class MediaActivity extends Activity {
             result(t("无法接收，请管理员重新签发。","Ask the owner for a new invitation."));
             return;
         }
-        transfer=new MediaTransfer(getApplicationContext(),task,(current,count)->runOnUiThread(()->{
-            if(!isDestroyed() && !isFinishing())dialog.setMessage(t("正在保存 ","Saving ")+current+" / "+count);
+        String origin=t("管理员任务 · ","Admin invitation · ")+task.share.getHost()+"\n\n";
+        transfer=new MediaTransfer(getApplicationContext(),task.share,(current,count)->runOnUiThread(()->{
+            if(!isDestroyed() && !isFinishing())dialog.setMessage(origin+t("正在保存 ","Saving ")+current+" / "+count);
         }));
-        show(sheet().setMessage(t("正在本机解析公开作品…","Reading the public post on this phone…"))
+        show(sheet().setMessage(origin+t("正在本机解析公开作品…","Reading the public post on this phone…"))
             .setNegativeButton(t("停止","Stop"),(d,w)->{transfer.cancel();finish();}));
         new Thread(()->{
             String message;
             try{
-                transfer.run();
+                transfer.run(true);
                 message=t("已保存 ","Saved ")+transfer.saved+" / "+transfer.total+
                     (Build.VERSION.SDK_INT>=29?t(" 个文件。请在相册中查看。"," files. Check your gallery."):t(" 个文件到应用专属目录。"," files in app storage."));
             }catch(MediaTransfer.Missing e){
@@ -130,9 +149,16 @@ public final class MediaActivity extends Activity {
             }catch(Exception failure){
                 message=t("下载未完成，请检查网络、作品权限和可用空间。已保存 ","Download incomplete. Check network, access and free space. Saved ")+transfer.saved;
             }finally{ BUSY.set(false); }
-            String summary=message;
-            runOnUiThread(()->{if(!isDestroyed() && !isFinishing() && !transfer.cancelled())result(summary);});
+            String summary=origin+message;
+            runOnUiThread(()->{if(!isDestroyed() && !isFinishing() && !transfer.cancelled()){
+                transfer=null;
+                result(summary);
+            }});
         },"media-save").start();
+    }
+    @Override protected void onStop(){
+        super.onStop();
+        if(transfer!=null){transfer.cancel();finish();}
     }
     @Override protected void onDestroy(){
         if(transfer!=null)transfer.cancel();

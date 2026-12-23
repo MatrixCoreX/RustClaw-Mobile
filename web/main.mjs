@@ -115,6 +115,57 @@ function settings() {
   action(t('保存','Save'),()=>save(false))
   if(state.settings.directReady)action(t('清除密钥','Remove API key'),()=>save(true),'soft')
 }
+let savingMedia=false
+const sendIcon=$('send').firstElementChild
+function shareHint(){
+  const source=Host.localMediaHost($('input').value)
+  const local=source && source!=='multiple' && source!=='invitation'
+  $('shareHint').hidden=!source
+  $('shareHint').textContent=!source?'':source==='multiple'?t('一次请发一条媒体链接。','Send one media link at a time.'):
+    source==='invitation'?t('请在设置中导入管理员任务码。','Import signed invitations in Settings.'):
+    source+t(' · 仅下载到本机，不发送给模型。请仅保存已获授权的内容。',' · Saves here only. No model request. Save only authorized content.')
+  $('send').classList.toggle('local',!!local)
+  if(local)$('send').textContent=t('保存','Save')
+  else $('send').replaceChildren(sendIcon)
+  $('send').setAttribute('aria-label',local?t('保存到本机','Save on this phone'):t('发送','Send'))
+  return source
+}
+function localResult(r){
+  let text=''
+  if(r.saved){
+    const size=r.bytes>=1000000?(r.bytes/1000000).toFixed(2)+' MB':Math.ceil(r.bytes/1000)+' KB'
+    text=t('已保存 ','Saved ')+r.saved+' / '+r.total+t(' 个文件',' files')+' · '+size+'\n'+
+      (r.gallery?t('请在相册中查看。','Check your gallery.'):t('文件位于应用专属目录。','Files are in app storage.'))
+  }
+  const reasons={
+    busy:t('另一项下载正在进行，请稍后再试。','Another download is in progress. Try again later.'),
+    unavailable:t('没有找到公开原文件。作品可能需要登录或不支持此格式。','No public original found. The post may require login or use an unsupported format.'),
+    stopped:t('下载已停止。','Download stopped.'),
+    partial:t('部分文件未能保存。','Some files could not be saved.'),
+    failed:t('下载未完成，请检查网络、链接和存储空间。','Download incomplete. Check the network, link and free space.')
+  }
+  return [text,reasons[r.status]].filter(Boolean).join('\n')
+}
+async function saveShare(content){
+  history.push({role:'user',local:true,content})
+  $('input').value='';$('input').style.height='';shareHint()
+  busy=savingMedia=true
+  drawChat()
+  try{
+    const result=await request('saveLocal',{share:content})
+    history.push({role:'assistant',local:true,content:localResult(result)})
+  }catch(e){
+    history.pop()
+    if(!$('input').value)$('input').value=content
+    shareHint()
+    throw e
+  }finally{
+    busy=savingMedia=false
+    drawChat()
+    refreshMediaLog()
+    await saveHistory()
+  }
+}
 function drawChat() {
   const ready=state.settings.ready
   document.querySelector('.intro').hidden=!!history.length
@@ -122,7 +173,13 @@ function drawChat() {
   $('configure').hidden=ready
   $('clear').hidden=!history.length
   $('turns').replaceChildren(...history.map(m=>node('div',m.content,'bubble '+m.role)))
-  if(busy)$('turns').append(node('div',t('正在回复…','Replying…'),'bubble'))
+  if(savingMedia){
+    const status=node('div',t('正在本机解析并下载…','Downloading on this phone…'),'bubble saveProgress')
+    const stop=node('button',t('停止','Stop'),'link')
+    click(stop,()=>request('stopLocal'))
+    status.append(stop)
+    $('turns').append(status)
+  }else if(busy)$('turns').append(node('div',t('正在回复…','Replying…'),'bubble'))
   $('messages').scrollTop=$('messages').scrollHeight
 }
 function saveHistory() {
@@ -133,10 +190,13 @@ function saveHistory() {
   return historyQueue
 }
 click('send',async()=>{
-  if(!state.settings.ready)return settings()
-  if(relayBusy && !state.settings.relay)return
   const content=$('input').value.trim()
   if(!content || busy)return
+  const source=shareHint()
+  if(source==='multiple' || source==='invitation')return
+  if(source)return saveShare(content)
+  if(!state.settings.ready)return settings()
+  if(relayBusy && !state.settings.relay)return
   if(content.length>=48 && content.length<=52){
     let priv=false; try { importKey(content);priv=true }catch{}
     if(priv)throw Error(t('不能将资产私钥发送给模型','You cannot send an asset private key to the model.'))
@@ -145,7 +205,7 @@ click('send',async()=>{
   $('input').value=''; $('input').style.height=''
   busy=true;drawChat()
   try {
-    const answer=await request('chat',{messages:history.slice(-19)})
+    const answer=await request('chat',{messages:history.filter(m=>!m.local).slice(-19)})
     history.push({role:'assistant',content:answer})
   }catch(e){
     history.pop()
@@ -153,7 +213,7 @@ click('send',async()=>{
     throw e
   }finally {busy=false;drawChat();await saveHistory()}
 })
-$('input').oninput=()=>{const el=$('input');el.style.height='auto';el.style.height=el.scrollHeight+'px'}
+$('input').oninput=()=>{const el=$('input');el.style.height='auto';el.style.height=el.scrollHeight+'px';shareHint()}
 click('configure',settings)
 click('modelSettings',settings)
 click('openHeartbeat',()=>show('settings'))
@@ -244,6 +304,7 @@ click('manage',()=>{
 let seq=0, lastRead=0, reading=false
 function refreshVisible() {
   if(!state || dialog.open || document.hidden) return
+  if(page==='settings')refreshMediaLog()
   if(page==='bancor'){
     if(Date.now()-lastFundsRead>4000)loadFunds()
     return
@@ -676,6 +737,7 @@ function show(next) {
   }
   if(next==='settings'){
     paintNodes()
+    refreshMediaLog()
     loadQuota(false)
     nodeResult()
   }
@@ -690,6 +752,57 @@ function show(next) {
     },3500)
   }
 }
+let mediaRead=0
+async function refreshMediaLog(){
+  if(page!=='settings' || !$('mediaLog').open)return
+  const current=++mediaRead
+  try{
+    const rows=await request('mediaLog')
+    if(current!==mediaRead)return
+    const states={
+      running:t('下载中','Saving'),saved:t('已保存','Saved'),failed:t('失败','Failed'),
+      stopped:t('已停止','Stopped'),partial:t('部分保存','Partial'),interrupted:t('已中断','Interrupted')
+    }
+    const entries=rows.map(row=>{
+      const card=node('div','','mediaRecord')
+      const heading=node('div','','line')
+      heading.append(node('span',row.admin?t('管理员任务','Admin invite'):t('本机对话','Local chat')),node('span',states[row.status],'badge'))
+      card.append(heading,node('small',time(row.at)+' · '+row.site))
+      if(row.received!=null){
+        const size=row.received>=1000000?(row.received/1000000).toFixed(2)+' MB':Math.ceil(row.received/1000)+' KB'
+        card.append(node('small',t('已保存 ','Saved ')+row.saved+t(' 个文件 · 接收 ',' files · Received ')+size))
+      }
+      return card
+    })
+    if(!entries.length)entries.push(node('p',t('暂无调用记录','No downloads yet.'),'micro'))
+    $('mediaRecords').replaceChildren(...entries)
+  }catch(e){error(e)}
+}
+$('mediaLog').ontoggle=refreshMediaLog
+function paintMediaAccess(){
+  $('directReceive').setAttribute('aria-checked',String(!!state.directImport))
+  $('receiveMedia').hidden=!state.directImport
+}
+async function directImport(allow){
+  state.directImport=await request('directImport',{allow})
+  paintMediaAccess()
+  if(dialog.open)close()
+}
+function mediaConsent(){
+  sheet(t('允许管理员媒体任务？','Allow admin invitations?'))
+  add(node('p',t('开启后，分享或导入发给本机的签名任务码，会直接开始下载，不再逐次询问。每次最多 32 个文件、200 MB。来源网站会看到你的出口 IP，文件只保存在本机。','A signed invitation for this phone starts a download when shared or imported here, without a second prompt. Each can save up to 32 files and download 200 MB. The site sees your public IP. Files stay on this phone.')))
+  add(node('p',t('你可以停止下载，在设置里查看调用记录或关闭授权。不开启也能使用本机下载和心跳。','You can stop downloads, review activity or disable access in Settings. Chat downloads and heartbeat work independently.'),'micro'))
+  action(t('同意并开启','Allow and enable'),()=>directImport(true))
+  action(t('暂不开启','Leave off'),()=>directImport(false),'soft')
+}
+click('directReceive',()=>{
+  if(!state.directImport)return mediaConsent()
+  sheet(t('关闭会影响任务收益','Turning this off affects future earnings'))
+  add(node('p',t('收益功能上线后，关闭期间将无法接收管理员发来的付费媒体任务，也无法获得对应收益。','Once paid media tasks launch, you will not receive these tasks or earn rewards from them while this setting is off.')))
+  add(node('p',t('目前媒体任务尚未接入收益结算。关闭不影响心跳奖励或本机下载。','Media tasks do not currently earn payouts. Heartbeat rewards and local downloads are unaffected.'),'micro'))
+  action(t('确认关闭','Turn off'),()=>directImport(false))
+  action(t('保留开启','Keep enabled'),close,'soft')
+})
 click('copyReceiver',async()=>{
   await request('copyMediaTarget')
   notify(t('已复制本机接收码','Receiving ID copied'))
@@ -735,7 +848,8 @@ function applyLanguage(){
   }
   for(const [el,zh] of labels)el.textContent=t(zh,el.dataset.en)
   for(const [el,zh] of aria)el.setAttribute('aria-label',t(zh,el.dataset.enAria))
-  $('input').placeholder=t('输入消息…',$('input').dataset.enPlaceholder)
+  $('input').placeholder=t('输入消息或粘贴媒体链接…',$('input').dataset.enPlaceholder)
+  shareHint()
   $('notice').hidden=true
 }
 async function updateLanguage(mode,language){
@@ -754,6 +868,7 @@ async function updateLanguage(mode,language){
   renderFunds()
   if(page==='assets')refreshAssets()
   await refreshPulse()
+  refreshMediaLog()
 }
 window.refreshSystemLanguage=language=>{
   if(state?.languageMode==='system' && state.language!==language)updateLanguage('system',language).catch(error)
@@ -767,6 +882,7 @@ async function init(){
   state=await request('init')
   if(/^[a-f0-9]{32}$/.test(state.mediaTarget)){
     $('mediaTarget').textContent=state.mediaTarget
+    paintMediaAccess()
     $('receiver').hidden=false
   }
   createBoard($('board'))
@@ -775,5 +891,10 @@ async function init(){
   for(const b of document.querySelectorAll('nav button'))click(b,()=>show(b.dataset.tab))
   show(page)
   document.documentElement.dataset.ready=''
+  if(state.askMedia){
+    // Dismissing the introductory sheet leaves access off and never repeats the prompt.
+    await request('directImport',{allow:false})
+    if(!dialog.open)mediaConsent()
+  }
 }
 init().catch(e=>{error(e);clearTimeout(timer)})

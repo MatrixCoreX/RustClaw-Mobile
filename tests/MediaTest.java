@@ -38,6 +38,13 @@ public class MediaTest {
         KeyPair owner=gen.generateKeyPair();
         byte[] pub=owner.getPublic().getEncoded();
         String good=sign(owner,SHARE);
+        check(LocalShare.inspect(good).equals("invitation"));
+        check(LocalShare.parse(good)==null);
+        check(LocalShare.parse("复制链接 "+SHARE+"。打开应用").toString().equals(SHARE));
+        check(LocalShare.inspect("https://xhslink.com/a/b?x=1&z=2").equals("xhslink.com"));
+        check(LocalShare.inspect("https://xhslink.com.evil.example/a").isEmpty());
+        check(LocalShare.inspect("https://example.org/ "+SHARE).equals("multiple"));
+        check(LocalShare.inspect("https://localhost:443/").isEmpty());
         MediaTask task=MediaTask.verify(good,pub,PHONE,NOW);
         check(task.share.toString().equals(SHARE));
         Map<String,Long> receipts=new HashMap<>();

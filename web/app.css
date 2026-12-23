@@ -241,6 +241,23 @@ header .logo,#top,.banner button{flex:none}
 #mediaTarget{font-size:13px;min-width:0;overflow-wrap:anywhere;user-select:all}
 #copyReceiver{flex:none}
 #receiveMedia{margin-top:6px;padding-block:9px}
+#directReceive{width:100%;border-radius:0;background:none;color:var(--ink);border-top:1px solid var(--border);margin-top:8px;padding:10px 0 0;text-align:left}
+#directReceive i{width:42px;height:25px;border-radius:20px;background:var(--muted);padding:3px;flex:none}
+#directReceive i:after{content:"";display:block;background:var(--bg);width:19px;height:19px;border-radius:50%}
+#directReceive[aria-checked=true] i{background:var(--accent)}
+#directReceive[aria-checked=true] i:after{background:var(--on);margin-left:auto}
+#shareHint{padding:8px 10px;color:var(--selected,var(--accent));background:var(--soft);border-radius:12px;margin-bottom:7px}
+#send.local{width:auto;padding-inline:12px;font-size:14px}
+.saveProgress button{margin-left:12px}
+.mediaLog{padding-block:0}
+.mediaLog summary{cursor:pointer;min-height:54px;list-style:none}
+.mediaLog summary::-webkit-details-marker{display:none}
+.mediaLog summary svg{width:18px;height:18px;color:var(--accent)}
+.mediaLog[open] summary svg{transform:rotate(180deg)}
+.mediaLog p{margin:0 0 10px}
+.mediaRecord{border-top:1px solid var(--border);padding:12px 0;overflow-wrap:anywhere}
+.mediaRecord .line{font-size:14px;font-weight:600;flex-wrap:wrap;gap:5px}
+.mediaRecord small{display:block;margin-top:4px}
 .allowance .link{min-height:36px}
 .allowance p{margin-bottom:0}
 #quotaNumbers{margin-top:6px;flex-wrap:wrap}
