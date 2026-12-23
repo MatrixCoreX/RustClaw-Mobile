@@ -15,6 +15,7 @@ import org.json.JSONObject;
 /** An attested signing key is independent of the asset and device identity keys. */
 final class PhoneProof {
     static final String DENIED = "无法验证手机或应用。请在未解锁系统的真机上安装最新正式版。";
+    static final String NETWORK = "手机需要联网更新硬件证明密钥。请检查网络和系统更新后重试。";
     static final String RETRY = "真机验证服务暂不可用，请稍后重试。";
 
     static void attach(Context app, String purpose, String pub, JSONObject task, JSONObject reply)
@@ -25,7 +26,26 @@ final class PhoneProof {
             !(purpose.equals("heartbeat") || purpose.equals("llm"))) throw new Client.Warning(DENIED);
         try {
             reply.put("android_proof",sign(app,purpose,pub,nonce,task.getString("challenge")));
-        } catch (Exception unavailable) { throw new Client.Warning(DENIED); }
+        } catch (Exception unavailable) {
+            if(android.os.Build.VERSION.SDK_INT>=33) {
+                for(Throwable cause=unavailable; cause!=null; cause=cause.getCause()) {
+                    String retry=Provisioning.message(cause);
+                    if(retry!=null) throw new Client.Warning(retry);
+                }
+            }
+            throw new Client.Warning(DENIED);
+        }
+    }
+
+    private static final class Provisioning {
+        static String message(Throwable cause) {
+            if(!(cause instanceof android.security.KeyStoreException)) return null;
+            android.security.KeyStoreException failure=(android.security.KeyStoreException)cause;
+            if(failure.getRetryPolicy()==android.security.KeyStoreException.RETRY_WHEN_CONNECTIVITY_AVAILABLE ||
+                failure.getNumericErrorCode()==android.security.KeyStoreException.ERROR_ATTESTATION_KEYS_UNAVAILABLE)
+                return NETWORK;
+            return failure.isTransientFailure()?RETRY:null;
+        }
     }
 
     private static String encode(byte[] input) { return Base64.encodeToString(input,Base64.NO_WRAP); }
