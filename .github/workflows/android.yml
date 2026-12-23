@@ -17,7 +17,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           npm ci --ignore-scripts --no-audit --no-fund
           npm test
-          bash ci/android.sh
+          bash ci/phone-proof-test.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: android-${{ github.sha }}
