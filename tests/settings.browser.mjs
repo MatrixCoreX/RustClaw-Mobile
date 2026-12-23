@@ -25,7 +25,7 @@ try {
           return text.includes('MEDIA1.')?'invitation':text.includes('https://v.douyin.com/')?'v.douyin.com':''
         },
         appearance(){
-          const {palette='console',mode='system'}=JSON.parse(sessionStorage.appearance || '{}')
+          const {palette='console',mode='dark'}=JSON.parse(sessionStorage.appearance || '{}')
           const dark=mode==='dark' || (mode==='system' && matchMedia('(prefers-color-scheme:dark)').matches)
           return JSON.stringify({palette,mode,dark})
         },
@@ -138,6 +138,9 @@ try {
       await page.locator('nav [data-tab=settings]').click()
     }
     await checkLanguage('system','zh-CN')
+    assert.equal(await page.locator('.palettes [aria-pressed=true]').innerText(),'默认')
+    assert.equal(await page.locator('.appearance .seg [aria-pressed=true]').innerText(),'深色')
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
     assert.equal(await page.locator('#installedVersion').innerText(),'1.9.9')
     assert.match(await page.locator('#updateTitle').innerText(),/1\.10\.0/)
     assert.ok(await page.locator('#updateBanner').evaluate(el=>el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().bottom<=document.querySelector('main').getBoundingClientRect().top))
@@ -303,6 +306,8 @@ try {
       assert.equal(accent,palette==='console' ? (dark?'rgb(255, 138, 76)':'rgb(0, 104, 216)')
                                              : (dark?'rgb(162, 231, 201)':'rgb(16, 98, 79)'))
     }
+    await appearance('console','dark','dark')
+    await choose('mode','system')
     await appearance('console','system',colorScheme)
     const opposite=colorScheme==='light'?'dark':'light'
     await page.emulateMedia({colorScheme:opposite})
@@ -330,7 +335,7 @@ try {
     assert.match(await current.innerText(),/second/)
     await page.locator('[data-language=en]').click()
     await page.getByText('NNI heartbeat node',{exact:true}).waitFor()
-    assert.equal(await page.locator('.palettes [aria-pressed=true]').innerText(),'Console')
+    assert.equal(await page.locator('.palettes [aria-pressed=true]').innerText(),'Default')
     assert.equal(await page.locator('.appearance .seg [aria-pressed=true]').innerText(),'System')
     await choose('mode',opposite)
     await appearance('console',opposite,opposite)

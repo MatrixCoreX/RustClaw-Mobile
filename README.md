@@ -34,7 +34,7 @@ The phone reads supported public page data for Douyin, Xiaohongshu, Kuaishou, Ti
 
 **Settings → Language** defaults to **System**. If the phone’s first language is Chinese, the app and heartbeat notifications use Chinese. All other languages use English. Choose **中文** or **English** to keep a fixed language. Select **System** to follow the phone again. Chat messages stay as written.
 
-In **Settings → Appearance**, choose **Console** for the desktop colors or **Classic green** for the original palette. By default, Console follows the phone’s light or dark mode. Choose **Light** or **Dark** to keep one mode. The phone remembers both choices.
+New installations start in **Dark** mode with the **Default** palette. In **Settings → Appearance**, you can switch to **Classic green** and choose **Light**, **Dark** or **System**. The app remembers both choices.
 
 Copy your asset address as `PUB_K1_`. Both prefixed and bare asset keys work for viewing accounts and sending funds. **Assets → Heartbeat rewards** shows and copies the simulated chip public key in NNI Base58 by default, just like the desktop app. You can switch to raw hex. It identifies the phone and cannot receive funds. Viewing it never enrolls a device. Green tiles indicate a recent eligible heartbeat, blue indicates waiting, retrying or ineligibility, and a static gray board indicates a stopped service. Only settled rewards appear as credits.
 
@@ -68,7 +68,7 @@ CI tests the exact commit and builds two APKs. Only the lab variant can reach a 
 
 「设置 → 界面语言」默认跟随系统。手机的首选语言为中文时，界面和心跳通知显示中文，其他语言显示英文。手动选择「中文」或「English」后会记住选择，点「跟随系统」可恢复自动切换。对话原文不变。
 
-在「设置 → 外观」选择与桌面端同款的「控制台」或原来的「经典绿」。默认使用「控制台」并跟随系统明暗变化，也可以固定为「浅色」或「深色」。手机会记住这两项选择。
+首次安装后使用「默认」配色和「深色」模式。在「设置 → 外观」可以切换到「经典绿」配色，明暗模式可选「浅色」「深色」或「跟随系统」。应用会记住这两项选择。
 
 收款请复制 `PUB_K1_` 开头的资产公钥，查看账户和转账也兼容原来的无前缀地址。「资产 → 心跳奖励」默认使用与电脑端一致的 NNI Base58 格式显示和复制模拟芯片公钥，也可切换为原始十六进制。它只用于识别设备，不能收款。查看公钥不会生成新身份。绿色方块表示最近心跳已确认且具备计奖资格，蓝色表示等待、重试或暂未计奖，灰色静止表示已停止。到账以流水为准。
 

@@ -18,7 +18,7 @@ final class Appearance {
     Appearance(Context context) {
         SharedPreferences ui = context.getSharedPreferences("ui", 0);
         palette = ui.getString("palette", "console");
-        mode = ui.getString("mode", "system");
+        mode = ui.getString("mode", "dark");
         int night = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
         dark = "dark".equals(mode) || ("system".equals(mode) && night == Configuration.UI_MODE_NIGHT_YES);
     }
