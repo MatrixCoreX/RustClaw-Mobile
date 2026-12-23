@@ -10,8 +10,6 @@ import org.json.*;
 /** All network IO lives here. Web content can only select named actions. */
 final class Client {
     static final class Warning extends Exception { Warning(String s) { super(s); } }
-    static final String DEFAULT_URL = "https://api.minimaxi.com/v1";
-    static final String DEFAULT_MODEL = "MiniMax-M3";
     static final class RelayUnauthorized extends Exception {}
     private final ModelRelay relay;
     private final Vault vault;
@@ -160,9 +158,12 @@ final class Client {
 
     private JSONObject settings() throws Exception {
         String saved = vault.read("model");
-        if (!saved.isEmpty()) return new JSONObject(saved);
-        return new JSONObject().put("url",lab ? "http://127.0.0.1:18944/v1" : DEFAULT_URL)
-            .put("model",DEFAULT_MODEL).put("key","");
+        if (!saved.isEmpty()) {
+            JSONObject direct = new JSONObject(saved);
+            if (lab || !direct.optString("key").isEmpty()) return direct;
+        }
+        return new JSONObject().put("url", lab ? "http://127.0.0.1:18944/v1" : "")
+            .put("model", lab ? "default" : "").put("key","");
     }
 
     private JSONObject publicSettings() throws Exception {
@@ -197,6 +198,9 @@ final class Client {
         JSONObject conf = hosted ? null : settings();
         if (!hosted && conf.getString("key").isEmpty() && !lab) throw new Warning("请先配置模型");
         JSONArray turns = input.getJSONArray("messages"), messages = new JSONArray();
+        if (hosted) messages.put(new JSONObject().put("role","system").put("content",
+            "Identify yourself as the app’s AI assistant. The app does not disclose its underlying provider or model name. " +
+            "If asked which model you use, explain that the app does not publish this information. Do not invent a name."));
         for (int i=Math.max(0,turns.length()-19); i<turns.length(); i++) {
             JSONObject m = turns.getJSONObject(i);
             if(m.optBoolean("local",false))continue;
@@ -327,6 +331,7 @@ final class Client {
                 vault.write("bound",owner);
                 return true;
             }
+        case "nniRead": return new NniReader(this, app, vault).read(data,lab);
         case "market": return nni("bancor/market",null);
         case "candles": return nni("bancor/candles?interval_seconds=3600&limit=24&price_kind=pool_marginal_usd_per_aic",null);
         case "balance":

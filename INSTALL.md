@@ -12,6 +12,8 @@
 6. 「设置 → 设备巡检」可单独运行本机测试。只有点「领取并运行一次」才会向支持手机巡检的内置节点请求一次管理员任务。请保持应用在前台。巡检只回传状态和数字指标，任务收益尚未上线。
 7. 在「设置 → 本地 AI」选择图片或音频，文件在手机上处理。语音支持最长 5 分钟的 16 kHz 单声道、16 位 PCM WAV 文件。安装包包含离线模型，建议用 Wi-Fi 下载。
 
+**在聊天中查询 NNI**　点输入框旁的「NNI」选问题，或直接问「我挖了多少」「现在产生的总量多少」「100 USD 能换多少 AIC」。可接着问「那昨天呢」。累计奖励以本机签名查询的账本为准。全网已发奖励与总发行量分别展示。个人结果仅存本机，查询无需配置模型。心跳操作、转账和兑换仍需前往对应页面确认。
+
 **真机验证**　无需另装插件或关闭锁屏。部分手机会由系统联网补充证明密钥。服务要求验证时，官方节点会收到用于核验的硬件证书链和签名，私钥保留在手机中。验证会检查应用签名、版本、系统启动状态和证书有效性。模拟器、修改版、解锁引导程序的设备以及无法提供可信硬件证明的手机可能无法领取额度或心跳奖励。请先更新正式版和系统，仍不通过时可使用自己的模型账号。请勿为此自行重锁引导程序。
 
 **充电时保持常亮（可选）**　在「设置 → 保持屏幕常亮」中查看本机品牌的步骤，支持手动切换。小米手机可在「关于手机 → 全部参数与信息」连续点按 OS 版本或 MIUI 版本 7 次。其他机型请选择对应品牌，菜单不一致时以官方手册为准。无需开启 USB 调试。离开手机时请锁屏。
@@ -31,6 +33,8 @@
 7. In **Settings → On-device AI**, select a local image or a 16 kHz mono, 16-bit PCM WAV file up to five minutes long. Processing stays on the phone. The APK includes offline models, so consider downloading over Wi-Fi.
 
 **Upgrades**　On launch or return to the foreground, the app checks public GitHub release information. After a successful check it waits 24 hours before checking automatically again. Device keys and chats stay out of the request. Tap **Get update** to open the release or **Later** to pause reminders for that version for 24 hours. Use **Settings → App updates → Check for updates** anytime. If the check fails, retry or open the releases page. Download, verify and install the newer, identically signed APK over your current version. Stop if signatures differ. Uninstalling or clearing storage removes device keys and any unbacked-up private keys. Asset backups cannot restore the device identity.
+
+**Ask about NNI**　Tap **NNI** beside the message box or ask about your mining rewards, total issuance, balances or a swap quote. Follow up with “Yesterday?” for personal rewards. Account queries use your device signature. Results remain on this phone and require no model setup. Use the existing controls for heartbeat changes, transfers and trades.
 
 **Phone verification**　No plugin is needed. Some phones require a system network connection to replenish attestation keys. When required by the service, the built-in endpoints receive a hardware certificate chain and a fresh signature. The private key stays on the phone. Checks include the app signer and version, verified boot and certificate validity. Emulators, modified apps, unlocked bootloaders and phones that cannot provide trusted hardware attestation may be ineligible for the model allowance or heartbeat rewards. Update the official app and system, or use your own model account. Do not relock your bootloader to troubleshoot this.
 

@@ -31,6 +31,7 @@ final class UiText {
         case "停止心跳": return "Stop heartbeat";
         case "正在验证本机": return "Verifying this device";
         case "心跳运行中，等待下次确认": return "Heartbeat running. Waiting for the next confirmation.";
+        case NniReader.INVALID: return "Could not verify the query. Please retry.";
         case PhoneProof.DENIED: return "Phone or app verification failed. Use the latest official release on a physical device with a locked bootloader.";
         case PhoneProof.NETWORK: return "This phone needs a connection to renew its hardware attestation keys. Check network access and system updates, then retry.";
         case PhoneProof.RETRY: return "Phone verification is unavailable. Try again later.";

@@ -36,6 +36,8 @@ echo "3ea61b2a06e31edf1c91134fe9106b0ebb16628be169f3db75bc7a2b06b45796  out/test
 javac --release 11 -cp "$android:out/bc.jar:out/jsoup.jar:out/ai/*" -d out/classes src/*.java
 javac --release 11 -cp "$android:out/classes:out/test-json.jar" -d out/tests tests/UpdateTest.java
 java -cp "out/classes:out/tests:out/test-json.jar:$android" one.matrixai.mobile.UpdateTest
+javac --release 11 -cp "$android:out/classes:out/test-json.jar" -d out/tests tests/ReaderTest.java
+java -cp "out/classes:out/tests:out/test-json.jar:$android" one.matrixai.mobile.ReaderTest
 javac --release 11 -cp "$android:out/classes" -d out/tests tests/LanguageTest.java
 java -cp "$android:out/classes:out/tests" one.matrixai.mobile.LanguageTest
 javac --release 11 -cp "out/classes:out/jsoup.jar:out/test-json.jar" -d out/tests tests/MediaTest.java

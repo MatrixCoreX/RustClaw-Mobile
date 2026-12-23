@@ -1,4 +1,6 @@
 import {t,locale,setLanguage} from './i18n.mjs'
+import {nniPlan} from './nni-plan.mjs'
+import {nniAnswer} from './nni-answers.mjs'
 import {setupUpdates} from './updates.mjs'
 import {setupChecks} from './checks.mjs'
 import {setupWakeGuide} from './wake.mjs'
@@ -187,6 +189,7 @@ function drawChat() {
   $('tip').textContent=ready?modelLabel()+t(' · 支持连续对话',' · Ready to chat'):t('连接大模型，开始你的第一段对话。','Connect a model to start your first conversation.')
   $('configure').hidden=ready
   $('clear').hidden=!history.length
+  $('askNni').disabled=busy
   $('turns').replaceChildren(...history.map(m=>node('div',m.content,'bubble '+m.role)))
   if(savingMedia){
     const status=node('div',t('正在本机解析并下载…','Downloading on this phone…'),'bubble saveProgress')
@@ -204,18 +207,63 @@ function saveHistory() {
   historyQueue=historyQueue.catch(()=>{}).then(()=>request('history',{items}))
   return historyQueue
 }
+let nniContext=null
+async function askNni(content,plan,typed){
+  if(busy)return
+  nniContext=plan
+  if(typed){$('input').value='';$('input').style.height='';shareHint()}
+  history.push({role:'user',local:true,content})
+  busy=true;drawChat()
+  try{
+    const response=await nniAnswer(plan,state,request)
+    history.push({role:'assistant',local:true,content:response})
+  }finally{busy=false;drawChat();await saveHistory()}
+}
+click('askNni',()=>{
+  if(busy)return
+  sheet(t('NNI 查询','Ask about NNI'))
+  add(node('p',t('点选问题立即查询，也可以在聊天框里直接问。查询结果仅保存在本机，不消耗模型额度。','Tap to check live data or type a question in chat. Results stay on this phone and use no model allowance.')))
+  const grid=node('div','','nniQuestions')
+  if(nniContext?.actions.includes('rewards')){
+    const next=t('那昨天呢？','Yesterday?')
+    const follow=node('button',next,'soft')
+    click(follow,async()=>{const plan=nniPlan(next,nniContext);close();if(plan)await askNni(next,plan,false)})
+    grid.append(follow)
+  }
+  for(const question of [
+    t('我挖了多少？','How much have I mined?'),t('现在产生的总量多少？','What is the total AIC supply?'),
+    t('今天我挖了多少？','My mining rewards today'),t('近 7 天的心跳奖励','My rewards this week (7 days)'),
+    t('我的奖励明细','My reward history'),t('心跳状态','Heartbeat status'),
+    t('全网活跃设备数','Active NNI devices'),t('NNI 奖励权重和减半','NNI weights and halving'),
+    t('我的 AIC 余额','My AIC balance'),t('我的 AIC 流水','My AIC activity'),
+    t('AIC 价格和手续费','AIC price and fees'),t('最近的市场成交','Recent AIC market trades')
+  ]){
+    const b=node('button',question,'soft')
+    click(b,async()=>{
+      const plan=nniPlan(question)
+      if(!plan)return
+      close()
+      await askNni(question,plan,false)
+    })
+    grid.append(b)
+  }
+  add(grid)
+})
 click('send',async()=>{
   const content=$('input').value.trim()
   if(!content || busy)return
   const source=shareHint()
   if(source==='multiple' || source==='invitation')return
-  if(source)return saveShare(content)
-  if(!state.settings.ready)return settings()
-  if(relayBusy && !state.settings.relay)return
+  if(source){nniContext=null;return saveShare(content)}
   if(content.length>=48 && content.length<=52){
     let priv=false; try { importKey(content);priv=true }catch{}
     if(priv)throw Error(t('不能将资产私钥发送给模型','You cannot send an asset private key to the model.'))
   }
+  const plan=nniPlan(content,nniContext)
+  if(plan)return askNni(content,plan,true)
+  nniContext=null
+  if(!state.settings.ready)return settings()
+  if(relayBusy && !state.settings.relay)return
   history.push({role:'user',content})
   $('input').value=''; $('input').style.height=''
   busy=true;drawChat()
@@ -236,7 +284,7 @@ click('clear',()=>{
   if(busy)throw Error(t('请等待回复完成','Wait for the reply to finish.'))
   sheet(t('清空对话？','Clear chat?'))
   add(node('p',t('本机保存的对话将被删除。资产账户和模型设置会保留。','This deletes local chat history. Your account and model settings will be kept.')))
-  action(t('确认清空','Clear chat'),async()=>{history=[];await saveHistory();drawChat();close()})
+  action(t('确认清空','Clear chat'),async()=>{history=[];nniContext=null;await saveHistory();drawChat();close()})
 })
 const short=s=>publicAddress(s).slice(0,12)+'…'+s.slice(-5)
 const time=t=>new Date(t*1000).toLocaleString(locale(),{hour12:false})
@@ -603,10 +651,10 @@ async function previewTrade(){
 }
 let usage=null, relayBusy=false, quotaError=''
 function quotaHelp(){
-  return t('使用本机公钥自动获取并启用 MiniMax 额度，无需 API Key。管理员可查看设备公钥和用量。','Use this device’s public key to activate MiniMax without an API key. Admins can see the public key and usage.')
+  return t('使用本机公钥自动获取并启用对话额度，无需 API Key。管理员可查看设备公钥和用量。','Use this device’s public key to activate chat without an API key. Admins can see the public key and usage.')
 }
 function modelLabel(){
-  return state.settings.relay?t('MiniMax · 本机额度','MiniMax · Device allowance'):state.settings.model
+  return state.settings.relay?t('本机额度','Device allowance'):t('自定义服务','Custom service')
 }
 function paintQuota(){
   const active=state.settings.relay
@@ -620,7 +668,7 @@ function paintQuota(){
   $('quotaHint').textContent=quotaError || (relayBusy?
     (active?t('正在查询额度…','Checking allowance…'):t('正在验证本机身份…','Verifying this phone…')):
     !active?quotaHelp():
-    usage?t('MiniMax · 下次重置 ','MiniMax · Resets ')+time(usage.reset):t('点击刷新查看剩余额度','Tap Refresh to check your allowance.'))
+    usage?t('下次重置 ','Resets ')+time(usage.reset):t('点击刷新查看剩余额度','Tap Refresh to check your allowance.'))
 }
 async function loadQuota(enable){
   if(relayBusy || state.nodes.lab || (!enable && !state.settings.relay))return

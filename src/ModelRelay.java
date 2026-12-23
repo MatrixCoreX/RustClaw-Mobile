@@ -84,7 +84,7 @@ final class ModelRelay {
     }
 
     JSONObject chat(JSONArray messages) throws Exception {
-        return authorized("/chat/completions",new JSONObject().put("model","minimax")
+        return authorized("/chat/completions",new JSONObject().put("model","default")
             .put("messages",messages).put("stream",false));
     }
 }

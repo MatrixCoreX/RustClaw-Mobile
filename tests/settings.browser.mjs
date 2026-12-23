@@ -54,6 +54,12 @@ try {
                 nodes.selected=input.url
               }
               value=nodes;break
+            case 'nniRead':
+              if(input.action==='my_rewards')value={total_reward_aic:'8912.04000000',reward_grant_count:0,records:[]}
+              else if(input.action==='supply')value={asset_supplies:[{asset:'AIC',total_issued:'56780000'}]}
+              else if(input.action==='network_stats')value={network_rewards:{total_distributed_reward_aic:'6780000',settled_period_count:757}}
+              else throw Error('Unexpected NNI action')
+              break
             case 'checkNode':value=123;break
             case 'check':
               value=input.name==='claim'?{status:'unbound'}:
@@ -350,7 +356,7 @@ try {
     await page.locator('#quotaRefresh').click()
     await page.getByText('98 / 100 calls',{exact:true}).waitFor()
     await page.locator('nav [data-tab=chat]').click()
-    assert.match(await page.locator('#tip').innerText(),/MiniMax/)
+    assert.match(await page.locator('#tip').innerText(),/Device allowance/)
     assert.ok(await page.locator('#configure').isHidden())
     await page.locator('nav [data-tab=assets]').click()
     const rows=async(a,b)=>{
@@ -383,6 +389,19 @@ try {
     await page.locator('#send').click()
     await page.getByText(/已保存 1 \/ 1/).waitFor()
     assert.deepEqual(await page.evaluate(()=>localShare),{share})
+    assert.ok(!await page.evaluate(()=>calls.includes('chat')))
+    await page.locator('#input').fill('保留草稿')
+    await page.locator('#askNni').click()
+    assert.ok(await page.locator('.nniQuestions').evaluate(el=>el.scrollWidth<=el.clientWidth))
+    await page.getByRole('button',{name:'我挖了多少？'}).click()
+    await page.locator('#turns').getByText(/8,912.04 AIC/).waitFor()
+    assert.equal(await page.locator('#input').inputValue(),'保留草稿')
+    await page.locator('#input').fill('那昨天呢？')
+    await page.locator('#send').click()
+    await page.locator('#turns').getByText(/昨天已结算奖励/).waitFor()
+    await page.locator('#input').fill('现在产生的总量多少')
+    await page.locator('#send').click()
+    await page.locator('#turns').getByText(/56,780,000 AIC/).waitFor()
     assert.ok(!await page.evaluate(()=>calls.includes('chat')))
     await page.locator('#input').fill('你好')
     await page.locator('#send').click()

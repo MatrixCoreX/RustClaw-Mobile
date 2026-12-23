@@ -87,7 +87,10 @@ p{margin:9px 0 14px}
 .bubble{border-radius:18px 18px 18px 4px;align-self:flex-start;max-width:95%;padding:13px 16px;line-height:1.7;background:var(--card);overflow-wrap:anywhere;white-space:pre-wrap}
 .user{align-self:flex-end;background:var(--soft);border-radius:18px 18px 4px 18px}
 .composer{background:var(--card);border-radius:23px;border:1px solid var(--border);padding:9px;align-items:flex-end}
-.composer textarea{flex:1;resize:none;background:transparent;padding:9px 6px;border:none;outline:none;margin:0;max-height:130px}
+#askNni{min-height:42px;flex:none;padding-inline:10px;font-size:13px}
+#form .nniQuestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}
+#form .nniQuestions button.soft{font-size:14px;margin:0;padding:11px 8px;line-height:1.4}
+.composer textarea{flex:1;min-width:0;resize:none;background:transparent;padding:9px 6px;border:none;outline:none;margin:0;max-height:130px}
 #send{width:42px;min-height:42px;display:grid;place-items:center;padding:0}
 .card,.banner{border-radius:23px;background:var(--card);padding:18px;margin-bottom:14px;border:1px solid var(--border)}
 .banner{background:var(--deep);color:#fff;position:relative;overflow:hidden;margin:0}
