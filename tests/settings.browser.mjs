@@ -236,9 +236,11 @@ try {
     const steps=guide.locator('ol')
     const checkGuide=async lang=>{
       const zh=lang==='zh'
-      assert.match(await guide.locator('summary').innerText(),zh?/自动锁屏.*充电/:/screen timeout.*charging/)
+      assert.match(await guide.locator('summary').innerText(),zh?/无需开启 USB 调试.*自动锁屏.*充电/:/USB debugging can stay off.*screen timeout.*charging/)
+      assert.match(await page.locator('.presence').innerText(),zh?/后台发送心跳.*无需开启 USB 调试或保持亮屏/:/background without USB debugging or a lit screen/)
       assert.match(await guide.locator('#wakeTimeout').innerText(),zh?/锁屏 → 自动锁屏/:/Lock screen → Sleep/)
-      assert.match(await guide.locator('#wakeTimeout + .micro').innerText(),zh?/永不.*最长时间/:/Never.*longest/)
+      assert.match(await guide.locator('#wakeTimeout + .micro').innerText(),zh?/永不.*无需开启开发者选项.*最长时间/:/Never.*without Developer options.*longest/)
+      assert.match(await guide.locator('h3 + .micro').innerText(),zh?/需要开启开发者选项.*USB 调试可以保持关闭/:/requires Developer options.*Leave USB debugging off/)
       assert.match(await steps.innerText(),zh?/开发者选项.*保持唤醒/:/Developer options.*Stay awake/)
       await steps.waitFor()
       assert.equal(await steps.locator('li').count(),3)

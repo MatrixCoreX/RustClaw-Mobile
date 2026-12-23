@@ -116,7 +116,7 @@
 <div class="card presence">
 <div class="line"><h2 data-en="Reward settings">奖励设置</h2><span class="badge" id="serviceState"></span></div>
 <p class="micro" id="serviceNote"></p>
-<p class="micro" data-en="Enabling rewards starts background heartbeats. Reopening the app will try to resume them. Device checks are separate.">开启奖励后，手机会在后台发送心跳。重新打开应用会尝试恢复心跳。设备巡检需单独领取。</p>
+<p class="micro" data-en="Heartbeats run in the background without USB debugging or a lit screen. Reopening the app will try to resume enabled rewards. Claim device checks separately.">开启奖励后，手机会在后台发送心跳，无需开启 USB 调试或保持亮屏。重新打开应用会尝试恢复心跳。设备巡检需单独领取。</p>
 <p class="micro" data-en="When phone verification is required, only the official app on a supported physical device can earn rewards. Emulators, modified apps and phones without trusted hardware attestation cannot qualify.">节点要求真机验证时，请在支持硬件证明的手机上使用正式版。模拟器、修改版和无法提供可信证明的设备不能领取奖励。</p>
 <button id="toggle">开启奖励</button>
 <button id="alerts" class="link" hidden data-en="Allow heartbeat notifications">允许显示心跳通知</button>
@@ -150,20 +150,21 @@
 <span data-en="Steps">设置步骤</span>
 <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
 </span>
-<span class="wakeHint" data-en="Choose your phone brand for screen timeout and charging instructions.">选择手机品牌，查看如何延长自动锁屏时间或仅在充电时保持常亮。</span>
+<span class="wakeHint" data-en="USB debugging can stay off. Choose your brand for screen timeout and charging instructions.">保持亮屏无需开启 USB 调试。选择手机品牌，查看自动锁屏和充电常亮的设置方法。</span>
 </summary>
 <label for="wakeBrand" data-en="Phone brand">手机品牌</label>
 <select id="wakeBrand"></select>
 <h3 data-en="Keep the screen on when unplugged">不充电时也保持常亮</h3>
 <div id="wakeTimeout" aria-live="polite"></div>
-<div class="micro" data-en="Choose Never if available. If you only see time limits, choose the longest one. For continuous use while charging, follow the steps below.">有「永不」或「从不」就选它。如果只能选择时长，请选最长时间。需要持续亮屏时，可用下面的充电方式。</div>
+<div class="micro" data-en="Choose Never if available. This works without Developer options. If only time limits are available, choose the longest one.">选择「永不」或「从不」，无需开启开发者选项。如果只能选择时长，请选最长时间。</div>
 <h3 data-en="Stay awake while charging">仅在充电时保持常亮</h3>
+<div class="micro" data-en="This method requires Developer options. Leave USB debugging off. If Developer options are already on, skip to step 2.">这个方法需要开启开发者选项，USB 调试可以保持关闭。已开启开发者选项可直接看第 2 步。</div>
 <ol>
 <li><span id="wakeVersion"></span> <span id="wakeExtra"></span> <span data-en="Stop when enabled. If prompted, unlock your phone.">看到已开启提示即可停止。如系统要求，请验证锁屏密码。</span></li>
 <li><span id="wakeOptions"></span> <span data-en="Turn on Stay awake. If it is missing, check your model’s manual.">打开「保持唤醒」（也叫「不锁定屏幕」或「充电时保持唤醒」）。</span></li>
 <li data-en="Plug in and unlock your phone. When unplugged, the screen timeout you selected applies.">接上电源并解锁手机。拔掉电源后，恢复使用上面的自动锁屏设置。</li>
 </ol>
-<p class="micro" data-en="If menus differ, check the official manual for your model. No USB debugging or passcode changes are needed. An always-on display only shows limited information. Lock your phone when you step away.">「息屏显示」只能显示时钟等信息。菜单不同请查阅机型的官方使用手册。无需开启 USB 调试或取消锁屏密码，离开时请手动锁屏。</p>
+<p class="micro" data-en="If menus differ, check the official manual for your model. An always-on display only shows limited information. Keep your passcode and lock your phone when you step away.">「息屏显示」只能显示时钟等信息。菜单不同请查阅机型的官方使用手册。请保留锁屏密码，离开时手动锁屏。</p>
 </details>
 <div class="card receiver" id="receiver" hidden>
 <div class="line"><h2 data-en="Admin invites">管理员媒体任务</h2><span class="badge" data-en="Signed only">仅限签名</span></div>

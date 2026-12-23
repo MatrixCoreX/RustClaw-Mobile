@@ -246,7 +246,7 @@ header .logo,#top,.banner button{flex:none}
 .wakeHint{display:block;margin-top:8px}
 .wakeGuide h3{margin:0 0 7px;padding-top:12px;border-top:1px solid var(--border);font-size:15px}
 #wakeTimeout{color:var(--accent);font-weight:600}
-#wakeTimeout+.micro{margin:6px 0 14px}
+#wakeTimeout+.micro,.wakeGuide h3+.micro{margin:6px 0 14px}
 .wakeGuide ol{margin:0;padding-left:1.5em}
 .wakeGuide li+li{margin-top:9px}
 .wakeGuide li::marker{color:var(--accent);font-weight:700}

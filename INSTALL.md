@@ -18,7 +18,16 @@
 
 **真机验证**　无需另装插件或关闭锁屏。部分手机会由系统联网补充证明密钥。服务要求验证时，官方节点会收到用于核验的硬件证书链和签名，私钥保留在手机中。验证会检查应用签名、版本、系统启动状态和证书有效性。模拟器、修改版、解锁引导程序的设备以及无法提供可信硬件证明的手机可能无法领取额度或奖励。请先更新正式版和系统，仍不通过时可使用自己的模型账号。请勿为此自行重锁引导程序。
 
-**保持屏幕常亮（可选）**　在「设置 → 保持屏幕常亮」选择手机品牌。小米手机可在系统「设置 → 锁屏 → 自动锁屏」选「永不」。其他机型可搜索「休眠」「屏幕超时」或「自动息屏」。如果没有「永不」，可选最长时限，或在开发者选项打开「保持唤醒」并接上电源。小米手机可在「关于手机 → 全部参数与信息」连续点按 OS 版本或 MIUI 版本 7 次。其他机型请选择对应品牌，菜单不一致时以官方手册为准。无需开启 USB 调试。离开手机时请锁屏。
+### 保持屏幕常亮（可选）
+
+**保持亮屏和奖励心跳都无需开启 USB 调试。** 心跳可以在熄屏后继续运行。系统省电或断网可能延迟确认，可在「资产 → 奖励」查看最近确认时间。
+
+在应用的「设置 → 保持屏幕常亮」中选择手机品牌，按需选择一种方式。
+
+- **拔线后也保持亮屏**　无需开启开发者选项。小米手机可在系统「设置 → 锁屏 → 自动锁屏」选择「永不」。其他机型可搜索「休眠」「屏幕超时」或「自动息屏」。如果只能选择时长，请选最长时间，到时仍会熄屏。
+- **仅在充电时常亮**　需要开启开发者选项，USB 调试可以保持关闭。小米手机可在「关于手机 → 全部参数与信息」连续点按 OS 版本或 MIUI 版本 7 次，再进入「更多设置 → 开发者选项」，打开「保持唤醒」。接上电源并解锁手机，拔线后恢复原来的自动锁屏设置。
+
+菜单因机型而异，请以对应机型的官方手册为准。请保留锁屏密码，离开时手动锁屏。
 
 **更新**　启动或回到前台时，应用会检查 GitHub 正式发布页，成功后 24 小时内不重复自动联网检查。检查只读取公开版本信息，不发送设备密钥或聊天记录。发现新版本时，点「前往更新」打开发布页，或点「稍后」将该版本的提醒推迟 24 小时。在「设置 → 应用更新」可以随时手动检查。网络失败时可重试或直接查看发布页。应用不会自动下载安装。下载并校验后，直接安装同一签名的新版本。请勿卸载旧版或清除数据。若提示签名不一致，先停止安装并核对来源。卸载会删除设备身份及未备份的私钥；资产备份无法恢复设备密钥。
 
@@ -27,7 +36,7 @@
 ## English
 
 1. Use Android 9 or newer with an updated Android System WebView. Open the [latest release](https://github.com/MatrixCoreX/RustClaw-Mobile/releases/latest) and select the APK under **Assets**. Source archives and CI builds are for development.
-2. Open the APK from Downloads. If needed, temporarily allow that browser or file manager to install apps. Turn the permission off afterward. USB debugging and developer mode are optional.
+2. Open the APK from Downloads. If needed, temporarily allow that browser or file manager to install apps. Turn the permission off afterward. Installation requires neither USB debugging nor Developer options.
 3. Choose whether to allow signed admin media invitations. An imported invitation uses your phone’s connection and the media site sees your public IP. Review activity or turn invitations off in Settings.
 4. Tap **Set up LLM in one tap** in **Settings → LLM allowance** or in model settings. A compatible service with available slots automatically verifies a device signature and issues an allowance. Admins can see public keys and usage and can block individual keys. You can also configure your own provider, model ID and API key. Public media downloads work without a model.
 5. Rewards are off on first install. Choose **Settings → Reward settings → Enable rewards** to create or link an account. Back up the asset key offline and keep it private. Review confirmations and transactions in **Assets**. Reopening the app attempts to resume an enabled heartbeat. **Disable rewards** disables automatic resumption.
@@ -42,7 +51,16 @@
 
 **Phone verification**　No plugin is needed. Some phones require a system network connection to replenish attestation keys. When required by the service, the built-in endpoints receive a hardware certificate chain and a fresh signature. The private key stays on the phone. Checks include the app signer and version, verified boot and certificate validity. Emulators, modified apps, unlocked bootloaders and phones that cannot provide trusted hardware attestation may be ineligible for the model allowance or rewards. Update the official app and system, or use your own model account. Do not relock your bootloader to troubleshoot this.
 
-**Keep screen on (optional)**　Open **Settings → Keep screen on** and select the phone brand. In the phone’s settings, look for Screen timeout or Sleep and select Never if available. Otherwise choose the longest duration or turn on Stay awake in Developer options while charging. Follow the manufacturer’s manual when menus differ. Lock the phone when you leave.
+### Keep screen on (optional)
+
+**USB debugging can stay off for both screen settings and reward heartbeats.** Heartbeats can continue with the screen off. Power saving or a lost connection may delay them. Check the last confirmation in **Assets → Rewards**.
+
+In the app, open **Settings → Keep screen on**, select your phone brand and choose the option you need.
+
+- **Keep the screen on when unplugged.** This works without Developer options. On Xiaomi, go to **Settings → Lock screen → Sleep** and choose **Never**. On other phones, search Settings for **Screen timeout**, **Sleep** or **Auto screen off**. If only time limits are available, choose the longest one. The screen will still turn off after that interval.
+- **Stay awake while charging.** This requires Developer options. Leave USB debugging off. On Xiaomi, go to **About phone → Detailed info and specs**, tap **OS version** or **MIUI version** seven times, then turn on **Stay awake** under **Additional settings → Developer options**. Plug in and unlock the phone. Unplugging restores your usual screen timeout.
+
+If menus differ, check the official manual for your model. Keep your passcode and lock the phone when you step away.
 
 参考手册 / Selected references · [Android](https://developer.android.com/studio/debug/dev-options) · [Xiaomi](https://www.mi.com/global/support/faq/details/KA-168765/) · [Huawei](https://consumer.huawei.com/cn/support/content/zh-cn16125049/) · [Honor](https://www.honor.com/global/support/content/en-us00410323/) · [Samsung](https://www.samsung.com/ca/support/mobile-devices/galaxy-phone-developer-options/) · [OPPO](https://support.oppo.com/au/answer/?aid=neu9332) · [realme](https://www.realme.com/in/support/kw/doc/2104736) · [vivo / iQOO](https://bbs.vivo.com.cn/newbbs/thread/37182655) · [Motorola](https://en-us.support.motorola.com/app/answers/detail/a_id/160067/p/10864) · [ASUS](https://www.asus.com/uk/support/faq/1009474/) · [ZTE](https://support.ztedevices.com/en-us/enter-settings--about-phone--build-number-and-then/) · [Nothing](https://support.nothing.tech/hc/en-us/articles/16770211339281-How-do-I-enable-USB-debugging)
 
