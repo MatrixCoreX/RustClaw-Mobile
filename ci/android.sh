@@ -10,8 +10,9 @@ if ! test -f "$android" || ! test -f "$tools/d8"; then
 fi
 mkdir -p out/assets out/classes out/dex out/compiled
 echo "$GITHUB_SHA" >out/source-commit
-cp web/{app.css,index.html} out/assets/
-cp configs/media_owner.pub out/assets/
+cp web/{app.css,index.html,check.html} out/assets/
+cp configs/media_owner.pub configs/work_assignment.pub out/assets/
+python3 ci/models.py
 node_modules/.bin/esbuild web/main.mjs --target=chrome100 --bundle --minify --outfile=out/assets/main.js
 python3 - <<'PY'
 import tomllib, pathlib, xml.etree.ElementTree as xml
@@ -28,12 +29,12 @@ echo "cfd3298d8720cddfb0545109ccc6ea0ef39eff7e9c40a10ad95c93a65f01c916  out/jsou
 unzip -p out/jsoup.jar META-INF/jsoup/LICENSE >out/assets/jsoup-license.txt
 curl --fail --silent --show-error --retry 3 https://repo.maven.apache.org/maven2/org/json/json/20250517/json-20250517.jar -o out/test-json.jar
 echo "3ea61b2a06e31edf1c91134fe9106b0ebb16628be169f3db75bc7a2b06b45796  out/test-json.jar" | sha256sum --check
-javac --release 11 -cp "$android:out/bc.jar:out/jsoup.jar" -d out/classes src/*.java
+javac --release 11 -cp "$android:out/bc.jar:out/jsoup.jar:out/ai/*" -d out/classes src/*.java
 javac --release 11 -cp "$android:out/classes" -d out/tests tests/LanguageTest.java
 java -cp "$android:out/classes:out/tests" one.matrixai.mobile.LanguageTest
 javac --release 11 -cp "out/classes:out/jsoup.jar:out/test-json.jar" -d out/tests tests/MediaTest.java
 java -cp "out/classes:out/tests:out/jsoup.jar:out/test-json.jar" one.matrixai.mobile.MediaTest
-"$tools/d8" --lib "$android" --min-api 28 --output out/dex out/bc.jar out/jsoup.jar out/classes/one/matrixai/mobile/*.class
+"$tools/d8" --lib "$android" --min-api 28 --output out/dex out/bc.jar out/jsoup.jar out/ai/*.jar out/classes/one/matrixai/mobile/*.class
 password=$(openssl rand -hex 24)
 keytool -genkeypair -keyalg RSA -keysize 3072 -keystore out/test.jks -alias android -storepass "$password" -keypass "$password" -validity 365 -dname "CN=Android Test"
 for kind in mobile lab; do
@@ -46,6 +47,7 @@ for kind in mobile lab; do
   "$tools/aapt2" compile --dir res -o out/compiled/
   "$tools/aapt2" link -I "$android" -A out/assets --manifest out/AndroidManifest.xml -o out/raw.apk out/compiled/*.flat
   (cd out/dex && zip -q ../raw.apk classes*.dex)
+  (cd out && zip -q -r raw.apk lib)
   "$tools/zipalign" -f 4 out/raw.apk out/aligned.apk
   "$tools/apksigner" sign --ks out/test.jks --ks-pass "pass:$password" --out "out/$kind.apk" out/aligned.apk
   "$tools/apksigner" verify --verbose "out/$kind.apk"

@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<style>
+*{box-sizing:border-box}body{font:17px sans-serif;color:#173956;background:#edf4f9;margin:0;padding:20px}
+main,section{padding:20px;background:white;border-radius:20px;margin:0 auto 20px;max-width:580px}
+header{min-height:95vh;padding:20px 0}b{color:#007861}h1{font-size:28px}
+input,button{width:100%;min-height:48px;margin:10px 0;border:1px solid #bccada;border-radius:12px;padding:10px;font:inherit}
+button{background:#116773;color:white}small{display:block;padding:10px 0}
+</style></head><body>
+<header><small>01 / 02</small><main><b id="intro">Layout check</b><h1>Mobile preview</h1>
+<p>Text · 中文 · 123</p><p>↧</p></main></header>
+<section id="second"><small>02 / 02</small><h1 id="heading">Local form</h1>
+<form id="demo"><label id="label" for="field">Test value</label><input id="field" maxlength="24" autocomplete="off">
+<button type="submit" id="go">Continue</button></form><b id="done" hidden>✓</b></section>
+<script>
+const byId=id=>document.getElementById(id)
+byId('demo').onsubmit=e=>{
+ e.preventDefault()
+ if(byId('field').value==='Test 123'){
+   location.hash='result'
+   byId('demo').hidden=true
+   byId('done').hidden=false
+ }
+}
+function run(kind,zh){
+ if(zh){byId('heading').textContent='本机测试表单';byId('label').textContent='测试内容';byId('go').textContent='继续'}
+ byId('second').scrollIntoView()
+ if(kind==='interact'){
+   byId('field').value='Test 123'
+   byId('go').click()
+ }
+ return [innerWidth,innerHeight,scrollY,document.documentElement.scrollWidth>innerWidth+1?1:0,location.hash==='#result'&&!byId('done').hidden?1:0]
+}
+</script></body></html>

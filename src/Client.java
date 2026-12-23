@@ -65,7 +65,7 @@ final class Client {
         HttpURLConnection c = (HttpURLConnection)new URL(url).openConnection();
         try {
             c.setConnectTimeout(10000);
-            c.setReadTimeout(token == null ? 18000 : 95000);
+            c.setReadTimeout(token!=null?95000:url.endsWith("/work/verify")?35000:18000);
             c.setUseCaches(false);
             c.setInstanceFollowRedirects(false);
             c.setRequestProperty("Accept","application/json");
@@ -126,7 +126,7 @@ final class Client {
         return r.getJSONObject("data");
     }
 
-    private long checkNode(String root) throws Exception {
+    long checkNode(String root) throws Exception {
         long start = android.os.SystemClock.elapsedRealtime();
         JSONObject response = fetch(root+"/v1/health", null, null);
         JSONObject data = response.optJSONObject("data");

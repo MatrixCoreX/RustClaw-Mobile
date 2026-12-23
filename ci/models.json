@@ -1,0 +1,42 @@
+{
+  "tf.aar": [
+    "34b065817e294e7dd3569504e8b9454938ceae453b6a459da54d5f6e45d3c94e",
+    "https://repo.maven.apache.org/maven2/org/tensorflow/tensorflow-lite/2.16.1/tensorflow-lite-2.16.1.aar"
+  ],
+  "api.aar": [
+    "885b95bc9e47a4aa5cf8e71523aed9b05e397cfef1ea09773f13fea8b649fcee",
+    "https://repo.maven.apache.org/maven2/org/tensorflow/tensorflow-lite-api/2.16.1/tensorflow-lite-api-2.16.1.aar"
+  ],
+  "vosk.aar": [
+    "e3b82bb877753569f5e5f007807e4bc6165c34ba04e772d1df93552af0d27ffa",
+    "https://repo.maven.apache.org/maven2/com/alphacephei/vosk-android/0.3.47/vosk-android-0.3.47.aar"
+  ],
+  "jna.aar": [
+    "3a03daf5a7212201c3a9b44f734dfc9babb3addcb5cbfa639f9f535e887925c0",
+    "https://repo.maven.apache.org/maven2/net/java/dev/jna/jna/5.13.0/jna-5.13.0.aar"
+  ],
+  "chi_sim.traineddata": [
+    "a5fcb6f0db1e1d6d8522f39db4e848f05984669172e584e8d76b6b3141e1f730",
+    "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/chi_sim.traineddata"
+  ],
+  "eng.traineddata": [
+    "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+    "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/eng.traineddata"
+  ],
+  "small-cn.zip": [
+    "3af8b0e7e0f835ae9d414ce5df580237a3cfb08d586c9fbbb0f7ff29ad5b14ba",
+    "https://alphacephei.com/vosk/models/vosk-model-small-cn-0.22.zip"
+  ],
+  "small-en.zip": [
+    "30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498",
+    "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip"
+  ],
+  "mobile.zip": [
+    "2f8054076cf655e1a73778a49bd8fd0306d32b290b7e576dda9574f00f186c0f",
+    "https://storage.googleapis.com/download.tensorflow.org/models/tflite/mobilenet_v1_1.0_224_quant_and_labels.zip"
+  ],
+  "t4.aar": [
+    "5bcff63c12baf46bfad9776292c93df62421cec3fe52eb62f03202f49bda8c34",
+    "https://jitpack.io/com/github/adaptech-cz/Tesseract4Android/tesseract4android/4.8.0/tesseract4android-4.8.0.aar"
+  ]
+}

@@ -86,6 +86,27 @@
 <button data-mode="dark" data-en="Dark">深色</button>
 </div>
 </div>
+<details class="card mediaLog checks" id="checks">
+<summary class="line"><b data-en="Device checks">设备巡检</b><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+<p class="micro" data-en="Test on this phone. Web checks use a built-in page. Network and media checks use fixed test resources and up to 2 MB of data per check.">在本机运行测试。网页操作只使用内置页面。网络和媒体测试访问预设资源，每项约 2 MB 以内。</p>
+<div id="checkList" class="checkGrid"></div>
+<div class="checkSection">
+<b data-en="Admin check">管理员巡检</b>
+<p class="micro" data-en="Claim one signed check from the selected built-in node. Wait up to 25 seconds. Only status and numeric metrics are returned. Screenshots and personal files stay here. Leaving the app stops the check.">点击领取后，最多等待 25 秒，运行一次指定给本机的签名巡检。仅向内置节点回传状态和数值指标，截图与个人文件留在本机。离开应用会停止巡检。</p>
+<button class="wide soft" id="claimCheck" data-en="Claim and run one check">领取并运行一次</button>
+<button class="link" id="checkKey" data-en="Copy device public key">复制设备公钥</button>
+</div>
+<div id="checkOutput" role="status" hidden></div>
+<button class="wide soft" id="stopCheck" data-en="Stop check" hidden>停止巡检</button>
+<details id="checkHistory"><summary class="line"><b data-en="Recent checks">巡检记录</b><span>⌄</span></summary><div id="checkRows"></div></details>
+</details>
+<details class="card mediaLog checks" id="localAI">
+<summary class="line"><b data-en="On-device AI">本地 AI</b><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+<p class="micro" data-en="Choose a local file. Recognition runs on this phone. Use 16 kHz, mono, 16-bit PCM WAV for speech, up to 5 minutes.">选择本地文件，识别过程无需联网。语音支持 16 kHz、单声道、16 位 PCM WAV，最长 5 分钟。</p>
+<div class="checkGrid"><button class="soft" id="ocr" data-en="Read text">图片文字识别</button><button class="soft" id="label" data-en="Classify image">图片分类</button>
+<button class="soft" id="speech_cn" data-en="Chinese speech">中文语音转写</button><button class="soft" id="speech_en" data-en="English speech">英文语音转写</button></div>
+<div id="aiText" role="status" hidden></div><button class="link" id="clearAI" data-en="Clear result" hidden>清除结果</button>
+</details>
 <details class="card wakeGuide">
 <summary>
 <span class="line">

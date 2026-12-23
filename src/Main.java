@@ -12,6 +12,31 @@ import org.json.JSONObject;
 public final class Main extends Activity {
     private final ExecutorService pool = Executors.newFixedThreadPool(3);
     private WebView web;
+    private CheckSession checks;
+    private int fileRequest=-1;
+    private String fileAction;
+    private final ExecutorService inference=Executors.newSingleThreadExecutor();
+    void addCheckView(WebView check){
+        android.view.ViewGroup parent=(android.view.ViewGroup)web.getParent();
+        parent.addView(check,0,new android.view.ViewGroup.LayoutParams(web.getWidth(),web.getHeight()));
+    }
+    void checkProgress(String name){
+        if(!isDestroyed())web.evaluateJavascript("if(window.checkProgress)checkProgress("+JSONObject.quote(name)+")",null);
+    }
+    private void finishFile(int id,String status,String text){
+        String json="{\"value\":{\"status\":"+JSONObject.quote(status)+",\"text\":"+JSONObject.quote(text)+"}}";
+        runOnUiThread(()->{if(!isDestroyed())web.evaluateJavascript("receive("+id+","+JSONObject.quote(json)+")",null);});
+    }
+    private void chooseFile(int id,String action){
+        if(!foreground() || fileRequest!=-1){finishFile(id,"cancelled","");return;}
+        fileRequest=id;fileAction=action;
+        android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(android.content.Intent.CATEGORY_OPENABLE)
+            .putExtra(android.content.Intent.EXTRA_LOCAL_ONLY,true)
+            .setType(action.startsWith("speech_")?"audio/*":"image/*");
+        try{startActivityForResult(intent,905);}
+        catch(RuntimeException e){fileRequest=-1;finishFile(id,"failed","");}
+    }
     private boolean unlockPending;
     private int pendingId;
     private void unlockResult(boolean success) {
@@ -28,6 +53,18 @@ public final class Main extends Activity {
     @Override protected void onActivityResult(int req,int result,android.content.Intent data) {
         super.onActivityResult(req,result,data);
         if(req==902 && unlockPending) unlockResult(result==RESULT_OK);
+        if(req==905 && fileRequest!=-1){
+            int id=fileRequest;fileRequest=-1;
+            String action=fileAction;
+            android.net.Uri uri=data==null?null:data.getData();
+            if(result!=RESULT_OK || uri==null){finishFile(id,"cancelled","");return;}
+            inference.execute(()->{
+                try{
+                    String text=new LocalInference(getApplicationContext()).document(action,uri);
+                    finishFile(id,text.isEmpty()?"empty":"ok",text);
+                }catch(Exception|LinkageError ex){finishFile(id,"failed","");}
+            });
+        }
     }
     private Client client;
     private final MediaInbox inbox=new MediaInbox(this);
@@ -43,6 +80,7 @@ public final class Main extends Activity {
         client = new Client(getApplicationContext(), new Vault(this), getPackageName().endsWith(".lab"),
             getApplicationInfo().loadLabel(getPackageManager()).toString());
         web = new WebView(this);
+        checks=new CheckSession(this,client);
         android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
         frame.addView(web);
         setContentView(frame);
@@ -105,6 +143,7 @@ public final class Main extends Activity {
         }
         @JavascriptInterface public void mediaReady(){runOnUiThread(inbox::ready);}
         @JavascriptInterface public void stopAdminMedia(){runOnUiThread(inbox::stop);}
+        @JavascriptInterface public void stopCheck(){checks.stop();}
         @JavascriptInterface public String appearance() throws org.json.JSONException {
             return new Appearance(Main.this).json();
         }
@@ -115,6 +154,9 @@ public final class Main extends Activity {
         }
         @JavascriptInterface public void request(int id, String op, String raw) {
             if (raw == null || raw.length() > 1000000 || isFinishing()) return;
+            if(op.matches("ocr|label|speech_cn|speech_en")){
+                runOnUiThread(()->chooseFile(id,op));return;
+            }
             if ("unlock".equals(op)) {
                 runOnUiThread(() -> {
                     if (unlockPending) return;
@@ -132,7 +174,9 @@ public final class Main extends Activity {
             pool.execute(() -> {
                 JSONObject reply = new JSONObject();
                 try {
-                    reply.put("value", client.call(op, new JSONObject(raw)));
+                    if("check".equals(op))reply.put("value",checks.run(new JSONObject(raw).getString("name")));
+                    else if("checkHistory".equals(op))reply.put("value",checks.history());
+                    else reply.put("value", client.call(op, new JSONObject(raw)));
                 } catch (Exception ex) {
                     try { reply.put("error", UiText.t(Main.this, ex instanceof Client.Warning ? ex.getMessage() :
                          (ex instanceof java.io.IOException ? "连接失败，请检查网络后重试" : "操作失败，请核对输入或重试"))); }
@@ -162,7 +206,7 @@ public final class Main extends Activity {
             if (!"true".equals(result)) moveTaskToBack(true);
         });
     }
-    private boolean visible;
+    private volatile boolean visible;
     @Override protected void onResume() {
         visible=true;
         super.onResume();
@@ -192,10 +236,13 @@ public final class Main extends Activity {
         super.onPause();
     }
     @Override protected void onStop(){
+        checks.stop();
         inbox.stop();
         super.onStop();
     }
     @Override public void onDestroy() {
+        checks.stop();
+        inference.shutdownNow();
         inbox.stop();
         client.stopLocalDownload();
         pool.shutdownNow();

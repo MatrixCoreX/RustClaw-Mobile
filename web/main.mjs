@@ -1,4 +1,5 @@
 import {t,locale,setLanguage} from './i18n.mjs'
+import {setupChecks} from './checks.mjs'
 import {createBoard,pulsePhase} from './pulse.mjs'
 import {accountFunds,marketReserves,paymentState} from './funds.mjs'
 import {generateWallet, backup, importKey, publicAddress, deviceFormats, address, units, amount, checkIntent, signIntent} from './wallet.mjs'
@@ -860,8 +861,10 @@ window.refreshAppearance()
 // Capture only static labels, never chat, keys, model names, amounts or transaction memos.
 const labels=Array.from(document.querySelectorAll('[data-en]'),el=>[el,el.textContent])
 const aria=Array.from(document.querySelectorAll('[data-en-aria]'),el=>[el,el.getAttribute('aria-label')])
+const refreshChecks=setupChecks({$,click,request,node,notify,time})
 function applyLanguage(){
   setLanguage(state.language)
+  refreshChecks()
   document.documentElement.lang=locale()
   document.title=state.name
   for(const button of document.querySelectorAll('[data-language]')){
