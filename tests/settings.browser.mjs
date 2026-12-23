@@ -116,6 +116,14 @@ try {
     await page.getByText('暂不开启',{exact:true}).click()
     await page.locator('nav [data-tab=chat][aria-current=page]').waitFor()
     await page.locator('nav [data-tab=settings]').click()
+    const checkHeartbeatOrder=async()=>{
+      const cards=page.locator('#settings > .nodes, #settings > .presence, #settings > #checks')
+      assert.equal(await cards.count(),3)
+      assert.equal(await page.locator('#settings > .nodes + .presence + #checks').count(),1)
+      assert.ok(await cards.evaluateAll(([nodes,presence,checks])=>
+        nodes.getBoundingClientRect().bottom<=presence.getBoundingClientRect().top &&
+        presence.getBoundingClientRect().bottom<=checks.getBoundingClientRect().top))
+    }
     const checkLanguage=async(mode,lang)=>{
       await page.locator(`[data-language="${mode}"][aria-pressed=true]`).waitFor()
       assert.equal(await page.locator('html').getAttribute('lang'),lang)
@@ -315,6 +323,7 @@ try {
     const current=page.locator('#nodeList [aria-pressed=true]')
     assert.match(await current.innerText(),/primary/)
     assert.equal(await page.locator('#toggle').innerText(),'停止心跳')
+    await checkHeartbeatOrder()
     if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'zh-'+width+'.png')})
     await page.locator('.nodeChoice').nth(1).click()
     await page.locator('#nodeResult').waitFor()
@@ -327,6 +336,7 @@ try {
     await appearance('console',opposite,opposite)
     await choose('mode','system')
     assert.equal(await page.locator('#toggle').innerText(),'Stop heartbeat')
+    await checkHeartbeatOrder()
     await page.locator('#checks > summary').click()
     assert.equal(await page.locator('#test-network').innerText(),'Connection quality')
     assert.ok(await page.locator('#checkList button').evaluateAll(bs=>bs.every(b=>b.scrollWidth<=b.clientWidth)))

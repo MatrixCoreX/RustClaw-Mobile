@@ -102,6 +102,25 @@
 <p class="micro" id="updateStatus" role="status"></p>
 <button class="wide soft" id="releasePage" hidden></button>
 </div>
+<div class="card nodes">
+<div class="line"><h2 id="nodesTitle" data-en="NNI heartbeat node">NNI 心跳节点</h2>
+<button class="link" id="checkNode" data-en="Test node">检测连接</button></div>
+<p class="micro" id="nodeHint" data-en="Changes apply to the next heartbeat. Your assets and trades are unaffected.">切换后从下一次心跳生效，不影响资产和交易。</p>
+<div id="nodeList" role="group" aria-labelledby="nodesTitle"></div>
+<p class="micro" id="nodeResult" role="status" hidden></p>
+<div class="line nodeTools">
+<button class="link" id="customNode"></button>
+<button class="link" id="removeNode" data-en="Remove" hidden>移除</button>
+</div>
+</div>
+<div class="card presence">
+<div class="line"><h2 data-en="Background heartbeat">后台心跳</h2><span class="badge" id="serviceState"></span></div>
+<p class="micro" id="serviceNote"></p>
+<p class="micro" data-en="If you leave heartbeat on, reopening the app will try to resume it. Device checks are separate.">开启后，重新打开应用会尝试恢复心跳。设备巡检需单独领取。</p>
+<p class="micro" data-en="When phone verification is required, only the official app on a supported physical device can earn rewards. Emulators, modified apps and phones without trusted hardware attestation cannot qualify.">节点要求真机验证时，请在支持硬件证明的手机上使用正式版。模拟器、修改版和无法提供可信证明的设备不能领取心跳奖励。</p>
+<button id="toggle">开启心跳奖励</button>
+<button id="alerts" class="link" hidden data-en="Allow heartbeat notifications">允许显示心跳通知</button>
+</div>
 <details class="card mediaLog checks" id="checks">
 <summary class="line"><b data-en="Device checks">设备巡检</b><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
 <p class="micro" data-en="Test on this phone. Web checks use a built-in page. Network and media checks use fixed test resources and up to 2 MB of data per check.">在本机运行测试。网页操作只使用内置页面。网络和媒体测试访问预设资源，每项约 2 MB 以内。</p>
@@ -167,25 +186,6 @@
 <p class="micro" data-en="For phone verification, the official app sends a hardware certificate chain and a one-time signature. No extra installation is needed.">真机验证时，正式版会提交硬件证书链和本次请求的签名，无需另装插件。</p>
 <button class="wide soft" id="ownModelSettings" data-en="Set up your own model" hidden>配置自己的模型</button>
 <button class="wide soft" id="quotaEnable" data-en="Set up LLM in one tap">一键配置 LLM</button>
-</div>
-<div class="card nodes">
-<div class="line"><h2 id="nodesTitle" data-en="NNI heartbeat node">NNI 心跳节点</h2>
-<button class="link" id="checkNode" data-en="Test node">检测连接</button></div>
-<p class="micro" id="nodeHint" data-en="Changes apply to the next heartbeat. Your assets and trades are unaffected.">切换后从下一次心跳生效，不影响资产和交易。</p>
-<div id="nodeList" role="group" aria-labelledby="nodesTitle"></div>
-<p class="micro" id="nodeResult" role="status" hidden></p>
-<div class="line nodeTools">
-<button class="link" id="customNode"></button>
-<button class="link" id="removeNode" data-en="Remove" hidden>移除</button>
-</div>
-</div>
-<div class="card presence">
-<div class="line"><h2 data-en="Background heartbeat">后台心跳</h2><span class="badge" id="serviceState"></span></div>
-<p class="micro" id="serviceNote"></p>
-<p class="micro" data-en="If you leave heartbeat on, reopening the app will try to resume it. Device checks are separate.">开启后，重新打开应用会尝试恢复心跳。设备巡检需单独领取。</p>
-<p class="micro" data-en="When phone verification is required, only the official app on a supported physical device can earn rewards. Emulators, modified apps and phones without trusted hardware attestation cannot qualify.">节点要求真机验证时，请在支持硬件证明的手机上使用正式版。模拟器、修改版和无法提供可信证明的设备不能领取心跳奖励。</p>
-<button id="toggle">开启心跳奖励</button>
-<button id="alerts" class="link" hidden data-en="Allow heartbeat notifications">允许显示心跳通知</button>
 </div>
 <button id="modelSettings" class="card line"><span data-en="Model settings">模型设置</span><small id="modelName"></small><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
 </section>
