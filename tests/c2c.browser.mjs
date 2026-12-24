@@ -32,17 +32,20 @@ try{
           if(area.delay)await new Promise(resolve=>setTimeout(resolve,area.delay))
           return area
         case 'copyContact':return true
-        case 'c2cList':return {items:[...posts.values()].map(item=>JSON.parse(item.payload)).filter(item=>
+        case 'c2cList':
+          assert.equal(p.asset,'USD')
+          return {items:[...posts.values()].map(item=>JSON.parse(item.payload)).filter(item=>
           Object.entries(p).every(([key,val])=>['province','city','district'].includes(key)?item[key].includes(val):item[key]===val)),next:null}
         case 'c2cSellable':
           assert.ok(!watchOnly && hasWallet)
           assert.deepEqual(p,{owner:self.pub})
-          return {owner:self.pub,AIC:{available_units:remaining==='0'?'0':units(remaining),listed_units:units('2')},
-            USD:{available_units:'0',listed_units:units('4')}}
+          return {owner:self.pub,USD:{available_units:remaining==='0'?'0':units(remaining),listed_units:units('2')},
+            AIC:{available_units:'0',listed_units:'0'}}
         case 'c2cDetail':return posts.get(p.id)
         case 'c2cPublish':{
           const item=verifyListing(JSON.parse(p.payload),p)
           assert.equal(item.owner,self.pub)
+          assert.equal(item.asset,'USD')
           assert.equal(item.country,'CN')
           assert.equal(item.city,'杭州市')
           posts.set(item.id,p)
@@ -145,13 +148,17 @@ try{
     area={status:'ok',country:'CN',province:'浙江省',city:'杭州'}
     await tap('#post-locate')
     await page.waitForFunction(()=>document.querySelector('#post-city').value==='杭州')
-    assert.ok((await page.textContent('#c2cFunds')).includes('3 AIC'))
-    assert.ok((await page.textContent('#c2cListed')).includes('2 AIC'))
+    assert.ok((await page.textContent('#c2cFunds')).includes('3 USD'))
+    assert.ok((await page.textContent('#c2cListed')).includes('2 USD'))
     await page.fill('#c2cQty','3.00000001')
     assert.ok(await page.isDisabled('#c2cReview'))
     await page.fill('#c2cQty','3')
     assert.ok(await page.isEnabled('#c2cReview'))
-    await page.selectOption('#c2cAsset','USD')
+    assert.equal(await page.locator('#c2cAsset, #c2cAssetFilter').count(),0)
+    assert.doesNotMatch(await page.innerText('#c2c'),/AIC/)
+    remaining='0'
+    await tap('#c2cReload')
+    await page.waitForFunction(()=>document.querySelector('#c2cFunds').textContent.includes('0 USD'))
     assert.ok(await page.isDisabled('#c2cReview'))
     await snap('zero')
     const reads=calls.filter(s=>s==='c2cSellable').length
@@ -159,7 +166,9 @@ try{
     assert.ok(await page.isEnabled('#c2cReview'))
     assert.ok(await page.isHidden('#c2cCapacity'))
     assert.equal(calls.filter(s=>s==='c2cSellable').length,reads)
-    await page.selectOption('#c2cAsset','AIC')
+    assert.doesNotMatch(await page.innerText('#c2c'),/AIC/)
+    assert.match(await page.innerText('#c2c'),/USD/)
+    remaining='3'
     await tap('[data-offer=sell]')
     await page.selectOption('#c2cFiat','CNY')
     await page.fill('#c2cQty','1.25')
@@ -174,7 +183,7 @@ try{
     await page.fill('#c2cContact','member_demo')
     remaining='0'
     await tap('#c2cReview')
-    await page.waitForFunction(()=>document.querySelector('#c2cFunds').textContent.includes('0 AIC'))
+    await page.waitForFunction(()=>document.querySelector('#c2cFunds').textContent.includes('0 USD'))
     assert.ok(await page.isDisabled('#c2cReview'))
     assert.ok(!calls.includes('unlock'))
     assert.ok(!calls.includes('c2cPublish'))

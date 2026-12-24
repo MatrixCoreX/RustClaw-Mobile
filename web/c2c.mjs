@@ -16,7 +16,8 @@ const patterns={
   telegram:/^@?[A-Za-z][A-Za-z0-9_]{4,31}$/,
   phone:/^\+?[0-9][0-9 ()-]{4,22}[0-9]$/,
 }
-export const assetLabel=a=>a==='USD'?t('账户 USD','Account USD'):'AIC'
+export const listingAsset='USD'
+export const assetLabel=()=>t('账户 USD','Account USD')
 export const fiatLabel=f=>f==='CNY'?t('人民币 (CNY)','Chinese yuan (CNY)'):t('美元 (USD)','US dollars (USD)')
 const now=()=>Math.floor(Date.now()/1000)
 const domain={v:1,network:'nni-main',cluster:'nni-cluster-1'}
@@ -69,7 +70,7 @@ export function areaSuggestion(result){
 }
 
 function checkSummary(p){
-  if(!['sell','buy'].includes(p.side)||!['USD','AIC'].includes(p.asset)||!['USD','CNY'].includes(p.fiat))throw invalid()
+  if(!['sell','buy'].includes(p.side)||p.asset!==listingAsset||!['USD','CNY'].includes(p.fiat))throw invalid()
   const region=placeFields(p)
   total(p.quantity,p.price)
   return {side:p.side,asset:p.asset,fiat:p.fiat,...region,quantity:p.quantity,price:p.price}
@@ -82,24 +83,19 @@ function fields(p){
 }
 export function sellCapacity(reply,owner){
   if(!owner || reply?.owner!==owner)throw invalid()
-  const result={pub:owner,listed:{}}
-  for(const asset of ['AIC','USD']){
-    const entry=reply[asset]
-    for(const n of [entry?.available_units,entry?.listed_units]){
-      if(typeof n!=='string' || !/^(0|[1-9]\d{0,18})$/.test(n) || BigInt(n)>9223372036854775807n)throw invalid()
-    }
-    result[asset]=entry.available_units
-    result.listed[asset]=entry.listed_units
+  const entry=reply[listingAsset]
+  for(const n of [entry?.available_units,entry?.listed_units]){
+    if(typeof n!=='string' || !/^(0|[1-9]\d{0,18})$/.test(n) || BigInt(n)>9223372036854775807n)throw invalid()
   }
-  return result
+  return {pub:owner,available:entry.available_units,listed:entry.listed_units}
 }
-export function sellLimit(funds,owner,asset,value){
-  if(!owner || funds?.pub!==owner || !['USD','AIC'].includes(asset) || !funds[asset])
+export function sellLimit(funds,owner,value){
+  if(!owner || funds?.pub!==owner || !funds.available)
     return t('请刷新可出售数量','Refresh the available quantity.')
-  if(funds[asset]==='0')return assetLabel(asset)+t(' 暂无可出售余额。',' has no remaining balance to sell.')
+  if(funds.available==='0')return assetLabel()+t(' 暂无可出售余额。',' has no remaining balance to sell.')
   try{
-    if(value.trim() && BigInt(units(value))>BigInt(funds[asset]))
-      return t('最多还能出售 ','You can sell up to ')+amount(funds[asset])+' '+asset
+    if(value.trim() && BigInt(units(value))>BigInt(funds.available))
+      return t('最多还能出售 ','You can sell up to ')+amount(funds.available)+' '+listingAsset
   }catch(e){return e.message}
   return ''
 }
@@ -107,7 +103,7 @@ export function draft(input,owner,funds){
   const {quantity,price}=priceQuote(input.value,input.unitPrice)
   const data=fields({...input,quantity,price,contact:input.contact.trim()})
   if(data.side==='sell'){
-    const problem=sellLimit(funds,owner,data.asset,input.value)
+    const problem=sellLimit(funds,owner,input.value)
     if(problem)throw Error(problem)
   }
   return {owner:address(owner),...data}
@@ -141,6 +137,7 @@ export function verifyListing(summary,{payload,signature},ts=now()){
 }
 export function transferDraft(p,owner,recipient){
   assertLive(p)
+  if(p.asset!==listingAsset)throw invalid()
   if((p.side==='sell')!==(owner===p.owner))throw invalid()
   const to=address(recipient)
   if(to===owner || (p.side==='buy' && to!==p.owner))throw invalid()

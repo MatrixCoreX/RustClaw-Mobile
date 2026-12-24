@@ -37,7 +37,7 @@
 <div class="line actions"><button id="transfer" data-en="Transfer">转账</button><button class="soft" id="manage">账户与备份</button></div>
 <button class="card" id="openC2c">
 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h16l-4-4M21 17H5l4 4"/><circle cx="5" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
-<span><b data-en="C2C · In-person trades">C2C 见面交易</b><small data-en="Find local offers or post your own">同城出售与求购</small></span>
+<span><b data-en="C2C · In-person trades">C2C 见面交易</b><small data-en="Buy or sell account USD locally">账户 USD 同城出售与求购</small></span>
 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
 <div class="card"><div class="line"><b data-en="Rewards">奖励</b><span class="badge" id="online">未开启</span></div>
 <div id="board" aria-hidden="true"></div>
@@ -67,7 +67,7 @@
 <button data-list="mine" data-en="My posts">我的发布</button>
 </div>
 <div class="c2cFilters" id="c2cFilters">
-<select id="c2cAssetFilter" aria-label="资产" data-en-aria="Asset"><option value="" data-en="All assets">全部资产</option><option>AIC</option><option value="USD" data-en="Account USD">账户 USD</option></select>
+<b data-en="Account USD">账户 USD</b>
 <select id="c2cFiatFilter" aria-label="当面支付货币" data-en-aria="In-person payment"><option value="" data-en="All currencies">全部货币</option><option value="USD" data-en="US dollar · USD">美元 · USD</option><option value="CNY" data-en="Yuan · CNY">人民币 · CNY</option></select>
 </div>
 <p class="micro c2cSafety" data-en="Meet in a public place. Never prepay. The seller checks payment in person and transfers manually. No escrow.">请在公共场所见面，不要预付。平台不托管，卖家当面核实收款后手动转账。</p>
@@ -81,8 +81,7 @@
 <div class="seg" role="group" aria-label="交易方向" data-en-aria="Trade direction">
 <button data-offer="sell" data-en="I’m selling">我要出售</button><button data-offer="buy" data-en="I’m buying">我要求购</button>
 </div>
-<label for="c2cAsset" id="c2cAssetLabel"></label>
-<select id="c2cAsset"><option>AIC</option><option value="USD" data-en="Account USD (accounting unit)">账户 USD（记账单位）</option></select>
+<div class="line"><span id="c2cAssetLabel"></span><b data-en="Account USD">账户 USD</b></div>
 <label for="c2cFiat" id="c2cFiatLabel"></label>
 <select id="c2cFiat"><option value="USD" data-en="US dollars (USD)">美元（USD）</option><option value="CNY" data-en="Chinese yuan (CNY)">人民币（CNY）</option></select>
 <div id="c2cCapacity">

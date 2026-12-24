@@ -1,7 +1,7 @@
 import {placePicker} from './place-search.mjs'
 import {t,locale} from './i18n.mjs'
 import {amount,publicAddress} from './wallet.mjs'
-import {sellCapacity,sellLimit,assetLabel,fiatLabel,methods,regionNames,priceQuote,placeFields,areaSuggestion,draft,total,
+import {sellCapacity,sellLimit,listingAsset,assetLabel,fiatLabel,methods,regionNames,priceQuote,placeFields,areaSuggestion,draft,total,
         checkListing,assertLive,signListing,verifyListing,transferDraft} from './c2c.mjs'
 
 export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action,stat,field,close,requireOwner,
@@ -18,8 +18,8 @@ export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action
   const title=s=>s==='sell'?t('出售','For sale'):t('求购','Wanted')
   const location=p=>[names.get(p.country),p.province,p.city,p.district].filter(Boolean).join(' · ')
   const sum=p=>total(p.quantity,p.price)+' '+p.fiat
-  const label=p=>title(p.side)+' · '+assetLabel(p.asset)
-  const quantity=p=>amount(p.quantity)+' '+(p.asset==='USD'?t('USD（账户）','USD (account)'):'AIC')
+  const label=p=>title(p.side)+' · '+assetLabel()
+  const quantity=p=>amount(p.quantity)+' '+t('USD（账户）','USD (account)')
   const current=marker=>marker.isConnected && !$('c2c').hidden
   const mark=()=>document.querySelector('#form #error')
   const details=(k,v)=>{const row=stat(k,v);row.classList.add('c2cStat');add(row)}
@@ -176,7 +176,8 @@ export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action
     $('c2cStatus').hidden=false
     write('c2cStatus',t('正在查询…','Loading…'))
     try{
-      const filters=mode==='mine'?{owner:postingOwner()}:{side:mode,...region,asset:value('c2cAssetFilter'),fiat:value('c2cFiatFilter')}
+      const filters=mode==='mine'?{owner:postingOwner()}:{side:mode,...region,fiat:value('c2cFiatFilter')}
+      filters.asset=listingAsset
       const params=Object.fromEntries(Object.entries(filters).filter(([,v])=>v))
       if(more)params.before=next
       const data=await request('c2cList',params)
@@ -195,21 +196,21 @@ export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action
     }
   }
   for(const b of document.querySelectorAll('[data-list]'))click(b,()=>{mode=b.dataset.list;return load()})
-  for(const id of ['c2cAssetFilter','c2cFiatFilter'])$(id).onchange=()=>load()
+  $('c2cFiatFilter').onchange=()=>load()
   click('c2cRefresh',()=>load())
   click('c2cMore',()=>load(true))
   function renderQuote(){
-    const sell=side==='sell',asset=value('c2cAsset'),fiat=value('c2cFiat')
+    const sell=side==='sell',fiat=value('c2cFiat')
     for(const b of document.querySelectorAll('[data-offer]'))b.setAttribute('aria-pressed',String(b.dataset.offer===side))
     write('c2cAssetLabel',sell?t('出售资产','Asset to sell'):t('求购资产','Asset to buy'))
     write('c2cFiatLabel',sell?t('当面收款货币','Receive in person'):t('当面付款货币','Pay in person'))
-    write('c2cQtyLabel',t('数量 · ','Quantity · ')+assetLabel(asset))
+    write('c2cQtyLabel',t('数量 · ','Quantity · ')+assetLabel())
     write('c2cPriceLabel',t('每单位价格 · ','Unit price · ')+fiatLabel(fiat))
     $('c2cCapacity').hidden=!sell
-    const problem=sell && funds!==undefined?sellLimit(funds,owner,asset,value('c2cQty')):''
-    write('c2cFunds',funds?t('可出售 ','Available to sell ')+amount(funds[asset])+' '+asset:
+    const problem=sell && funds!==undefined?sellLimit(funds,owner,value('c2cQty')):''
+    write('c2cFunds',funds?t('可出售 ','Available to sell ')+amount(funds.available)+' '+listingAsset:
       funds===null?t('查询失败','Balance unavailable'):t('查询中…','Loading…'))
-    write('c2cListed',funds?t('已扣除在售数量 ','Excludes active sales of ')+amount(funds.listed[asset])+' '+asset:'')
+    write('c2cListed',funds?t('已扣除在售数量 ','Excludes active sales of ')+amount(funds.listed)+' '+listingAsset:'')
     $('c2cLimit').hidden=!problem
     write('c2cLimit',problem)
     $('c2cReload').disabled=funds===undefined || reviewing
@@ -264,7 +265,6 @@ export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action
     $('notice').hidden=true
     editor(true)
     side=mode==='buy'?'buy':'sell'
-    $('c2cAsset').value=value('c2cAssetFilter')||'AIC'
     $('c2cFiat').value=value('c2cFiatFilter')||'USD'
     paintEditor(mode==='mine'?{}:region)
     if(side==='sell')refreshCapacity()
@@ -276,8 +276,7 @@ export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action
     if(side==='sell')refreshCapacity()
     else renderQuote()
   })
-  for(const id of ['c2cAsset','c2cFiat'])$(id).onchange=()=>{
-    if(id==='c2cAsset')$('c2cQty').value=''
+  $('c2cFiat').onchange=()=>{
     $('c2cPrice').value=''
     renderQuote()
   }
@@ -338,12 +337,12 @@ export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action
         const seq=fundsRead+1
         await refreshCapacity()
         if(rev!==revision || seq!==fundsRead)return
-        if(!funds || sellLimit(funds,owner,value('c2cAsset'),value('c2cQty'))){
+        if(!funds || sellLimit(funds,owner,value('c2cQty'))){
           $('c2cCapacity').scrollIntoView({block:'center'})
           return
         }
       }
-      const input={side,asset:value('c2cAsset'),fiat:value('c2cFiat'),value:value('c2cQty'),unitPrice:value('c2cPrice'),
+      const input={side,asset:listingAsset,fiat:value('c2cFiat'),value:value('c2cQty'),unitPrice:value('c2cPrice'),
         ...place('post-'),method:value('c2cMethod'),contact:value('c2cContact')}
       const p=draft(input,owner,funds)
       sheet(t('确认公开发布','Review public post'))

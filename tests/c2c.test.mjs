@@ -5,13 +5,13 @@ import {setLanguage} from '../web/i18n.mjs'
 import {sellCapacity,sellLimit,areaSuggestion,methods,assetLabel,fiatLabel,regionNames,priceQuote,draft,total,placeFields,signListing,verifyListing,transferDraft} from '../web/c2c.mjs'
 
 const seller=generateWallet(),buyer=generateWallet()
-const funds={pub:seller.pub,AIC:'10000000000',USD:'5500000000'}
-const input={side:'sell',asset:'AIC',fiat:'CNY',value:'1.25',unitPrice:'7.125',country:'CN',
+const funds={pub:seller.pub,available:'5500000000'}
+const input={side:'sell',asset:'USD',fiat:'CNY',value:'1.25',unitPrice:'7.125',country:'CN',
   province:'浙江省',city:'杭州',district:'上城',method:'wechat',contact:'member_demo'}
 
 test('in-person quotes use exact decimal rounding and distinguish account USD from cash',()=>{
-  for(const asset of ['AIC','USD'])for(const fiat of ['USD','CNY'])for(const side of ['sell','buy']){
-    const p=draft({...input,asset,fiat,side},seller.pub,funds)
+  for(const fiat of ['USD','CNY'])for(const side of ['sell','buy']){
+    const p=draft({...input,fiat,side},seller.pub,funds)
     assert.equal(total(p.quantity,p.price),'8.91')
   }
   assert.equal(priceQuote('1','1.005').sum,'1.01')
@@ -19,12 +19,12 @@ test('in-person quotes use exact decimal rounding and distinguish account USD fr
   assert.equal(priceQuote('92233720368.54775807','1').sum,'92233720368.55')
   for(const value of ['-1','1e2','0','NaN','1.123456789','0.001'])assert.throws(()=>priceQuote(value,'1'))
   assert.throws(()=>priceQuote('92233720368','92233720368'))
-  assert.notEqual(assetLabel('USD'),fiatLabel('USD'))
+  assert.notEqual(assetLabel(),fiatLabel('USD'))
   assert.equal(regionNames().get('CN'),'中国')
   try{
     setLanguage('en')
     assert.equal(regionNames().get('US'),'United States')
-    assert.notEqual(assetLabel('USD'),fiatLabel('USD'))
+    assert.notEqual(assetLabel(),fiatLabel('USD'))
   }finally{setLanguage('zh')}
 })
 
@@ -59,7 +59,7 @@ test('owner signature binds action, geography, price and public contact. No tran
   assert.throws(()=>verifyListing(p,removed))
   assert.throws(()=>transferDraft(p,buyer.pub,seller.pub))
   assert.throws(()=>transferDraft(p,seller.pub,seller.pub))
-  assert.deepEqual(transferDraft(p,seller.pub,buyer.pub),{type:'transfer',pub:seller.pub,to:buyer.pub,asset:'AIC',value:'1.25',memo:''})
+  assert.deepEqual(transferDraft(p,seller.pub,buyer.pub),{type:'transfer',pub:seller.pub,to:buyer.pub,asset:'USD',value:'1.25',memo:''})
   const want={...p,side:'buy',owner:buyer.pub}
   assert.throws(()=>transferDraft(want,buyer.pub,seller.pub))
   assert.throws(()=>transferDraft(want,seller.pub,generateWallet().pub))
@@ -90,19 +90,32 @@ test('only approximate foreground location is declared, with no street or coordi
   assert.doesNotMatch(signed.payload,/latitude|longitude|street|private/)
 })
 
-test('sell capacity belongs to the selected signing wallet, never to the settlement currency',()=>{
-  const reply={owner:seller.pub,AIC:{available_units:'1',listed_units:'9007199254740992'},USD:{available_units:'0',listed_units:'0'}}
+test('both directions reject AIC drafts, signatures, listing details and payment drafts',()=>{
+  for(const side of ['sell','buy']){
+    const data=draft({...input,side},seller.pub,funds)
+    const signed=signListing('publish',data,seller.secret)
+    const legacy={...JSON.parse(signed.payload),asset:'AIC'}
+    assert.throws(()=>draft({...input,side,asset:'AIC'},seller.pub,funds))
+    assert.throws(()=>signListing('publish',legacy,seller.secret))
+    assert.throws(()=>verifyListing(legacy,signed))
+    assert.throws(()=>transferDraft(legacy,side==='sell'?seller.pub:buyer.pub,side==='sell'?buyer.pub:seller.pub))
+  }
+})
+
+test('sell capacity uses account USD only, regardless of payment currency',()=>{
+  const reply={owner:seller.pub,USD:{available_units:'1',listed_units:'9007199254740992'}}
   const funds=sellCapacity(reply,seller.pub)
-  assert.equal(sellLimit(funds,seller.pub,'AIC','0.00000001'),'')
-  assert.ok(sellLimit(funds,seller.pub,'AIC','0.00000002'))
-  assert.ok(sellLimit(funds,seller.pub,'USD','1'))
-  assert.ok(sellLimit(funds,buyer.pub,'AIC','0.00000001'))
+  assert.equal(funds.listed,'9007199254740992')
+  assert.equal(sellLimit(funds,seller.pub,'0.00000001'),'')
+  assert.ok(sellLimit(funds,seller.pub,'0.00000002'))
+  assert.ok(sellLimit(funds,buyer.pub,'0.00000001'))
+  assert.deepEqual(sellCapacity({...reply,AIC:{available_units:'999',listed_units:'0'}},seller.pub),funds)
   assert.throws(()=>sellCapacity(reply,buyer.pub))
   for(const bad of [null,'-1',1,'0.1','9223372036854775808',undefined])
-    assert.throws(()=>sellCapacity({...reply,AIC:{available_units:bad,listed_units:'0'}},seller.pub))
-  assert.equal(draft({...input,side:'buy',asset:'USD'},seller.pub,null).side,'buy')
-  assert.throws(()=>draft({...input,side:'sell',asset:'USD'},seller.pub,funds))
-  assert.throws(()=>draft({...input,side:'sell'},seller.pub,null))
+    assert.throws(()=>sellCapacity({...reply,USD:{available_units:bad,listed_units:'0'}},seller.pub))
+  assert.equal(draft({...input,side:'buy'},seller.pub,null).side,'buy')
+  assert.throws(()=>draft(input,seller.pub,funds))
+  assert.throws(()=>draft(input,seller.pub,null))
 })
 
 test('country selector and listing region labels use the requested display names without changing codes',()=>{

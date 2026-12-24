@@ -317,7 +317,7 @@ header .logo,#top,.banner button{flex:none}
 #c2cLocation{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #c2c .seg{background:var(--border);margin-bottom:12px}
 #c2c .seg button{font-size:14px}
-.c2cFilters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.17fr);gap:8px}
+.c2cFilters{display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr);gap:12px}
 .c2cFilters select{font-size:14px;padding:9px 5px;background:var(--panel,var(--card));min-height:44px;margin:0}
 .c2cSafety,.c2cTotal{background:var(--soft);border-radius:15px;padding:12px;color:var(--ink);margin:12px 0 6px}
 #c2cItems{margin-top:6px}
