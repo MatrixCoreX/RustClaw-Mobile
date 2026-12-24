@@ -1,9 +1,10 @@
+import {placePicker} from './place-search.mjs'
 import {t,locale} from './i18n.mjs'
 import {amount,publicAddress} from './wallet.mjs'
 import {sellCapacity,sellLimit,assetLabel,fiatLabel,methods,regionNames,priceQuote,placeFields,areaSuggestion,draft,total,
         checkListing,assertLive,signListing,verifyListing,transferDraft} from './c2c.mjs'
 
-export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,field,close,requireOwner,
+export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action,stat,field,close,requireOwner,
                           localAccount,time,show,reviewTransfer}){
   let mode='sell',side='sell',region={},names,editing=false,revision=0,next=null,funds,owner
   let fundsRead=0,reviewing=false
@@ -33,11 +34,19 @@ export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,fiel
   let cancelLookup=()=>{}
   function regionInputs(container,p,prefix,filter=false){
     cancelLookup()
-    const locate=node('button',t('使用当前位置','Use current location'),'soft areaLocate')
+    const locate=node('button',filter?t('当前地区','Current area'):t('使用当前位置','Use current location'),'soft areaLocate')
     locate.id=prefix+'locate'
     const help=node('small',t('仅使用一次大致位置，自动填写国家、省州和城市。','Use approximate location once to fill the country, state and city.'),'areaHint')
     help.setAttribute('role','status')
-    container.append(locate,help)
+    if(filter){
+      const quick=node('div','','areaQuick')
+      const all=node('button',t('查看全部地区','All areas'),'soft areaLocate')
+      all.id=prefix+'all'
+      click(all,()=>{cancelLookup();region={};close();return load()})
+      quick.append(locate,all)
+      help.textContent=t('选择当前地区时，使用一次大致位置，按所在城市筛选。','Current area uses approximate location once to filter by city.')
+      container.append(quick,help)
+    }else container.append(locate,help)
     const country=node('select','')
     country.append(new Option(filter?t('全部国家或地区','All countries or regions'):t('请选择','Choose…'),''))
     for(const [code,name] of names)country.append(new Option(name,code))
@@ -71,7 +80,9 @@ export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,fiel
       if(pending){stop();help.textContent=t('保留手动填写的地区。','Kept your manual entry.')}
     }
     country.onchange=()=>{stop();sync(true)}
+    const resetPicker=placePicker({data:placeData,names,inputs,container,node,prefix,stop})
     click(locate,async()=>{
+      resetPicker()
       const previous=JSON.stringify(place(prefix))
       const sheet=container.closest('dialog')
       pending=true
@@ -98,6 +109,14 @@ export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,fiel
         }
         for(const [key,input] of Object.entries(inputs))input.value=area[key]
         sync(false)
+        if(filter && area.city){
+          pending=false
+          region=placeFields(area,true)
+          close()
+          await load()
+          if(result.cached && !$('c2c').hidden)notify(t('已按最近 10 分钟内的定位筛选，请核对地区。','Filtered by a location from the last 10 minutes. Check your area.'))
+          return
+        }
         help.textContent=area.city?(result.cached?t('已用最近 10 分钟内的位置填写，请核对地区。','Used a location from the last 10 minutes. Check the suggested area.'):
           t('已填写，请核对地区。区县可以手动填写。','Check the suggested area. You can enter a district manually.')):
           t('已填写部分地区，请补充城市。','Partial area found. Enter the city manually.')
@@ -120,7 +139,7 @@ export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,fiel
       region=placeFields(place('filter-'),true)
       close();return load()
     })
-    action(t('清除地区筛选','Clear area'),()=>{region={};close();return load()},'soft')
+
   })
   function listingCard(p){
     const card=node('article','','card')
@@ -144,7 +163,7 @@ export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,fiel
     $('c2cNew').disabled=!localAccount()
     $('c2cReadOnly').hidden=!!localAccount()
     $('c2cRegion').disabled=mine
-    write('c2cLocation',mine?t('全部地区','All areas'):location(region)||t('选择地区','Choose area'))
+    write('c2cLocation',mine?t('全部地区','All areas'):location(region)||t('全部地区','All areas'))
     $('c2cFilters').hidden=mine
     for(const b of document.querySelectorAll('[data-list]'))b.setAttribute('aria-pressed',String(b.dataset.list===mode))
     write('c2cHeading',mine?t('我的发布','My posts'):mode==='sell'?t('在售列表','For sale'):t('求购列表','Wanted'))

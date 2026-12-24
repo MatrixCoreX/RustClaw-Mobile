@@ -33,7 +33,7 @@ try{
           return area
         case 'copyContact':return true
         case 'c2cList':return {items:[...posts.values()].map(item=>JSON.parse(item.payload)).filter(item=>
-          Object.entries(p).every(([key,val])=>item[key]===val)),next:null}
+          Object.entries(p).every(([key,val])=>['province','city','district'].includes(key)?item[key].includes(val):item[key]===val)),next:null}
         case 'c2cSellable':
           assert.ok(!watchOnly && hasWallet)
           assert.deepEqual(p,{owner:self.pub})
@@ -44,7 +44,7 @@ try{
           const item=verifyListing(JSON.parse(p.payload),p)
           assert.equal(item.owner,self.pub)
           assert.equal(item.country,'CN')
-          assert.equal(item.city,'杭州')
+          assert.equal(item.city,'杭州市')
           posts.set(item.id,p)
           return {status:'published',id:item.id}
         }
@@ -85,7 +85,7 @@ try{
       if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'c2c-'+kind+'-'+width+'.png')})
     }
     const tap=sel=>page.locator(sel).click()
-    const primary=()=>tap('#form button:not(.soft)')
+    const primary=()=>tap('#form > button:not(.soft)')
     await page.goto(url)
     await tap('[data-tab=assets]')
     await snap('entry')
@@ -100,12 +100,39 @@ try{
     assert.match(await page.textContent('#form .areaHint'),/未授权|denied/)
     area={status:'ok',country:'CN',province:'浙江省',city:'杭州',county:'西湖区'}
     await tap('#filter-locate')
+    await page.waitForFunction(()=>document.querySelector('#c2cLocation').textContent.includes('杭州')&&!document.querySelector('dialog').open)
+    await tap('#c2cRegion')
     await page.waitForFunction(()=>document.querySelector('#filter-city').value==='杭州')
     assert.equal(await page.inputValue('#filter-country'),'CN')
     assert.equal(await page.inputValue('#filter-province'),'浙江省')
     assert.equal(await page.inputValue('#filter-district'),'')
     await snap('location')
-    await primary()
+    await tap('#filter-all')
+    assert.match(await page.textContent('#c2cLocation'),/全部地区|All areas/)
+    await tap('#c2cRegion')
+    await tap('#filter-find')
+    await page.fill('#filter-search','HK')
+    await tap('#filter-suggest button:first-child')
+    assert.equal(await page.inputValue('#filter-country'),'HK')
+    await page.fill('#filter-district','湾仔')
+    await tap('#filter-suggest button:first-child')
+    assert.equal(await page.inputValue('#filter-city'),'香港')
+    await page.selectOption('#filter-country','US')
+    await page.fill('#filter-city','San Franc')
+    await tap('#filter-suggest button:first-child')
+    assert.equal(await page.inputValue('#filter-province'),'California')
+    await page.selectOption('#filter-country','CN')
+    await page.fill('#filter-province','浙')
+    await tap('#filter-suggest button:first-child')
+    await page.fill('#filter-city','杭')
+    await tap('#filter-suggest button:first-child')
+    assert.equal(await page.inputValue('#filter-city'),'杭州市')
+    await page.fill('#filter-district','西')
+    await snap('suggestions')
+    await page.locator('#filter-suggest button').filter({hasText:'西湖区'}).click()
+    assert.equal(await page.inputValue('#filter-district'),'西湖区')
+    await tap('#filter-locate')
+    await page.waitForSelector('dialog[open]',{state:'hidden'})
     await tap('#c2cNew')
     assert.equal(await page.inputValue('#post-country'),'CN')
     assert.equal(await page.inputValue('#post-city'),'杭州')
@@ -140,7 +167,9 @@ try{
     assert.equal(await page.textContent('#c2cTotal'),'8.90 CNY')
     await snap('editor')
     await page.fill('#post-province','浙江省')
-    await page.fill('#post-district','西湖区')
+    await page.fill('#post-district','西湖')
+    await tap('#post-suggest button:first-child')
+    assert.equal(await page.inputValue('#post-district'),'西湖区')
     await page.selectOption('#c2cMethod','wechat')
     await page.fill('#c2cContact','member_demo')
     remaining='0'
@@ -173,7 +202,7 @@ try{
     assert.equal(posts.size,1)
     await tap('[data-list=buy]')
     await tap('#c2cRegion')
-    await tap('#form > button.soft')
+    await tap('#filter-all')
     await tap('#c2cItems button')
     await page.waitForSelector('dialog[open]')
     await snap('buyer')

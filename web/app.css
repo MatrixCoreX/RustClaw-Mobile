@@ -339,3 +339,11 @@ header .logo,#top,.banner button{flex:none}
 
 .areaLocate{display:block;width:100%;padding:9px 12px;margin:12px 0 6px}
 .areaHint{display:block;line-height:1.45}
+.areaQuick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.areaQuick button.areaLocate,#form .areaQuick button.areaLocate{width:100%;padding:9px 5px;margin:5px 0 8px;font-size:14px}
+.placeHead label,.placeHead button.link{margin:0}
+.placeMenu{display:grid;max-height:155px;overflow:auto;overscroll-behavior:contain;background:var(--panel,var(--card));border:1px solid var(--border);border-radius:14px;margin:5px 0 12px}
+.placeMenu button.link{display:flex;gap:9px;justify-content:space-between;align-items:center;padding:9px 12px;text-align:left;line-height:1.35;border-radius:0;overflow-wrap:anywhere}
+.placeMenu button+button{border-top:1px solid var(--border)}
+.placeMenu button[aria-selected=true],.placeMenu button:active{background:var(--soft)}
+.placeMenu small{font-weight:400;text-align:right}

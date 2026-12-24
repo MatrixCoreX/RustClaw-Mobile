@@ -1,3 +1,4 @@
+import placeData from '../out/places.json'
 import {setupC2C} from './c2c-page.mjs'
 import {signListing,assertLive} from './c2c.mjs'
 import {sampleQuestions} from './chat-suggestions.mjs'
@@ -573,7 +574,7 @@ async function reviewTransfer(d,marker,listing){
     signing_payload_schema_version:2,memo:d.memo})
   if(marker.isConnected && (!listing || marker.checked))confirm(c,d,listing)
 }
-const c2c=setupC2C({$,request,node,click,notify,sheet,add,action,stat,field,close,requireOwner,time,show,reviewTransfer,
+const c2c=setupC2C({placeData,$,request,node,click,notify,sheet,add,action,stat,field,close,requireOwner,time,show,reviewTransfer,
   localAccount:()=>state.hasWallet && !state.watchOnly && state.owner===state.address?state.owner:null})
 let funds=null, fundsError='', fundsSeq=0, lastFundsRead=0, previewBusy=false, draftVersion=0
 function renderFunds(){
