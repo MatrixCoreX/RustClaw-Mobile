@@ -333,3 +333,6 @@ header .logo,#top,.banner button{flex:none}
 .c2cStat b{text-align:right;overflow-wrap:anywhere;max-width:100%;margin-left:auto;unicode-bidi:isolate}
 .c2cConsent{display:flex;align-items:flex-start;gap:9px;color:var(--ink)}
 .c2cConsent input{flex:none;width:21px;height:21px;accent-color:var(--accent);margin:1px 0}
+
+.areaLocate{display:block;width:100%;padding:9px 12px;margin:12px 0 6px}
+.areaHint{display:block;line-height:1.45}

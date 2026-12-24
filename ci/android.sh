@@ -47,7 +47,9 @@ javac --release 11 -cp "out/classes:out/jsoup.jar:out/test-json.jar" -d out/test
 java -cp "out/classes:out/tests:out/jsoup.jar:out/test-json.jar" one.matrixai.mobile.MediaTest
 javac --release 11 -cp "out/classes:out/bc.jar:out/test-json.jar" -d out/tests tests/WorkTest.java
 java -cp "out/classes:out/tests:out/bc.jar:out/test-json.jar" one.matrixai.mobile.WorkTest
-"$tools/d8" --lib "$android" --min-api 28 --output out/dex out/bc.jar out/jsoup.jar out/ai/*.jar out/classes/one/matrixai/mobile/*.class
+mapfile -d '' -t app_classes < <(find out/classes -type f -name '*.class' -print0 | sort -z)
+test "${#app_classes[@]}" -gt 0
+"$tools/d8" --lib "$android" --min-api 28 --output out/dex out/bc.jar out/jsoup.jar out/ai/*.jar "${app_classes[@]}"
 password=$(openssl rand -hex 24)
 keytool -genkeypair -keyalg RSA -keysize 3072 -keystore out/test.jks -alias android -storepass "$password" -keypass "$password" -validity 365 -dname "CN=Android Test"
 for kind in mobile lab; do

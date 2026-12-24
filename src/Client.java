@@ -288,7 +288,7 @@ final class Client {
         case "deviceKey": return Identity.existingPublicKey();
         case "copyContact":
             String contact=data.getString("contact");
-            if (!contact.matches("[A-Za-z0-9@._%+() -]{1,80}")) throw new Warning("操作失败，请核对输入或重试");
+            if (!contact.matches("@?[A-Za-z][A-Za-z0-9_-]{4,31}|[+]?[0-9][0-9 ()-]{4,22}[0-9]")) throw new Warning("操作失败，请核对输入或重试");
             app.getSystemService(android.content.ClipboardManager.class)
                 .setPrimaryClip(android.content.ClipData.newPlainText("Contact",contact));
             return true;

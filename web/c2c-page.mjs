@@ -1,7 +1,7 @@
 import {t,locale} from './i18n.mjs'
 import {amount,publicAddress} from './wallet.mjs'
 import {accountFunds} from './funds.mjs'
-import {assetLabel,fiatLabel,methods,regionNames,priceQuote,placeFields,draft,total,
+import {assetLabel,fiatLabel,methods,regionNames,priceQuote,placeFields,areaSuggestion,draft,total,
         checkListing,assertLive,signListing,verifyListing,transferDraft} from './c2c.mjs'
 
 export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,field,close,requireOwner,
@@ -25,7 +25,14 @@ export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,fiel
     add(l)
     return box
   }
+  let cancelLookup=()=>{}
   function regionInputs(container,p,prefix,filter=false){
+    cancelLookup()
+    const locate=node('button',t('使用当前位置','Use current location'),'soft areaLocate')
+    locate.id=prefix+'locate'
+    const help=node('small',t('仅使用一次大致位置，自动填写国家、省州和城市。','Use approximate location once to fill the country, state and city.'),'areaHint')
+    help.setAttribute('role','status')
+    container.append(locate,help)
     const country=node('select','')
     country.append(new Option(filter?t('全部国家或地区','All countries or regions'):t('请选择','Choose…'),''))
     for(const [code,name] of names)country.append(new Option(name,code))
@@ -48,7 +55,51 @@ export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,fiel
       }
     }
     sync(false)
-    country.onchange=()=>sync(true)
+    let pending=false
+    const stop=()=>{
+      if(!pending)return
+      pending=false
+      Host.cancelMeetupArea()
+    }
+    cancelLookup=stop
+    container.oninput=()=>{
+      if(pending){stop();help.textContent=t('保留手动填写的地区。','Kept your manual entry.')}
+    }
+    country.onchange=()=>{stop();sync(true)}
+    click(locate,async()=>{
+      const previous=JSON.stringify(place(prefix))
+      const sheet=container.closest('dialog')
+      pending=true
+      sheet?.addEventListener('close',stop,{once:true})
+      help.textContent=t('正在获取大致位置…','Getting approximate location…')
+      const fallback=t('暂时无法定位，请手动填写。','Location unavailable. Enter the area manually.')
+      try{
+        const result=await request('meetupArea')
+        if(!pending || !current(locate) || previous!==JSON.stringify(place(prefix)))return
+        const area=areaSuggestion(result)
+        if(!area){
+          help.textContent=({
+            denied:t('未授权定位，可以手动填写，或在系统设置中允许大致位置。','Location permission denied. Enter manually or allow approximate location in Settings.'),
+            disabled:t('系统定位已关闭，请手动填写或开启定位后重试。','Location is off. Enter manually or enable location and retry.'),
+            timeout:t('定位超时，请重试或手动填写。','Location timed out. Retry or enter manually.'),
+            unsupported:t('此设备无法解析地名，请手动填写。','Place lookup is unavailable on this device. Enter manually.')
+          })[result?.status]||fallback
+          return
+        }
+        if(!area.city && (inputs.city.value || inputs.district.value)){
+          help.textContent=t('未识别到城市，已保留原地区。','City unavailable. Kept your previous area.')
+          return
+        }
+        for(const [key,input] of Object.entries(inputs))input.value=area[key]
+        sync(false)
+        help.textContent=area.city?t('已填写，请核对地区。区县可以手动填写。','Check the suggested area. You can enter a district manually.'):
+          t('已填写部分地区，请补充城市。','Partial area found. Enter the city manually.')
+      }catch{if(pending && current(locate))help.textContent=fallback}
+      finally{
+        pending=false
+        sheet?.removeEventListener('close',stop)
+      }
+    })
   }
   function place(prefix){
     return Object.fromEntries(['country','province','city','district'].map(key=>[key,value(prefix+key)]))
@@ -135,8 +186,8 @@ export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,fiel
   }
   function contactLabel(){
     const method=value('c2cMethod')
-    write('c2cContactLabel',({wechat:t('微信号','WeChat ID'),telegram:t('Telegram 用户名','Telegram username'),phone:t('电话号码（含区号）','Phone with country code'),email:t('电子邮箱','Email address')})[method])
-    $('c2cContact').inputMode=method==='phone'?'tel':method==='email'?'email':'text'
+    write('c2cContactLabel',({wechat:t('微信号','WeChat ID'),telegram:t('Telegram 用户名','Telegram username'),phone:t('电话号码（含区号）','Phone with country code')})[method])
+    $('c2cContact').inputMode=method==='phone'?'tel':'text'
   }
   function paintEditor(saved){
     const method=value('c2cMethod')
@@ -147,6 +198,8 @@ export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,fiel
     contactLabel();renderQuote()
   }
   function editor(on){
+    cancelLookup()
+    cancelLookup=()=>{}
     editing=on
     $('c2cBrowse').hidden=on
     $('c2cEditor').hidden=!on
@@ -219,6 +272,7 @@ export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,fiel
     if(rev===revision){await load();if(rev+1===revision)notify(message)}
   }
   click('c2cReview',async()=>{
+    cancelLookup()
     try{
       if(owner!==requireOwner())throw Error(t('请切回本机账户','Switch to your local account.'))
       const input={side,asset:value('c2cAsset'),fiat:value('c2cFiat'),value:value('c2cQty'),unitPrice:value('c2cPrice'),

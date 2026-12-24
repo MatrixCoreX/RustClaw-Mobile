@@ -18,7 +18,8 @@ try{
     page.setDefaultTimeout(4000)
     const pulse={active:false,bound:true,count:0}
     const presets=['https://a.example.org','https://b.example.org']
-    const handle=(op,p)=>{
+    let area={status:'denied'}
+    const handle=async(op,p)=>{
       calls.push(op)
       switch(op){
         case 'init':return {owner:self.pub,address:self.pub,language,languageMode:language,settings:{},nodes:{presets,selected:presets[0]},name:'Mobile',pulse}
@@ -26,6 +27,10 @@ try{
         case 'deviceKey':return ''
         case 'balance':return {account:{address:self.pub,aic_balance:'5',usd_balance:'4',aic_balance_units:units('5'),usd_balance_units:units('4')},activity:{transactions:[]}}
         case 'unlock':return self.secret
+        case 'meetupArea':
+          assert.deepEqual(p,{})
+          if(area.delay)await new Promise(resolve=>setTimeout(resolve,area.delay))
+          return area
         case 'copyContact':return true
         case 'c2cList':return {items:[...posts.values()].map(item=>JSON.parse(item.payload)).filter(item=>
           Object.entries(p).every(([key,val])=>item[key]===val)),next:null}
@@ -64,7 +69,7 @@ try{
       catch(e){errors.push(e.message);return JSON.stringify({error:e.message})}
     })
     await page.addInitScript(dark=>{
-      window.Host={appearance(){return JSON.stringify({palette:dark?'console':'classic',mode:dark?'dark':'light',dark})},
+      window.Host={cancelMeetupArea(){window.cancelled=true},appearance(){return JSON.stringify({palette:dark?'console':'classic',mode:dark?'dark':'light',dark})},
         localMediaHost(){return ""},protect(){},needsAlerts(){return false},mediaReady(){},
         request(id,op,raw){window.fixture(op,raw).then(result=>window.receive(id,result))}}
     },dark)
@@ -83,12 +88,31 @@ try{
     assert.equal(await page.getAttribute('[data-tab=assets]','aria-current'),'page')
     await tap('#c2cRegion')
     assert.ok(await page.isDisabled('#filter-city'))
-    await page.selectOption('#filter-country','CN')
-    await page.fill('#filter-city','杭州')
+    assert.ok(!calls.includes('meetupArea'))
+    await tap('#filter-locate')
+    await page.waitForFunction(()=>document.querySelector('#filter-locate').disabled===false)
+    assert.equal(await page.inputValue('#filter-country'),'')
+    assert.match(await page.textContent('#form .areaHint'),/未授权|denied/)
+    area={status:'ok',country:'CN',province:'浙江省',city:'杭州',county:'西湖区'}
+    await tap('#filter-locate')
+    await page.waitForFunction(()=>document.querySelector('#filter-city').value==='杭州')
+    assert.equal(await page.inputValue('#filter-country'),'CN')
+    assert.equal(await page.inputValue('#filter-province'),'浙江省')
+    assert.equal(await page.inputValue('#filter-district'),'')
+    await snap('location')
     await primary()
     await tap('#c2cNew')
     assert.equal(await page.inputValue('#post-country'),'CN')
     assert.equal(await page.inputValue('#post-city'),'杭州')
+    assert.deepEqual(await page.locator('#c2cMethod option').evaluateAll(o=>o.map(x=>x.value)),['wechat','telegram','phone'])
+    area={status:'ok',country:'US',city:'Boston',province:'Massachusetts',delay:500}
+    await tap('#post-locate')
+    await page.fill('#post-city','宁波')
+    await page.waitForFunction(()=>window.cancelled && !document.querySelector('#post-locate').disabled)
+    assert.equal(await page.inputValue('#post-city'),'宁波')
+    area={status:'ok',country:'CN',province:'浙江省',city:'杭州'}
+    await tap('#post-locate')
+    await page.waitForFunction(()=>document.querySelector('#post-city').value==='杭州')
     await tap('[data-offer=buy]')
     await tap('[data-offer=sell]')
     await page.selectOption('#c2cFiat','CNY')
@@ -98,8 +122,8 @@ try{
     await snap('editor')
     await page.fill('#post-province','浙江省')
     await page.fill('#post-district','西湖区')
-    await page.selectOption('#c2cMethod','email')
-    await page.fill('#c2cContact','member@example.org')
+    await page.selectOption('#c2cMethod','wechat')
+    await page.fill('#c2cContact','member_demo')
     await tap('#c2cReview')
     await primary()
     assert.ok(!calls.includes('unlock'))
@@ -108,13 +132,13 @@ try{
     await primary()
     await page.waitForSelector('#c2cItems article')
     assert.ok(!calls.includes('transfer'))
-    assert.ok(!(await page.textContent('#c2cItems')).includes('member@example.org'))
+    assert.ok(!(await page.textContent('#c2cItems')).includes('member_demo'))
     await tap('[data-list=sell]')
     await page.waitForSelector('#c2cItems article')
     await snap('board')
     await tap('#c2cItems button')
     await page.waitForSelector('dialog[open]')
-    assert.ok((await page.textContent('#form')).includes('member@example.org'))
+    assert.ok((await page.textContent('#form')).includes('member_demo'))
     await tap('#form button.soft')
     await primary()
     await page.waitForSelector('#c2cStatus:not([hidden])')
@@ -122,7 +146,7 @@ try{
     assert.equal(posts.size,1)
     await tap('[data-list=buy]')
     await tap('#c2cRegion')
-    await tap('#form button.soft')
+    await tap('#form > button.soft')
     await tap('#c2cItems button')
     await page.waitForSelector('dialog[open]')
     await snap('buyer')

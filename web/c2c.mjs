@@ -9,12 +9,11 @@ export function regionNames(){
   const names=new Intl.DisplayNames([locale()],{type:'region'})
   return new Map(countries.map(c=>[c,names.of(c)]).sort((a,b)=>a[1].localeCompare(b[1],locale())))
 }
-export const methods=()=>({wechat:t('微信','WeChat'),telegram:'Telegram',phone:t('电话','Phone'),email:t('电子邮箱','Email')})
+export const methods=()=>({wechat:t('微信','WeChat'),telegram:'Telegram',phone:t('电话','Phone')})
 const patterns={
   wechat:/^[A-Za-z][A-Za-z0-9_-]{5,19}$/,
   telegram:/^@?[A-Za-z][A-Za-z0-9_]{4,31}$/,
   phone:/^\+?[0-9][0-9 ()-]{4,22}[0-9]$/,
-  email:/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,24}$/
 }
 export const assetLabel=a=>a==='USD'?t('账户 USD','Account USD'):'AIC'
 export const fiatLabel=f=>f==='CNY'?t('人民币 (CNY)','Chinese yuan (CNY)'):t('美元 (USD)','US dollars (USD)')
@@ -49,6 +48,25 @@ export function placeFields({country,province='',city='',district=''},filter=fal
   }
   return result
 }
+// Only recognized administrative names may leave the location picker. Never copy a
+// street, house number, coordinates or the complete geocoder response into the draft.
+export function areaSuggestion(result){
+  const country=typeof result?.country==='string'?result.country.toUpperCase():''
+  if(result?.status!=='ok'||!countries.includes(country))return null
+  function name(value){
+    if(typeof value!=='string' || !/\p{L}/u.test(value))return ''
+    try{return placeFields({country,city:value.trim().normalize('NFC')}).city}catch{return ''}
+  }
+  const province=name(result.province)
+  let city=name(result.city)
+  if(!city && country==='CN' && /^(北京|上海|天津|重庆)市?$|^(Beijing|Shanghai|Tianjin|Chongqing)$/i.test(province))city=province
+  if(!city && country==='CN'){
+    const prefecture=name(result.county)
+    if(prefecture.endsWith('市'))city=prefecture
+  }
+  return {country,province,city,district:''}
+}
+
 function checkSummary(p){
   if(!['sell','buy'].includes(p.side)||!['USD','AIC'].includes(p.asset)||!['USD','CNY'].includes(p.fiat))throw invalid()
   const region=placeFields(p)

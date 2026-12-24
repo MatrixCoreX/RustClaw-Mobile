@@ -1,6 +1,7 @@
 package one.matrixai.mobile;
 
 import android.app.Activity;
+import mobile.location.MeetupArea;
 import android.os.Bundle;
 import android.view.WindowManager;
 import android.webkit.*;
@@ -12,6 +13,16 @@ import org.json.JSONObject;
 public final class Main extends Activity {
     private final ExecutorService pool = Executors.newFixedThreadPool(3);
     private WebView web;
+    private MeetupArea meetupArea;
+    private void areaResult(int id,JSONObject area){
+        if(isFinishing() || isDestroyed())return;
+        String reply="{\"value\":"+area.toString()+"}";
+        web.evaluateJavascript("receive("+id+","+JSONObject.quote(reply)+")",null);
+    }
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){
+        super.onRequestPermissionsResult(request,permissions,grants);
+        if(request==MeetupArea.PERMISSION_REQUEST)meetupArea.permissionResult();
+    }
     private CheckSession checks;
     private int fileRequest=-1;
     private String fileAction;
@@ -80,6 +91,7 @@ public final class Main extends Activity {
         client = new Client(getApplicationContext(), new Vault(this), getPackageName().endsWith(".lab"),
             getApplicationInfo().loadLabel(getPackageManager()).toString());
         web = new WebView(this);
+        meetupArea=new MeetupArea(this,pool,this::areaResult);
         checks=new CheckSession(this,client);
         android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
         frame.addView(web);
@@ -143,6 +155,7 @@ public final class Main extends Activity {
         }
         @JavascriptInterface public void mediaReady(){runOnUiThread(inbox::ready);}
         @JavascriptInterface public void stopAdminMedia(){runOnUiThread(inbox::stop);}
+        @JavascriptInterface public void cancelMeetupArea(){runOnUiThread(meetupArea::cancel);}
         @JavascriptInterface public void stopCheck(){checks.stop();}
         @JavascriptInterface public String appearance() throws org.json.JSONException {
             return new Appearance(Main.this).json();
@@ -156,6 +169,10 @@ public final class Main extends Activity {
             if (raw == null || raw.length() > 1000000 || isFinishing()) return;
             if(op.matches("ocr|label|speech_cn|speech_en")){
                 runOnUiThread(()->chooseFile(id,op));return;
+            }
+            if ("meetupArea".equals(op)) {
+                runOnUiThread(()->meetupArea.request(id,"zh".equals(UiText.language(Main.this))));
+                return;
             }
             if ("unlock".equals(op)) {
                 runOnUiThread(() -> {
@@ -226,6 +243,7 @@ public final class Main extends Activity {
     @Override protected void onResume() {
         visible=true;
         super.onResume();
+        meetupArea.resume();
         inbox.startPending();
         // Some devices keep the WebView alive while the user changes the system language.
         web.evaluateJavascript("if(window.refreshSystemLanguage)refreshSystemLanguage("
@@ -249,16 +267,19 @@ public final class Main extends Activity {
     }
     @Override protected void onPause() {
         visible=false;
+        meetupArea.pause();
         web.evaluateJavascript("if(window.lockPrivate)lockPrivate()", null);
         super.onPause();
     }
     @Override protected void onStop(){
+        meetupArea.cancel();
         checks.stop();
         inbox.stop();
         super.onStop();
     }
     @Override public void onDestroy() {
         checks.stop();
+        meetupArea.cancel();
         inference.shutdownNow();
         inbox.stop();
         client.stopLocalDownload();

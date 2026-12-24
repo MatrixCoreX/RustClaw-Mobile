@@ -2,12 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {generateWallet} from '../web/wallet.mjs'
 import {setLanguage} from '../web/i18n.mjs'
-import {assetLabel,fiatLabel,regionNames,priceQuote,draft,total,placeFields,signListing,verifyListing,transferDraft} from '../web/c2c.mjs'
+import {areaSuggestion,methods,assetLabel,fiatLabel,regionNames,priceQuote,draft,total,placeFields,signListing,verifyListing,transferDraft} from '../web/c2c.mjs'
 
 const seller=generateWallet(),buyer=generateWallet()
 const funds={pub:seller.pub,AIC:'10000000000',USD:'5500000000'}
 const input={side:'sell',asset:'AIC',fiat:'CNY',value:'1.25',unitPrice:'7.125',country:'CN',
-  province:'浙江省',city:'杭州',district:'上城',method:'email',contact:'member@example.org'}
+  province:'浙江省',city:'杭州',district:'上城',method:'wechat',contact:'member_demo'}
 
 test('in-person quotes use exact decimal rounding and distinguish account USD from cash',()=>{
   for(const asset of ['AIC','USD'])for(const fiat of ['USD','CNY'])for(const side of ['sell','buy']){
@@ -34,10 +34,10 @@ test('country before city, bounded public contacts, amounts and local funds',()=
   assert.throws(()=>placeFields({country:'',city:'London'},true))
   for(const overrides of [{country:'XX'},{country:''},{city:''},{district:'a\u202Eb'},{price:'0',unitPrice:'0'},
     {value:'100.00000001'},{side:'settle'},{asset:'CNY'},{fiat:'AIC'},{contact:'javascript:alert(1)'},
-    {method:'phone',contact:'ABCD'},{method:'other'},{method:'__proto__'}])
+    {method:'phone',contact:'ABCD'},{method:'email',contact:'test@example.org'},{method:'telegram',contact:'test@example.org'},{method:'other'},{method:'__proto__'}])
     assert.throws(()=>draft({...input,...overrides},seller.pub,funds))
   assert.throws(()=>draft(input,buyer.pub,funds))
-  for(const [method,contact] of [['phone','+1 202 555 0100'],['wechat','sample_xyz'],['telegram','@example'],['email','member@example.org']]){
+  for(const [method,contact] of [['phone','+1 202 555 0100'],['wechat','sample_xyz'],['telegram','@example']]){
     assert.equal(draft({...input,method,contact,side:'buy'},buyer.pub).contact,contact)
   }
 })
@@ -64,4 +64,28 @@ test('owner signature binds action, geography, price and public contact. No tran
   assert.throws(()=>transferDraft(want,buyer.pub,seller.pub))
   assert.throws(()=>transferDraft(want,seller.pub,generateWallet().pub))
   assert.equal(transferDraft(want,seller.pub,buyer.pub).to,buyer.pub)
+})
+
+test('approximate area is country-first, excludes coordinates, and never fills a street or district',()=>{
+  assert.deepEqual(Object.keys(methods()),['wechat','telegram','phone'])
+  const a={status:'ok',country:'cn',province:'浙江省',city:'杭州市',county:'西湖区',district:'西湖区',latitude:1,longitude:2,street:'private'}
+  assert.deepEqual(areaSuggestion(a),{country:'CN',province:'浙江省',city:'杭州市',district:''})
+  assert.equal(areaSuggestion({...a,city:null,province:'上海市'}).city,'上海市')
+  assert.equal(areaSuggestion({...a,city:null,county:'宁波市'}).city,'宁波市')
+  assert.equal(areaSuggestion({...a,city:null}).city,'')
+  assert.equal(areaSuggestion({...a,city:'<tag>'}).city,'')
+  assert.equal(areaSuggestion({...a,city:'1.1234'}).city,'')
+  assert.equal(areaSuggestion({...a,country:'US',city:'Los Angeles'}).city,'Los Angeles')
+  assert.equal(areaSuggestion({...a,country:'XX'}),null)
+  for(const status of ['denied','disabled','unsupported','cancelled','timeout'])assert.equal(areaSuggestion({...a,status}),null)
+})
+
+test('only approximate foreground location is declared, with no street or coordinate fields in a post',async()=>{
+  const {readFile}=await import('node:fs/promises')
+  const manifest=await readFile(new URL('../AndroidManifest.xml',import.meta.url),'utf8')
+  assert.match(manifest,/ACCESS_COARSE_LOCATION/)
+  assert.doesNotMatch(manifest,/ACCESS_(FINE|BACKGROUND)_LOCATION/)
+  const data=draft({...input,latitude:1,longitude:2,street:'private',address:'private'},seller.pub,funds)
+  const signed=signListing('publish',data,seller.secret)
+  assert.doesNotMatch(signed.payload,/latitude|longitude|street|private/)
 })
