@@ -51,6 +51,10 @@ try {
               window.setting=input
               value={latest:'1.10.0',available:true,remind:false,[input.key]:input.enabled};break
             case 'downloadUpdate':
+              if(window.metered && !input.allowData){
+                value={latest:'1.10.0',available:true,remind:true,size:5000000,phase:'waiting',confirmData:true};break
+              }
+              window.grant=input.allowData
               value={latest:'1.10.0',available:true,remind:true,size:5000000,done:2500000,phase:'downloading'};break
             case 'updateStatus':
               value={latest:'1.10.0',available:true,remind:true,phase:'ready'};break
@@ -161,9 +165,11 @@ try {
     await page.locator('#releasePage').click()
     assert.equal(await page.evaluate(()=>window.releaseOpens),1)
     await page.locator('#autoDownload').click()
+    await page.waitForSelector('#autoDownload[aria-checked=false]:enabled')
     assert.equal(await page.locator('#wifiOnly').isDisabled(),true)
     assert.deepEqual(await page.evaluate(()=>window.setting),{key:'autoDownload',enabled:false})
     await page.locator('#autoDownload').click()
+    await page.waitForSelector('#autoDownload[aria-checked=true]:enabled')
     assert.equal(await page.locator('#wifiOnly').isDisabled(),false)
     await page.locator('#websitePage').click()
     assert.equal(await page.evaluate(()=>window.websiteOpened),true)
@@ -301,7 +307,14 @@ try {
     await checkLanguage('system','en-US')
     await page.locator('#updateOpen').waitFor()
     assert.match(await page.locator('#updateTitle').innerText(),/Update available/)
+    await page.evaluate(()=>window.metered=true)
     await page.locator('#updateOpen').click()
+    await page.getByText('Use mobile data?',{exact:true}).waitFor()
+    assert.equal(await page.evaluate(()=>window.grant),undefined)
+    await page.locator('#form').getByText('Cancel',{exact:true}).click()
+    await page.locator('#updateOpen').click()
+    await page.locator('#form').getByText('Continue',{exact:true}).click()
+    assert.equal(await page.evaluate(()=>window.grant),true)
     assert.equal(await page.evaluate(()=>window.releaseOpens),undefined)
     await page.locator('#updateTitle').getByText(/50%/).waitFor()
     await page.locator('#updateOpen').getByText('Install now').waitFor()
