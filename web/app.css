@@ -152,7 +152,7 @@ header .logo,#top,.banner button{flex:none}
 #history .line>*{min-width:0;overflow-wrap:anywhere}
 #history .line>b{text-align:right}
 .device{border-top:1px solid var(--border);margin-top:16px;padding-top:10px}
-.device select{font-size:14px;margin:10px 0 8px;padding:8px 12px}
+.device select{font-size:14px}
 #deviceKey{font-size:13px;margin:0;user-select:all}
 #board{margin-top:12px;padding:13px 11px 10px;border-radius:16px;border:1px solid #10b98138;
   display:grid;grid-template-columns:repeat(8,1fr);gap:5px;
@@ -240,8 +240,7 @@ header .logo,#top,.banner button{flex:none}
 .wakeGuide .line span{margin-left:auto;color:var(--accent);font-size:13px;font-weight:600}
 .wakeGuide .chevron{width:16px;height:16px;margin-left:-5px}
 .wakeGuide label{font-weight:600}
-.wakeGuide select{margin:6px 0 12px;font-size:14px;min-height:44px}
-.wakeGuide select:focus-visible{outline:2px solid var(--accent)}
+.wakeGuide select{font-size:14px}
 .wakeGuide[open] .chevron{transform:rotate(180deg)}
 .wakeHint{display:block;margin-top:8px}
 .wakeGuide h3{margin:0 0 7px;padding-top:12px;border-top:1px solid var(--border);font-size:15px}
@@ -348,12 +347,76 @@ header .logo,#top,.banner button{flex:none}
 .areaQuick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .areaQuick button.areaLocate,#form .areaQuick button.areaLocate{width:100%;padding:9px 5px;margin:5px 0 8px;font-size:14px}
 .placeHead label,.placeHead button.link{margin:0}
-.placeMenu{display:grid;max-height:155px;overflow:auto;overscroll-behavior:contain;background:var(--panel,var(--card));border:1px solid var(--border);border-radius:14px;margin:5px 0 12px}
-.placeMenu button.link{display:flex;gap:9px;justify-content:space-between;align-items:center;padding:9px 12px;text-align:left;line-height:1.35;border-radius:0;overflow-wrap:anywhere}
-.placeMenu button+button{border-top:1px solid var(--border)}
-.placeMenu button[aria-selected=true],.placeMenu button:active{background:var(--soft)}
+.placeMenu{display:grid;max-height:178px;overflow:auto;overscroll-behavior:contain;background:var(--panel,var(--card));border:1px solid var(--border);border-radius:16px;padding:4px;box-shadow:var(--shadow);margin:5px 0 12px}
+.placeMenu button.link{display:flex;gap:9px;justify-content:space-between;align-items:center;padding:10px 12px;text-align:left;line-height:1.4;border-radius:11px;overflow-wrap:anywhere;min-height:48px;color:var(--ink)}
+.placeMenu button[aria-selected=true],.placeMenu button:active{background:var(--soft);color:var(--selected,var(--accent))}
 .placeMenu small{font-weight:400;text-align:right}
 
 #updateBar{display:block;width:100%;height:6px;accent-color:var(--accent);margin:10px 0}
 #updates [role=switch]{min-height:48px;gap:12px;font-size:15px}
 #updateOpen{padding:9px 11px}
+
+/* Keep field values in native selects. The panel uses the active palette. */
+.choiceField{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;min-width:0;margin-bottom:14px}
+.choiceField select,.choiceField>svg{grid-area:1/1}
+.choiceField select{
+  appearance:none;-webkit-appearance:none;cursor:pointer;text-overflow:ellipsis;min-width:0;
+  min-height:46px;margin:0;padding:11px 40px 11px 14px;line-height:1.45;font-weight:500
+}
+.choiceField>svg{
+  pointer-events:none;justify-self:end;margin-right:13px;width:17px;height:17px;
+  stroke-width:2.3;color:var(--selected,var(--accent))
+}
+.choiceField select[hidden]+svg{display:none}
+.choiceField select[aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+.choiceField select[aria-expanded=true]+svg{transform:rotate(180deg)}
+.choiceField select:focus-visible,.choiceSheet button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.device .choiceField{margin:10px 0 8px}
+.wakeGuide .choiceField{margin:6px 0 12px}
+.c2cFilters .choiceField{margin:0}
+.c2cFilters .choiceField select{padding:9px 30px 9px 12px}
+.c2cFilters .choiceField>svg{margin-right:9px}
+#c2cEditor .choiceField{margin-bottom:8px}
+#c2cEditor .choiceField select{margin:0}
+.choiceSheet{
+  width:calc(100% - 20px);max-width:520px;max-height:min(78dvh,640px);
+  margin: auto auto max(10px,env(safe-area-inset-bottom));overflow:hidden;
+  padding:12px;border-radius:24px;border:1px solid var(--border);
+  box-shadow:0 14px 48px #0003;overscroll-behavior:contain
+}
+.choiceSheet[open]{display:flex;flex-direction:column}
+.choiceHead{display:flex;align-items:center;gap:12px;padding:0 0 0 8px;margin-bottom:10px;flex:none}
+.choiceHead h2{font-size:18px;font-weight:650;line-height:1.35;flex:1}
+.choiceClose{
+  display:grid;place-items:center;width:44px;min-height:44px;padding:0;color:var(--muted);
+  background:var(--track,var(--bg));border:5px solid transparent;background-clip:padding-box;border-radius:50%
+}
+.choiceClose svg{width:18px;height:18px;stroke-width:2.2}
+.choiceSearch{position:relative;flex:none;margin:0 4px 10px}
+.choiceSearch svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted);pointer-events:none}
+.choiceSearch input{background:var(--track,var(--bg));padding:10px 12px 10px 39px;min-height:46px;margin:0;font-size:15px}
+.choiceSearch input::placeholder{color:var(--muted)}
+.choiceList{overflow-y:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;scroll-padding:4px}
+.choiceRow{
+  display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:11px 14px;
+  font-size:16px;line-height:1.4;font-weight:450;text-align:left;color:var(--ink);background:none
+}
+.choiceText{flex:1;min-width:0}
+.choiceCode{
+  flex:none;padding:5px 0;width:36px;font-size:12px;font-weight:650;line-height:18px;
+  letter-spacing:.04em;text-align:center;border-radius:8px;background:var(--track,var(--bg));color:var(--muted)
+}
+.choiceRow[aria-selected=true]{background:var(--soft);font-weight:650;color:var(--selected,var(--accent))}
+.choiceRow[aria-selected=true] .choiceCode{color:inherit;background:var(--panel,var(--card))}
+.choiceRow svg{flex:none;width:22px;height:22px;padding:3px;border-radius:50%;stroke-width:2.8;background:var(--primary);color:var(--on)}
+.choiceRow:active{background:var(--soft)}
+.choiceEmpty{padding:20px 8px 28px;text-align:center}
+@media(max-height:480px){
+  .choiceSheet{max-height:calc(100dvh - 16px);margin-bottom:8px;padding-block:6px}
+  .choiceHead{margin-bottom:4px}
+  .choiceRow{min-height:48px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .choiceSheet[open]{animation:choiceIn .18s cubic-bezier(.2,.8,.2,1)}
+  @keyframes choiceIn{from{opacity:.6;transform:translateY(18px)}}
+}

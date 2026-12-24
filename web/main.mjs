@@ -1,3 +1,4 @@
+import {dismissChoice,enhanceChoice} from './choice-sheet.mjs'
 import placeData from '../out/places.json'
 import {setupC2C} from './c2c-page.mjs'
 import {listingPayload,assertLive} from './c2c.mjs'
@@ -61,12 +62,14 @@ const stat=(label,value)=>{
   return row
 }
 function close(){
+  dismissChoice()
   dialog.close()
   secretView=false
   Host.protect(false)
   $('form').replaceChildren()
 }
 function sheet(title,secret=false) {
+  dismissChoice()
   $('heading').textContent=title
   const err=node('p','','err')
   err.id='error'
@@ -94,6 +97,7 @@ function field(label,placeholder='',value='',type='text'){
 }
 window.lockPrivate=()=>{hideSuggestions();if(secretView)close()}
 window.handleBack=()=>{
+  if(dismissChoice())return true
   if(dialog.open){close();return true}
   if(page==='c2c'){c2c.back();return true}
   if(page!=='chat'){show('chat');return true}
@@ -554,7 +558,11 @@ click('transfer',()=>{
   const to=field(t('收款地址','Recipient'),t('收款方资产公钥','Recipient’s asset public key'))
   const asset=node('select','')
   for(const s of ['AIC','USD'])asset.append(node('option',s))
-  add(node('label',t('转出资产','Asset to send')),asset)
+  asset.id='transferAsset'
+  const label=node('label',t('转出资产','Asset to send'))
+  label.htmlFor=asset.id
+  add(label,asset)
+  enhanceChoice(asset)
   const input=field(t('金额','Amount'),'0.00');input.inputMode='decimal'
   const memo=field(t('备注（选填）','Memo (optional)'),t('将出现在公开流水中','Visible in public activity'))
   action(t('核对转账','Review transfer'),async()=>{
@@ -856,6 +864,7 @@ function paintHeader(next){
   $('top').textContent=next==='chat'?t('模型设置','Model'):next==='assets'?t('刷新余额','Refresh'):t('刷新','Refresh')
 }
 function show(next) {
+  dismissChoice()
   if(next!==page)$('notice').hidden=true
   if(page==='c2c' && next!=='c2c')c2c.leave()
   $('c2c').hidden=next!=='c2c'
@@ -1011,6 +1020,7 @@ const updates=setupUpdates({$,click,request,sheet,action,add,node,close})
 const refreshChecks=setupChecks({$,click,request,node,notify,time})
 const refreshGuide=setupWakeGuide($)
 function applyLanguage(){
+  dismissChoice()
   setLanguage(state.language)
   hideSuggestions()
   $('suggestions').replaceChildren()
@@ -1066,6 +1076,7 @@ async function init(){
     paintMediaAccess()
     $('receiver').hidden=false
   }
+  for(const field of document.querySelectorAll('select'))enhanceChoice(field)
   createBoard($('board'))
   applyLanguage()
   history=JSON.parse(state.history||'[]')

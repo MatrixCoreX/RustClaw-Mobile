@@ -1,3 +1,4 @@
+import {enhanceChoice} from './choice-sheet.mjs'
 import {placePicker} from './place-search.mjs'
 import {t,locale} from './i18n.mjs'
 import {amount,publicAddress} from './wallet.mjs'
@@ -81,6 +82,7 @@ export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action
     }
     country.onchange=()=>{stop();sync(true)}
     const resetPicker=placePicker({data:placeData,names,inputs,container,node,prefix,stop})
+    enhanceChoice(country,stop)
     click(locate,async()=>{
       resetPicker()
       const previous=JSON.stringify(place(prefix))

@@ -273,6 +273,13 @@ try {
       assert.equal(await page.locator('#wakeBrand').inputValue(),'xiaomi')
       assert.match(await steps.innerText(),zh?/小米手机.*版本号.*7 次/:/Xiaomi.*MIUI version.*7 times/)
       assert.match(await guide.locator('p').innerText(),zh?/官方使用手册/:/official manual/)
+      await page.click('#wakeBrand')
+      assert.equal(await page.innerText('#choiceTitle'),zh?'手机品牌':'Phone brand')
+      assert.match(await page.innerText('.choiceRow[aria-selected=true]'),/Redmi/)
+      if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'picker-'+lang+'-'+width+'.png')})
+      await page.fill('.choiceSearch input','HUAWEI')
+      await page.press('.choiceSearch input','Enter')
+      assert.equal(await page.inputValue('#wakeBrand'),'huawei')
       for(const option of await page.locator('#wakeBrand option').all()){
         await page.locator('#wakeBrand').selectOption(await option.getAttribute('value'))
         assert.match(await steps.innerText(),zh?/7 次/:/7 times/)

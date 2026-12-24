@@ -2,7 +2,7 @@ import {t} from './i18n.mjs'
 
 // Match common variant spellings while keeping the stored names and country codes intact.
 const variants={臺:'台',灣:'湾',區:'区',縣:'县',鄉:'乡',鎮:'镇',東:'东',門:'门',蘭:'兰',華:'华',義:'义',龍:'龙',園:'园',馬:'马',黃:'黄',觀:'观',廣:'广',離:'离',聖:'圣',風:'风',順:'顺',萬:'万',內:'内',蓮:'莲'}
-const fold=value=>value.trim().normalize('NFD').toLowerCase().replace(/[\u0300-\u036f\s'’.-]/g,'')
+export const fold=value=>value.trim().normalize('NFD').toLowerCase().replace(/[\u0300-\u036f\s'’.-]/g,'')
   .replace(/[\u3400-\u9fff]/g,c=>variants[c]||c)
 const usable=value=>typeof value==='string' && /^[\p{L}\p{M}\p{N} .’'()（）·-]{1,48}$/u.test(value)
 
