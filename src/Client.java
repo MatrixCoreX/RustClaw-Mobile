@@ -10,6 +10,9 @@ import org.json.*;
 /** All network IO lives here. Web content can only select named actions. */
 final class Client {
     static class Warning extends Exception { Warning(String s) { super(s); } }
+    static final class SellBalanceChanged extends Warning {
+        SellBalanceChanged(){super("在售总量超过可用余额，请减少数量或下架其他卖单");}
+    }
     static final class Exhausted extends Warning { Exhausted() { super(ChatReply.EXHAUSTED); } }
     static final class RelayUnauthorized extends Exception {}
     private final ModelRelay relay;
@@ -140,7 +143,7 @@ final class Client {
                 case "nni_c2c_unbound": throw new Warning("请先在奖励设置中绑定本机资产账户");
                 case "nni_c2c_signature": throw new Warning("发布签名校验失败，请核对本机账户");
                 case "nni_c2c_limit": throw new Warning("已有 10 条发布，请先下架不再需要的信息");
-                case "nni_c2c_insufficient_balance": throw new Warning("在售总量超过可用余额，请减少数量或下架其他卖单");
+                case "nni_c2c_insufficient_balance": throw new SellBalanceChanged();
                 case "not_found": throw new Warning("见面交易服务暂不可用，请稍后重试");
                 }
             }
@@ -234,6 +237,12 @@ final class Client {
         return ChatReply.parse(r.getJSONArray("choices").getJSONObject(0).getJSONObject("message"),useTool);
     }
 
+    private void checkPostingOwner(String pub) throws Exception {
+        if(pub.isEmpty() || !vault.hasWallet() || "1".equals(vault.read("watchOnly")) ||
+            !pub.equals(vault.read("owner")) || !pub.equals(vault.read("address")))
+            throw new Warning("请切换至持有私钥的本机账户");
+    }
+
     Object call(String op, JSONObject data) throws Exception {
         switch (op) {
         case "saveLocal":return saveLocal(data.getString("share"));
@@ -258,6 +267,7 @@ final class Client {
             .put("askMedia",!app.getSharedPreferences("media_receiver",0).contains("directImport"))
             .put("languageMode",UiText.languageMode(app)).put("mediaTarget",MediaInbox.target(app)).put("settings",publicSettings())
             .put("history",vault.read("history")).put("address",vault.read("address"))
+            .put("hasWallet",vault.hasWallet()).put("watchOnly","1".equals(vault.read("watchOnly")))
             .put("owner",vault.read("owner")).put("pulse",Pulse.status(app,vault)).put("nodes",nodes.list());
         case "checkNode":
             if (lab) throw new Warning("此操作未开放");
@@ -311,13 +321,19 @@ final class Client {
         case "settings": synchronized(relay) {return update(data);}
         case "chat": return chat(data);
         case "history": vault.write("history",data.getJSONArray("items").toString()); return true;
-        case "watch": vault.write("address",data.getString("pub")); return true;
+        case "watch":
+            synchronized(this){
+                vault.write("address",data.getString("pub"));
+                vault.write("watchOnly",data.optBoolean("watchOnly",true) ? "1" : "");
+            }
+            return true;
         case "wallet":
             if (!data.getString("secret").matches("[0-9a-f]{64}")) throw new Warning("账户密钥无效");
             synchronized (this) {
                 if (!vault.read("wallet").isEmpty()) throw new Warning("本机已有资产账户");
                 vault.write("wallet",data.toString());
                 vault.write("owner",data.getString("pub"));
+                vault.write("watchOnly","");
                 vault.write("address",data.getString("pub"));
             }
             return true;
@@ -362,8 +378,13 @@ final class Client {
             return nni("explorer/addresses/"+pub+"?per_page=20",null);
         case "c2cList": return nni("assets/c2c/list",data);
         case "c2cDetail": return nni("assets/c2c/detail",data);
-        case "c2cPublish": return nni("assets/c2c/publish",data);
-        case "c2cWithdraw": return nni("assets/c2c/withdraw",data);
+        case "c2cSellable":
+            checkPostingOwner(data.getString("owner"));
+            return nni("assets/c2c/sellable",data);
+        case "c2cPublish":
+        case "c2cWithdraw":
+            checkPostingOwner(new JSONObject(data.getString("payload")).getString("owner"));
+            return nni("c2cPublish".equals(op) ? "assets/c2c/publish" : "assets/c2c/withdraw",data);
         case "quote": return nni("bancor/quote",data);
         case "trade": return nni("bancor/trade/request",data);
         case "transfer": return nni("assets/transfer/request",data);

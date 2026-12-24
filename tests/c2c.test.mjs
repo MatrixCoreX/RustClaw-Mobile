@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {generateWallet} from '../web/wallet.mjs'
 import {setLanguage} from '../web/i18n.mjs'
-import {areaSuggestion,methods,assetLabel,fiatLabel,regionNames,priceQuote,draft,total,placeFields,signListing,verifyListing,transferDraft} from '../web/c2c.mjs'
+import {sellCapacity,sellLimit,areaSuggestion,methods,assetLabel,fiatLabel,regionNames,priceQuote,draft,total,placeFields,signListing,verifyListing,transferDraft} from '../web/c2c.mjs'
 
 const seller=generateWallet(),buyer=generateWallet()
 const funds={pub:seller.pub,AIC:'10000000000',USD:'5500000000'}
@@ -88,4 +88,29 @@ test('only approximate foreground location is declared, with no street or coordi
   const data=draft({...input,latitude:1,longitude:2,street:'private',address:'private'},seller.pub,funds)
   const signed=signListing('publish',data,seller.secret)
   assert.doesNotMatch(signed.payload,/latitude|longitude|street|private/)
+})
+
+test('sell capacity belongs to the selected signing wallet, never to the settlement currency',()=>{
+  const reply={owner:seller.pub,AIC:{available_units:'1',listed_units:'9007199254740992'},USD:{available_units:'0',listed_units:'0'}}
+  const funds=sellCapacity(reply,seller.pub)
+  assert.equal(sellLimit(funds,seller.pub,'AIC','0.00000001'),'')
+  assert.ok(sellLimit(funds,seller.pub,'AIC','0.00000002'))
+  assert.ok(sellLimit(funds,seller.pub,'USD','1'))
+  assert.ok(sellLimit(funds,buyer.pub,'AIC','0.00000001'))
+  assert.throws(()=>sellCapacity(reply,buyer.pub))
+  for(const bad of [null,'-1',1,'0.1','9223372036854775808',undefined])
+    assert.throws(()=>sellCapacity({...reply,AIC:{available_units:bad,listed_units:'0'}},seller.pub))
+  assert.equal(draft({...input,side:'buy',asset:'USD'},seller.pub,null).side,'buy')
+  assert.throws(()=>draft({...input,side:'sell',asset:'USD'},seller.pub,funds))
+  assert.throws(()=>draft({...input,side:'sell'},seller.pub,null))
+})
+
+test('country selector and listing region labels use the requested display names without changing codes',()=>{
+  try{
+    for(const [language,labels] of [['zh',['中国香港','中国澳门','中国台湾']],['en',['Hong Kong, China','Macao, China','Taiwan, China']]]){
+      setLanguage(language)
+      const names=regionNames()
+      assert.deepEqual(['HK','MO','TW'].map(c=>names.get(c)),labels)
+    }
+  }finally{setLanguage('zh')}
 })

@@ -1,12 +1,17 @@
 import {t,locale} from './i18n.mjs'
 import {amount,publicAddress} from './wallet.mjs'
-import {accountFunds} from './funds.mjs'
-import {assetLabel,fiatLabel,methods,regionNames,priceQuote,placeFields,areaSuggestion,draft,total,
+import {sellCapacity,sellLimit,assetLabel,fiatLabel,methods,regionNames,priceQuote,placeFields,areaSuggestion,draft,total,
         checkListing,assertLive,signListing,verifyListing,transferDraft} from './c2c.mjs'
 
 export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,field,close,requireOwner,
                           localAccount,time,show,reviewTransfer}){
   let mode='sell',side='sell',region={},names,editing=false,revision=0,next=null,funds,owner
+  let fundsRead=0,reviewing=false
+  function postingOwner(){
+    const pub=requireOwner()
+    if(pub!==localAccount())throw Error(t('请切换至持有私钥的本机钱包','Switch to a local wallet with its private key.'))
+    return pub
+  }
   const value=id=>$(id).value
   const write=(id,text)=>{$(id).textContent=text}
   const title=s=>s==='sell'?t('出售','For sale'):t('求购','Wanted')
@@ -81,7 +86,8 @@ export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,fiel
           help.textContent=({
             denied:t('未授权定位，可以手动填写，或在系统设置中允许大致位置。','Location permission denied. Enter manually or allow approximate location in Settings.'),
             disabled:t('系统定位已关闭，请手动填写或开启定位后重试。','Location is off. Enter manually or enable location and retry.'),
-            timeout:t('定位超时，请重试或手动填写。','Location timed out. Retry or enter manually.'),
+            timeout:t('系统暂未返回位置，请重试或手动填写。','No location received. Retry or enter manually.'),
+            geocode_failed:t('已获得位置，但未能识别地名，请重试或手动填写。','Could not identify place names. Retry or enter manually.'),
             unsupported:t('此设备无法解析地名，请手动填写。','Place lookup is unavailable on this device. Enter manually.')
           })[result?.status]||fallback
           return
@@ -92,7 +98,8 @@ export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,fiel
         }
         for(const [key,input] of Object.entries(inputs))input.value=area[key]
         sync(false)
-        help.textContent=area.city?t('已填写，请核对地区。区县可以手动填写。','Check the suggested area. You can enter a district manually.'):
+        help.textContent=area.city?(result.cached?t('已用最近 10 分钟内的位置填写，请核对地区。','Used a location from the last 10 minutes. Check the suggested area.'):
+          t('已填写，请核对地区。区县可以手动填写。','Check the suggested area. You can enter a district manually.')):
           t('已填写部分地区，请补充城市。','Partial area found. Enter the city manually.')
       }catch{if(pending && current(locate))help.textContent=fallback}
       finally{
@@ -134,6 +141,8 @@ export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,fiel
   }
   function paintList(){
     const mine=mode==='mine'
+    $('c2cNew').disabled=!localAccount()
+    $('c2cReadOnly').hidden=!!localAccount()
     $('c2cRegion').disabled=mine
     write('c2cLocation',mine?t('全部地区','All areas'):location(region)||t('选择地区','Choose area'))
     $('c2cFilters').hidden=mine
@@ -148,7 +157,7 @@ export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,fiel
     $('c2cStatus').hidden=false
     write('c2cStatus',t('正在查询…','Loading…'))
     try{
-      const filters=mode==='mine'?{owner:requireOwner()}:{side:mode,...region,asset:value('c2cAssetFilter'),fiat:value('c2cFiatFilter')}
+      const filters=mode==='mine'?{owner:postingOwner()}:{side:mode,...region,asset:value('c2cAssetFilter'),fiat:value('c2cFiatFilter')}
       const params=Object.fromEntries(Object.entries(filters).filter(([,v])=>v))
       if(more)params.before=next
       const data=await request('c2cList',params)
@@ -177,13 +186,33 @@ export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,fiel
     write('c2cFiatLabel',sell?t('当面收款货币','Receive in person'):t('当面付款货币','Pay in person'))
     write('c2cQtyLabel',t('数量 · ','Quantity · ')+assetLabel(asset))
     write('c2cPriceLabel',t('每单位价格 · ','Unit price · ')+fiatLabel(fiat))
-    write('c2cFunds',!sell?'':funds?t('可用 ','Available ')+amount(funds[asset]):funds===null?t('余额不可用，请重试','Balance unavailable, try again'):t('查询中…','Loading…'))
+    $('c2cCapacity').hidden=!sell
+    const problem=sell && funds!==undefined?sellLimit(funds,owner,asset,value('c2cQty')):''
+    write('c2cFunds',funds?t('可出售 ','Available to sell ')+amount(funds[asset])+' '+asset:
+      funds===null?t('查询失败','Balance unavailable'):t('查询中…','Loading…'))
+    write('c2cListed',funds?t('已扣除在售数量 ','Excludes active sales of ')+amount(funds.listed[asset])+' '+asset:'')
+    $('c2cLimit').hidden=!problem
+    write('c2cLimit',problem)
+    $('c2cReload').disabled=funds===undefined || reviewing
+    $('c2cReview').disabled=reviewing || !localAccount() || (sell && (!funds || !!problem))
     write('c2cTotalLabel',sell?t('当面应收','To receive'):t('当面应付','To pay'))
     let result='—'
     try{result=priceQuote(value('c2cQty'),value('c2cPrice')).sum}catch{}
     write('c2cTotal',result+' '+fiat)
     $('c2cError').hidden=true
   }
+  async function refreshCapacity(){
+    if(!editing || side!=='sell')return
+    const seq=++fundsRead
+    funds=undefined
+    renderQuote()
+    try{
+      const response=await request('c2cSellable',{owner:postingOwner()})
+      if(seq===fundsRead)funds=sellCapacity(response,owner)
+    }catch{if(seq===fundsRead)funds=null}
+    if(seq===fundsRead)renderQuote()
+  }
+  $('c2cReload').onclick=refreshCapacity
   function contactLabel(){
     const method=value('c2cMethod')
     write('c2cContactLabel',({wechat:t('微信号','WeChat ID'),telegram:t('Telegram 用户名','Telegram username'),phone:t('电话号码（含区号）','Phone with country code')})[method])
@@ -200,6 +229,8 @@ export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,fiel
   function editor(on){
     cancelLookup()
     cancelLookup=()=>{}
+    fundsRead++
+    reviewing=false
     editing=on
     $('c2cBrowse').hidden=on
     $('c2cEditor').hidden=!on
@@ -209,22 +240,23 @@ export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,fiel
     funds=undefined
     revision++
   }
-  click('c2cNew',async()=>{
-    owner=requireOwner()
+  click('c2cNew',()=>{
+    owner=postingOwner()
     $('notice').hidden=true
     editor(true)
-    const rev=revision
     side=mode==='buy'?'buy':'sell'
     $('c2cAsset').value=value('c2cAssetFilter')||'AIC'
     $('c2cFiat').value=value('c2cFiatFilter')||'USD'
     paintEditor(mode==='mine'?{}:region)
-    try{
-      const balance=await request('balance',{pub:owner})
-      if(rev===revision)funds=accountFunds(balance.account,owner)
-    }catch{if(rev===revision)funds=null}
-    if(rev===revision)renderQuote()
+    if(side==='sell')refreshCapacity()
   })
-  for(const b of document.querySelectorAll('[data-offer]'))click(b,()=>{side=b.dataset.offer;renderQuote()})
+  for(const b of document.querySelectorAll('[data-offer]'))click(b,()=>{
+    if(side===b.dataset.offer)return
+    side=b.dataset.offer
+    fundsRead++
+    if(side==='sell')refreshCapacity()
+    else renderQuote()
+  })
   for(const id of ['c2cAsset','c2cFiat'])$(id).onchange=()=>{
     if(id==='c2cAsset')$('c2cQty').value=''
     $('c2cPrice').value=''
@@ -249,52 +281,74 @@ export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,fiel
   }
   async function post(operation,p,marker){
     const secret=await request('unlock')
-    if(!current(marker)||requireOwner()!==p.owner)return
+    if(!current(marker)||postingOwner()!==p.owner)return
     if(operation==='publish' && !marker.checked)return
     const signed=signListing(operation,p,secret)
-    const publish=operation==='publish'
+    const publish=operation==='publish',rev=revision
     close()
-    editor(false)
-    mode='mine'
-    const rev=revision
-    paintList()
-    $('c2cItems').replaceChildren()
-    $('c2cMore').hidden=true
-    $('c2cStatus').hidden=false
-    write('c2cStatus',t('提交中…','Submitting…'))
+    notify(t('提交中…','Submitting…'))
     let message
     try{
       const reply=await request(publish?'c2cPublish':'c2cWithdraw',signed)
       if(reply.status!==(publish?'published':'withdrawn') || reply.id!==JSON.parse(signed.payload).id)
         throw Error(t('回执不匹配','Receipt mismatch.'))
       message=publish?t('发布成功','Posted'):t('已下架','Listing removed')
-    }catch(e){message=e.message+t('。请先刷新我的发布。',' Check My posts before retrying.')}
-    if(rev===revision){await load();if(rev+1===revision)notify(message)}
+    }catch(e){
+      if(rev===revision && publish && e.code==='c2c_balance_changed'){
+        await refreshCapacity()
+        if(rev===revision){notify(e.message);$('c2cCapacity').scrollIntoView({block:'center'})}
+        return
+      }
+      message=e.message+t('。请先刷新我的发布。',' Check My posts before retrying.')
+    }
+    if(rev!==revision)return
+    if(publish)editor(false)
+    mode='mine'
+    await load()
+    if(!$('c2c').hidden)notify(message)
   }
-  click('c2cReview',async()=>{
+  $('c2cReview').onclick=async()=>{
+    if(reviewing || !editing || $('c2cReview').disabled)return
     cancelLookup()
+    const rev=revision
+    reviewing=true
+    renderQuote()
     try{
-      if(owner!==requireOwner())throw Error(t('请切回本机账户','Switch to your local account.'))
+      if(owner!==postingOwner())throw Error(t('请切回本机账户','Switch to your local account.'))
+      if(side==='sell'){
+        const seq=fundsRead+1
+        await refreshCapacity()
+        if(rev!==revision || seq!==fundsRead)return
+        if(!funds || sellLimit(funds,owner,value('c2cAsset'),value('c2cQty'))){
+          $('c2cCapacity').scrollIntoView({block:'center'})
+          return
+        }
+      }
       const input={side,asset:value('c2cAsset'),fiat:value('c2cFiat'),value:value('c2cQty'),unitPrice:value('c2cPrice'),
         ...place('post-'),method:value('c2cMethod'),contact:value('c2cContact')}
-      if(side==='sell' && !funds){
-        const rev=revision
-        const balance=await request('balance',{pub:owner})
-        if(rev!==revision)return
-        funds=accountFunds(balance.account,owner)
-        renderQuote()
-      }
       const p=draft(input,owner,funds)
       sheet(t('确认公开发布','Review public post'))
       terms(p)
       add(node('p',t('有效期 24 小时。发布不会冻结或转移资产，双方自行约定当面交易。','Visible for 24 hours. Posting does not lock or send funds. Arrange the meetup directly.')))
       const ok=consent(t('我同意公开以上地区、联系方式、资产公钥和报价。','I agree to share this area, contact, asset public key and offer publicly.'))
-      action(t('验证并发布','Verify and post'),()=>{
+      action(t('验证并发布','Verify and post'),async()=>{
         if(!ok.checked)throw Error(t('请先确认公开范围','Confirm what will be shared first.'))
-        return post('publish',p,ok)
+        reviewing=true
+        renderQuote()
+        try{await post('publish',p,ok)}
+        finally{if(rev===revision){reviewing=false;renderQuote()}}
       })
-    }catch(e){write('c2cError',e.message);$('c2cError').hidden=false;$('c2cError').scrollIntoView({block:'nearest'})}
-  })
+    }catch(e){
+      if(rev===revision){write('c2cError',e.message);$('c2cError').hidden=false;$('c2cError').scrollIntoView({block:'nearest'})}
+    }finally{
+      if(rev===revision){
+        reviewing=false
+        const visible=!$('c2cError').hidden
+        renderQuote()
+        $('c2cError').hidden=!visible
+      }
+    }
+  }
   function showDetail(p){
     sheet(label(p))
     terms(p)

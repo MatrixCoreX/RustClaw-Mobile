@@ -7,7 +7,8 @@ import {t,locale} from './i18n.mjs'
 export const countries="AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(' ')
 export function regionNames(){
   const names=new Intl.DisplayNames([locale()],{type:'region'})
-  return new Map(countries.map(c=>[c,names.of(c)]).sort((a,b)=>a[1].localeCompare(b[1],locale())))
+  const labels={HK:t('中国香港','Hong Kong, China'),MO:t('中国澳门','Macao, China'),TW:t('中国台湾','Taiwan, China')}
+  return new Map(countries.map(c=>[c,labels[c]||names.of(c)]).sort((a,b)=>a[1].localeCompare(b[1],locale())))
 }
 export const methods=()=>({wechat:t('微信','WeChat'),telegram:'Telegram',phone:t('电话','Phone')})
 const patterns={
@@ -79,12 +80,35 @@ function fields(p){
     throw Error(t('请检查联系方式和所选的类型','Check your contact details and contact type.'))
   return {...summary,method:p.method,contact:p.contact}
 }
+export function sellCapacity(reply,owner){
+  if(!owner || reply?.owner!==owner)throw invalid()
+  const result={pub:owner,listed:{}}
+  for(const asset of ['AIC','USD']){
+    const entry=reply[asset]
+    for(const n of [entry?.available_units,entry?.listed_units]){
+      if(typeof n!=='string' || !/^(0|[1-9]\d{0,18})$/.test(n) || BigInt(n)>9223372036854775807n)throw invalid()
+    }
+    result[asset]=entry.available_units
+    result.listed[asset]=entry.listed_units
+  }
+  return result
+}
+export function sellLimit(funds,owner,asset,value){
+  if(!owner || funds?.pub!==owner || !['USD','AIC'].includes(asset) || !funds[asset])
+    return t('请刷新可出售数量','Refresh the available quantity.')
+  if(funds[asset]==='0')return assetLabel(asset)+t(' 暂无可出售余额。',' has no remaining balance to sell.')
+  try{
+    if(value.trim() && BigInt(units(value))>BigInt(funds[asset]))
+      return t('最多还能出售 ','You can sell up to ')+amount(funds[asset])+' '+asset
+  }catch(e){return e.message}
+  return ''
+}
 export function draft(input,owner,funds){
   const {quantity,price}=priceQuote(input.value,input.unitPrice)
   const data=fields({...input,quantity,price,contact:input.contact.trim()})
   if(data.side==='sell'){
-    if(funds?.pub!==owner)throw Error(t('请刷新可用余额','Refresh your available balance.'))
-    if(BigInt(quantity)>BigInt(funds[data.asset]))throw Error(t('可用余额不足','Insufficient available balance.'))
+    const problem=sellLimit(funds,owner,data.asset,input.value)
+    if(problem)throw Error(problem)
   }
   return {owner:address(owner),...data}
 }

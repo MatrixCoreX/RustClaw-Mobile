@@ -197,6 +197,7 @@ public final class Main extends Activity {
                 } catch (Exception ex) {
                     try {
                         if (ex instanceof Client.Exhausted) reply.put("error_code","daily_quota");
+                        if (ex instanceof Client.SellBalanceChanged) reply.put("error_code","c2c_balance_changed");
                         reply.put("error", UiText.t(Main.this, ex instanceof Client.Warning ? ex.getMessage() :
                          (ex instanceof java.io.IOException ? "连接失败，请检查网络后重试" : "操作失败，请核对输入或重试"))); }
                     catch (Exception ignored) { return; }

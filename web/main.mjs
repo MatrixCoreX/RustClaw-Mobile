@@ -340,14 +340,14 @@ click('clear',()=>{
 const short=s=>publicAddress(s).slice(0,12)+'…'+s.slice(-5)
 const time=t=>new Date(t*1000).toLocaleString(locale(),{hour12:false})
 const trim=x=>String(x).replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'')
-async function pick(pub) {
-  await request('watch',{pub});state.address=pub;close();show('assets')
+async function pick(pub,watchOnly=true) {
+  await request('watch',{pub,watchOnly});state.watchOnly=watchOnly;state.address=pub;close();show('assets')
 }
 function accounts(){
   sheet(t('资产账户','Asset account'))
   if(state.owner){
     add(node('p',t('本机账户','Local account'),'micro'),node('p',publicAddress(state.owner),'key'))
-    action(t('使用本机账户','Use local account'),()=>pick(state.owner))
+    action(t('使用本机账户','Use local account'),()=>pick(state.owner,false))
   }else{
     action(t('创建本机账户','Create local account'),()=>create(false))
     action(t('导入已有账户','Import existing account'),()=>create(true),'soft')
@@ -363,6 +363,7 @@ function create(recover,thenEnable=false) {
   action(thenEnable?t('创建并开启奖励','Create and enable rewards'):recover?t('确认导入','Confirm import'):t('确认创建','Create account'),async()=>{
     const wallet=recover?importKey(key.value.trim()):generateWallet()
     await request('wallet',wallet)
+    state.hasWallet=true;state.watchOnly=false
     state.owner=state.address=wallet.pub
     close()
     if(thenEnable)await enable()
@@ -432,10 +433,10 @@ async function balance(silent=false){
   const pub=state.address, rev=++seq
   lastRead=Date.now()
   reading=!!pub
-  $('address').textContent=pub?(pub===state.owner?t('本机 · ','Local · '):t('只读 · ','View · '))+short(pub):t('还没有资产账户','No asset account yet')
+  $('address').textContent=pub?(!state.watchOnly && pub===state.owner?t('本机 · ','Local · '):t('只读 · ','View · '))+short(pub):t('还没有资产账户','No asset account yet')
   $('copy').hidden=!pub
   $('manage').textContent=state.owner?t('账户与备份','Account & backup'):t('创建或导入账户','Add account')
-  $('transfer').disabled=!pub || state.owner!==pub
+  $('transfer').disabled=!pub || state.watchOnly || state.owner!==pub
   if(!silent){
     $('history').replaceChildren()
     $('aic').textContent=$('usd').textContent='—'
@@ -508,7 +509,7 @@ function refreshAssets(){loadDeviceKey();return balance()}
 click('refresh',refreshAssets)
 function requireOwner(){
   if(!state.owner)throw Error(t('请先在资产页创建或导入本机账户','Create or import a local account in Assets first.'))
-  if(state.address!==state.owner)throw Error(t('当前是只读地址，请先切换到本机账户','This is a read-only address. Switch to the local account first.'))
+  if(state.watchOnly || state.address!==state.owner)throw Error(t('当前是只读地址，请先切换到本机账户','This is a read-only address. Switch to the local account first.'))
   return state.owner
 }
 function confirm(c,d,listing){
@@ -573,10 +574,10 @@ async function reviewTransfer(d,marker,listing){
   if(marker.isConnected && (!listing || marker.checked))confirm(c,d,listing)
 }
 const c2c=setupC2C({$,request,node,click,notify,sheet,add,action,stat,field,close,requireOwner,time,show,reviewTransfer,
-  localAccount:()=>state.owner===state.address?state.owner:null})
+  localAccount:()=>state.hasWallet && !state.watchOnly && state.owner===state.address?state.owner:null})
 let funds=null, fundsError='', fundsSeq=0, lastFundsRead=0, previewBusy=false, draftVersion=0
 function renderFunds(){
-  const pub=state.address, owner=state.owner
+  const pub=state.address, owner=state.watchOnly?null:state.owner
   const info=paymentState({pub,owner,funds,side,value:$('pay').value,error:fundsError})
   $('tradeAccount').textContent=pub?(pub===owner?t('本机 · ','Local · '):t('只读 · ','View · '))+short(pub):''
   $('fundsLabel').textContent=pub && pub!==owner?t('查看余额','Read-only balance'):side==='sell'?t('可卖出','Available to sell'):t('可用余额','Available')

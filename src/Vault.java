@@ -42,6 +42,8 @@ final class Vault {
             throw new IllegalStateException();
     }
 
+    boolean hasWallet() { return prefs.contains("wallet"); }
+
     synchronized String read(String name) throws Exception {
         String raw = prefs.getString(name, null);
         if (raw == null) return "";

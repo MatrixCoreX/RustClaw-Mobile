@@ -57,6 +57,7 @@ final class UiText {
         case "请先在奖励设置中绑定本机资产账户": return "Link your local asset account in Reward settings first.";
         case "发布签名校验失败，请核对本机账户": return "Signature invalid. Check your local account.";
         case "已有 10 条发布，请先下架不再需要的信息": return "You have 10 active posts. Remove an old one first.";
+        case "请切换至持有私钥的本机账户": return "Switch to the local account holding the private key.";
         case "在售总量超过可用余额，请减少数量或下架其他卖单": return "Your sell posts exceed your balance. Reduce the amount or remove another post.";
         case "见面交易服务暂不可用，请稍后重试": return "The meetup service is unavailable. Try again later.";
         case "可用余额不足": return "Insufficient available balance.";

@@ -6,13 +6,13 @@ Standalone Android app for direct model conversations, NNI assets, simulated hea
 
 ### C2C 见面交易 · In-person listings
 
-从「资产 → C2C 见面交易」查看出售和求购。先选国家或地区，再按省、州、城市和区县筛选。可公开的联系方式为微信、Telegram 或电话。选择 AIC 或账户 USD，按美元（USD）或人民币（CNY）填写单价。发布人需使用已绑定的本机账户。地区、联系方式、报价和公钥会公开 24 小时，可在「我的发布」提前下架。请私下约定公共场所见面，不要预付。平台不冻结或代收资金，卖家当面核实全款和买家公钥后自行确认转账。
+从「资产 → C2C 见面交易」查看出售和求购。先选国家或地区，再按省、州、城市和区县筛选。可公开的联系方式为微信、Telegram 或电话。选择 AIC 或账户 USD，按美元（USD）或人民币（CNY）填写单价。发布需使用持有私钥的已绑定本机账户。观察钱包只能浏览。出售数量最多为对应资产的账户余额减去同资产在售数量，求购不检查资产余额。地区、联系方式、报价和公钥会公开 24 小时，可在「我的发布」提前下架。请私下约定公共场所见面，不要预付。平台不冻结或代收资金，卖家当面核实全款和买家公钥后自行确认转账。
 
-In **Assets → C2C · In-person trades**, browse local offers by country or region, state, city and district. Choose WeChat, Telegram or phone for public contact. Post a sale or a request for AIC or account USD at your own unit price in US dollars or Chinese yuan. A linked local asset account is required to post. Your contact, area, price, quantity and public key are public for 24 hours or until removed under **My posts**. Arrange a public meeting privately. Never prepay. There is no escrow. The seller checks full payment and the buyer’s key in person before manually confirming a transfer.
+In **Assets → C2C · In-person trades**, browse local offers by country or region, state, city and district. Choose WeChat, Telegram or phone for public contact. Post a sale or a request for AIC or account USD at your own unit price in US dollars or Chinese yuan. Only the linked local wallet holding the signing key can post. Watch-only wallets can browse. A sell post cannot exceed the asset balance minus other active sell offers for that asset. Buy requests do not require an asset balance. Your contact, area, price, quantity and public key are public for 24 hours or until removed under **My posts**. Arrange a public meeting privately. Never prepay. There is no escrow. The seller checks full payment and the buyer’s key in person before manually confirming a transfer.
 
-在地区筛选或发布页点「使用当前位置」，可以授权本次使用大致位置。系统定位和地名解析服务会尝试填写国家、省州和城市，区县可手动填写。核对后再筛选或发布。定位失败或拒绝授权时可以手动填写。应用不申请精确或后台定位，交易服务器只接收选择的地区文字。
+在地区筛选或发布页点「使用当前位置」，可以授权本次使用大致位置。系统定位和地名解析服务会尝试填写国家、省州和城市。使用 10 分钟内的最近位置时，页面会提示核对。区县可手动填写。核对后再筛选或发布。定位失败或拒绝授权时可以手动填写。应用不申请精确或后台定位，交易服务器只接收选择的地区文字。
 
-Tap **Use current location** in the area filter or listing editor to request an approximate location once. Android’s location and geocoding services suggest the country, state and city. Check the values and optionally enter a district before applying a filter or posting. Manual entry works without permission. The app requests no precise or background location. Only the region fields go to the marketplace.
+Tap **Use current location** in the area filter or listing editor to request an approximate location once. Android’s location and geocoding services suggest the country, state and city. The picker indicates if it uses a recent fix up to ten minutes old. Check the values and optionally enter a district before applying a filter or posting. Manual entry works without permission. The app requests no precise or background location. Only the region fields go to the marketplace.
 
 ### App updates
 

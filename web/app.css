@@ -327,7 +327,10 @@ header .logo,#top,.banner button{flex:none}
 #c2cItems p{margin:6px 0 8px;font-size:14px}
 #c2cItems .c2cFoot{padding-top:8px;border-top:1px solid var(--border)}
 #c2cItems .c2cFoot button{min-height:42px;padding:7px 13px;font-size:14px}
-#c2cFunds{display:block;margin-top:5px}
+#c2cCapacity{margin-top:10px;border-top:1px solid var(--border)}
+#c2cFunds{font-variant-numeric:tabular-nums;color:var(--accent)}
+#c2cListed,#c2cLimit{display:block}
+#c2cReadOnly{padding:10px 12px;border-radius:14px;background:var(--soft);color:var(--ink)}
 #c2cEditor p{margin-bottom:0}
 #c2cEditor input,#c2cEditor select{margin-bottom:8px}
 .c2cStat b{text-align:right;overflow-wrap:anywhere;max-width:100%;margin-left:auto;unicode-bidi:isolate}

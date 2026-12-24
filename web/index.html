@@ -60,6 +60,7 @@
 <button class="link" id="c2cRegion"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="c2cLocation"></span><span aria-hidden="true">⌄</span></button>
 <button id="c2cNew" data-en="+ Post">＋ 发布</button>
 </div>
+<p class="micro" id="c2cReadOnly" hidden data-en="Browse only. Switch to a local wallet with its private key in Assets to post.">当前只能浏览。请在资产页切换到持有私钥的本机钱包后发布。</p>
 <div class="seg" role="group" aria-label="发布类型" data-en-aria="Listing type">
 <button data-list="sell" data-en="For sale">出售</button>
 <button data-list="buy" data-en="Wanted">求购</button>
@@ -84,8 +85,12 @@
 <select id="c2cAsset"><option>AIC</option><option value="USD" data-en="Account USD (accounting unit)">账户 USD（记账单位）</option></select>
 <label for="c2cFiat" id="c2cFiatLabel"></label>
 <select id="c2cFiat"><option value="USD" data-en="US dollars (USD)">美元（USD）</option><option value="CNY" data-en="Chinese yuan (CNY)">人民币（CNY）</option></select>
-<div class="line"><label for="c2cQty" id="c2cQtyLabel"></label><small id="c2cFunds"></small></div>
+<div id="c2cCapacity">
+<div class="line"><strong id="c2cFunds" aria-live="polite"></strong><button class="link" id="c2cReload" data-en="Refresh">刷新</button></div>
+<small id="c2cListed"></small></div>
+<label for="c2cQty" id="c2cQtyLabel"></label>
 <input id="c2cQty" placeholder="0.00" inputmode="decimal" maxlength="20" autocomplete="off">
+<small class="err" id="c2cLimit" role="status" hidden></small>
 <label for="c2cPrice" id="c2cPriceLabel"></label>
 <input id="c2cPrice" placeholder="0.00" inputmode="decimal" maxlength="20" autocomplete="off">
 <div class="line c2cTotal"><span id="c2cTotalLabel"></span><strong id="c2cTotal" aria-live="polite"></strong></div>
