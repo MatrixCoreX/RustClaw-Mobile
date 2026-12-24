@@ -144,7 +144,7 @@ final class Client {
                 case "nni_c2c_signature": throw new Warning("发布签名校验失败，请核对本机账户");
                 case "nni_c2c_limit": throw new Warning("已有 10 条发布，请先下架不再需要的信息");
                 case "nni_c2c_insufficient_balance": throw new SellBalanceChanged();
-                case "not_found": throw new Warning("见面交易服务暂不可用，请稍后重试");
+                case "not_found": throw new Warning("C2C 交易服务暂不可用，请稍后重试");
                 }
             }
             if ("nni_android_proof_rejected".equals(e)) throw new Warning(PhoneProof.DENIED);

@@ -93,8 +93,11 @@ try{
     const primary=()=>tap('#form > button:not(.soft)')
     await page.goto(url)
     await tap('[data-tab=assets]')
+    const title=language==='zh'?'C2C 交易':'C2C Trading'
+    assert.equal(await page.innerText('#openC2c b'),title)
     await snap('entry')
     await tap('#openC2c')
+    assert.equal(await page.innerText('#title'),title)
     assert.equal(await page.getAttribute('[data-tab=assets]','aria-current'),'page')
     await tap('#c2cRegion')
     assert.ok(await page.isDisabled('#filter-city'))

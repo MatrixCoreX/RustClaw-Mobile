@@ -848,7 +848,7 @@ click('removeNode',()=>{
 function paintHeader(next){
   $('top').hidden=next==='settings'
   if(next==='c2c'){
-    $('title').textContent=t('C2C 见面交易','C2C · Meet up')
+    $('title').textContent=$('c2cTitle').textContent
     $('top').textContent=t('返回资产','Assets')
     return
   }
