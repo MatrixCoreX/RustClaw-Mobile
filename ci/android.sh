@@ -48,6 +48,8 @@ javac --release 11 -cp "out/classes:out/jsoup.jar:out/test-json.jar" -d out/test
 java -cp "out/classes:out/tests:out/jsoup.jar:out/test-json.jar" one.matrixai.mobile.MediaTest
 javac --release 11 -cp "out/classes:out/bc.jar:out/test-json.jar" -d out/tests tests/WorkTest.java
 java -cp "out/classes:out/tests:out/bc.jar:out/test-json.jar" one.matrixai.mobile.WorkTest
+javac --release 11 -cp "out/classes:out/bc.jar:out/test-json.jar:$android" -d out/tests tests/WalletTest.java
+node tests/wallet-vectors.mjs | java -cp "out/classes:out/tests:out/bc.jar:out/test-json.jar:$android" one.matrixai.mobile.WalletTest
 mapfile -d '' -t app_classes < <(find out/classes -type f -name '*.class' -print0 | sort -z)
 test "${#app_classes[@]}" -gt 0
 "$tools/d8" --lib "$android" --min-api 28 --output out/dex out/bc.jar out/jsoup.jar out/ai/*.jar "${app_classes[@]}"

@@ -1,5 +1,5 @@
 import {secp256k1 as k1} from '@noble/curves/secp256k1.js'
-import {bytesToHex,hexToBytes,utf8ToBytes} from '@noble/hashes/utils.js'
+import {hexToBytes,utf8ToBytes} from '@noble/hashes/utils.js'
 import {base58} from '@scure/base'
 import {address,units,amount} from './wallet.mjs'
 import {t,locale} from './i18n.mjs'
@@ -124,16 +124,13 @@ export function checkListing(p){
 export function assertLive(p,ts=now()){
   if(p.at>ts+300 || ts>=expiry(p))throw Error(t('信息已过期，请刷新','Listing expired. Refresh the list.'))
 }
-export function signListing(operation,listing,secret,at=now()){
+export function listingPayload(operation,listing,at=now()){
   if(!['publish','withdraw'].includes(operation))throw invalid()
   const owner=address(listing.owner)
-  const key=hexToBytes(secret)
-  if(bytesToHex(base58.decode(owner).slice(0,33))!==bytesToHex(k1.getPublicKey(key)))throw invalid()
   const id=operation==='publish'?crypto.randomUUID().replaceAll('-',''):listing.id
   if(typeof id!=='string'||!idPattern.test(id))throw invalid()
   const data={action:'nni_c2c_'+operation,...domain,owner,id,at,...(operation==='publish'?{expires:at+lifetime,...fields(listing)}:{})}
-  const payload=JSON.stringify(data)
-  return {payload,signature:bytesToHex(k1.sign(utf8ToBytes(payload),key))}
+  return JSON.stringify(data)
 }
 export function verifyListing(summary,{payload,signature},ts=now()){
   const p=JSON.parse(payload)

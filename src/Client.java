@@ -231,6 +231,7 @@ final class Client {
             if(!ChatReply.TOOL.equals(tool.getJSONObject("function").getString("name")))throw new IllegalArgumentException();
             body.put("tools",new JSONArray().put(tool)).put("tool_choice","auto");
         }
+        if (WalletKeys.containsBackup(body.toString())) throw new Warning("不能将资产私钥发送给模型");
         JSONObject r = hosted ? relay.chat(body) : fetch(conf.getString("url")+"/chat/completions",
             body,conf.getString("key"));
         if (!r.has("choices")) throw new Warning("未收到模型回复，请检查模型名称和额度");
@@ -241,6 +242,24 @@ final class Client {
         if(pub.isEmpty() || !vault.hasWallet() || "1".equals(vault.read("watchOnly")) ||
             !pub.equals(vault.read("owner")) || !pub.equals(vault.read("address")))
             throw new Warning("请切换至持有私钥的本机账户");
+    }
+
+    synchronized String createWallet(String backup) throws Exception {
+        if (vault.hasWallet()) throw new Warning("本机已有资产账户");
+        JSONObject wallet = WalletKeys.create(backup);
+        String owner = wallet.getString("pub");
+        vault.saveWallet(wallet.toString(), owner);
+        return owner;
+    }
+
+    synchronized String localWalletSecret(boolean signing) throws Exception {
+        String owner = vault.read("owner");
+        if (signing) checkPostingOwner(owner);
+        JSONObject wallet = new JSONObject(vault.read("wallet"));
+        String secret = wallet.getString("secret");
+        if (!owner.equals(wallet.getString("pub")) || !owner.equals(WalletKeys.address(secret)))
+            throw new SecurityException();
+        return secret;
     }
 
     Object call(String op, JSONObject data) throws Exception {
@@ -332,16 +351,6 @@ final class Client {
                 vault.write("watchOnly",data.optBoolean("watchOnly",true) ? "1" : "");
             }
             return true;
-        case "wallet":
-            if (!data.getString("secret").matches("[0-9a-f]{64}")) throw new Warning("账户密钥无效");
-            synchronized (this) {
-                if (!vault.read("wallet").isEmpty()) throw new Warning("本机已有资产账户");
-                vault.write("wallet",data.toString());
-                vault.write("owner",data.getString("pub"));
-                vault.write("watchOnly","");
-                vault.write("address",data.getString("pub"));
-            }
-            return true;
         case "pulse": return Pulse.status(app,vault);
         case "stop":
             vault.write("enabled","0");
@@ -365,7 +374,7 @@ final class Client {
                 JSONObject v = new JSONObject().put("task_id",t.getString("task_id"))
                     .put("signature",chip.sign(t.getString("challenge")));
                 if (t.optBoolean("owner_signature_required")) {
-                    v.put("owner_signature",Identity.ownerSign(new JSONObject(vault.read("wallet")).getString("secret"), t.getString("challenge")));
+                    v.put("owner_signature",Identity.ownerSign(localWalletSecret(false), t.getString("challenge")));
                 }
                 if(!lab) PhoneProof.attach(app,"heartbeat",chip.pub,t,v);
                 JSONObject result=nniAt(enrollment,"join/verify",v);

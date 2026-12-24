@@ -1,8 +1,8 @@
+import {generateWallet, signListing} from './wallet-fixture.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {generateWallet} from '../web/wallet.mjs'
 import {setLanguage} from '../web/i18n.mjs'
-import {sellCapacity,sellLimit,areaSuggestion,methods,assetLabel,fiatLabel,regionNames,priceQuote,draft,total,placeFields,signListing,verifyListing,transferDraft} from '../web/c2c.mjs'
+import {sellCapacity, sellLimit, areaSuggestion, methods, assetLabel, fiatLabel, regionNames, priceQuote, draft, total, placeFields, verifyListing, transferDraft} from '../web/c2c.mjs'
 
 const seller=generateWallet(),buyer=generateWallet()
 const funds={pub:seller.pub,available:'5500000000'}

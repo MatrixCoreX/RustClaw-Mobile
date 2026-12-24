@@ -25,6 +25,7 @@ final class UiText {
     static String t(Context app,String message) {
         if(!"en".equals(language(app)) || message==null)return message;
         switch(message) {
+        case "不能将资产私钥发送给模型": return "You cannot send an asset private key to the model.";
         case "无法打开发布页，请检查浏览器": return "Unable to open the release page. Check your browser.";
         case "NNI 心跳状态": return "NNI heartbeat status";
         case "NNI 奖励": return "NNI rewards";

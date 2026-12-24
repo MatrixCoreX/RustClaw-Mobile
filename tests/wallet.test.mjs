@@ -1,6 +1,7 @@
+import {generateWallet, backup, importKey, signIntent} from './wallet-fixture.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {generateWallet, address, backup, importKey, units, amount, checkIntent, signIntent} from '../web/wallet.mjs'
+import {address, units, amount, checkIntent} from '../web/wallet.mjs'
 import {secp256k1} from '@noble/curves/secp256k1.js'
 import {base58} from '@scure/base'
 const w=generateWallet(), dest=generateWallet().pub
@@ -30,4 +31,13 @@ test('quote and slippage cannot be silently changed',()=>{
     side:'buy',asset_owner_pubkey:w.pub,input_units:units('10'),max_fee_bps:50,quoted_fee_units:'5000000',quoted_output_units:'1000',min_output_units:'995'}
   assert.equal(signIntent(challenge(p),d,w.secret).quote_id,'q')
   for(const change of [{side:'sell'},{max_fee_bps:90},{min_output_units:'994'},{quote_id:'y'}]) assert.throws(()=>checkIntent(challenge({...p,...change}),d))
+})
+
+import {containsBackup} from '../web/wallet.mjs'
+test('backup text is blocked inside chats but public keys are allowed',()=>{
+  const key=backup(w.secret)
+  assert.equal(containsBackup('请检查 '+key+'。'),true)
+  assert.equal(containsBackup('a\n'+key+'\nexample'),true)
+  assert.equal(containsBackup(w.pub),false)
+  assert.equal(containsBackup('PUB_K1_'+w.pub),false)
 })

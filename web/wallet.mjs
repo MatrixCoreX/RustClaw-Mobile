@@ -2,17 +2,20 @@ import { t } from './i18n.mjs'
 import { p256 } from '@noble/curves/nist.js'
 import { secp256k1 as k1 } from '@noble/curves/secp256k1.js'
 import { ripemd160 } from '@noble/hashes/legacy.js'
-import { bytesToHex, hexToBytes, concatBytes, utf8ToBytes } from '@noble/hashes/utils.js'
+import { hexToBytes, concatBytes, utf8ToBytes } from '@noble/hashes/utils.js'
 import { base58 } from '@scure/base'
 
 const equalBytes=(a,b)=>a.length===b.length && a.every((x,i)=>x===b[i])
 const checksum = bytes => ripemd160(concatBytes(bytes,utf8ToBytes('K1'))).slice(0,4)
-const encode = bytes => base58.encode(concatBytes(bytes,checksum(bytes)))
-export function generateWallet() {
-  const { secretKey, publicKey } = k1.keygen()
-  return {secret:bytesToHex(secretKey),pub:encode(publicKey)}
+// Detect accidental pasted backup text without importing or deriving a key.
+export function containsBackup(text){
+  for(const [candidate] of text.matchAll(/[1-9A-HJ-NP-Za-km-z]+/g)){
+    if(candidate.length<36 || candidate.length>50)continue
+    const bytes=base58.decode(candidate)
+    if(bytes.length===36 && equalBytes(bytes.slice(32),checksum(bytes.slice(0,32))))return true
+  }
+  return false
 }
-export const backup = secret => encode(hexToBytes(secret))
 // Only the display form is prefixed. NNI and signed challenges use bare K1.
 export const publicAddress=value=>'PUB_K1_'+address(value)
 export function deviceFormats(raw){
@@ -38,15 +41,6 @@ export function address(value) {
     if(bytes.length!==33 || !equalBytes(decoded.slice(-4),checksum(bytes)) || !k1.utils.isValidPublicKey(bytes)) throw Error()
     return value
   } catch { throw Error(t('请检查资产公钥，不能填写私钥','Check the asset public key. Do not enter a private key.')) }
-}
-export function importKey(value) {
-  try {
-    if (value.length>52) throw Error()
-    const b=base58.decode(value)
-    const secret=b.slice(0,-4)
-    if(secret.length!==32 || !equalBytes(b.slice(-4),checksum(secret)) || !k1.utils.isValidSecretKey(secret)) throw Error()
-    return {secret:bytesToHex(secret),pub:encode(k1.getPublicKey(secret))}
-  } catch { throw Error(t('资产私钥格式或校验码有误','Invalid asset private key or checksum.')) }
 }
 export function units(v) {
   const m=/^(\d{1,11})(?:\.(\d{1,8}))?$/.exec(v.trim())
@@ -83,11 +77,4 @@ export function checkIntent(challenge, draft, now=Math.floor(Date.now()/1000)) {
        BigInt(p.min_output_units)>BigInt(p.quoted_output_units)) bad()
   }
   return p
-}
-export function signIntent(c,d,secret) {
-  const p=checkIntent(c,d)
-  const key=hexToBytes(secret)
-  if(encode(k1.getPublicKey(key))!==address(d.pub)) throw Error(t('账户不匹配','Account mismatch.'))
-  const signature=bytesToHex(k1.sign(utf8ToBytes(c.signing_payload),key))
-  return {task_id:p.task_id,signature,...(d.type==='trade'?{quote_id:p.quote_id}:{transfer_id:p.transfer_id})}
 }

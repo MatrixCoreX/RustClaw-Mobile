@@ -18,7 +18,7 @@ final class Vault {
     private final SharedPreferences prefs;
     Vault(Context context) { prefs = context.getSharedPreferences("local", Context.MODE_PRIVATE); }
 
-    private SecretKey key() throws Exception {
+    private static synchronized SecretKey key() throws Exception {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
         if (store.containsAlias(ALIAS)) return (SecretKey)store.getKey(ALIAS, null);
@@ -29,7 +29,7 @@ final class Vault {
         return gen.generateKey();
     }
 
-    synchronized void write(String name, String value) throws Exception {
+    private String encrypt(String name, String value) throws Exception {
         if (value.length() > 500000) throw new IllegalArgumentException("too_long");
         Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
         c.init(Cipher.ENCRYPT_MODE, key());
@@ -38,8 +38,23 @@ final class Vault {
         if (iv.length != 12) throw new IllegalStateException();
         byte[] bytes = Arrays.copyOf(iv, iv.length + body.length);
         System.arraycopy(body, 0, bytes, iv.length, body.length);
-        if (!prefs.edit().putString(name, Base64.encodeToString(bytes, Base64.NO_WRAP)).commit())
+        return Base64.encodeToString(bytes, Base64.NO_WRAP);
+    }
+
+    synchronized void write(String name, String value) throws Exception {
+        if (!prefs.edit().putString(name, encrypt(name, value)).commit())
             throw new IllegalStateException();
+    }
+
+    void saveWallet(String wallet, String owner) throws Exception {
+        synchronized (Vault.class) {
+            if (hasWallet() || !prefs.edit()
+                    .putString("wallet", encrypt("wallet", wallet))
+                    .putString("owner", encrypt("owner", owner))
+                    .putString("watchOnly", encrypt("watchOnly", ""))
+                    .putString("address", encrypt("address", owner)).commit())
+                throw new IllegalStateException();
+        }
     }
 
     boolean hasWallet() { return prefs.contains("wallet"); }

@@ -2,7 +2,7 @@ import {placePicker} from './place-search.mjs'
 import {t,locale} from './i18n.mjs'
 import {amount,publicAddress} from './wallet.mjs'
 import {sellCapacity,sellLimit,listingAsset,assetLabel,fiatLabel,methods,regionNames,priceQuote,placeFields,areaSuggestion,draft,total,
-        checkListing,assertLive,signListing,verifyListing,transferDraft} from './c2c.mjs'
+        checkListing,assertLive,listingPayload,verifyListing,transferDraft} from './c2c.mjs'
 
 export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action,stat,field,close,requireOwner,
                           localAccount,time,show,reviewTransfer}){
@@ -300,10 +300,11 @@ export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action
     }
   }
   async function post(operation,p,marker){
-    const secret=await request('unlock')
+    const payload=listingPayload(operation,p)
+    const {signature}=await request('walletAuthorize',{payload})
     if(!current(marker)||postingOwner()!==p.owner)return
     if(operation==='publish' && !marker.checked)return
-    const signed=signListing(operation,p,secret)
+    const signed={payload,signature}
     const publish=operation==='publish',rev=revision
     close()
     notify(t('提交中…','Submitting…'))

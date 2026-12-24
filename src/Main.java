@@ -48,22 +48,18 @@ public final class Main extends Activity {
         try{startActivityForResult(intent,905);}
         catch(RuntimeException e){fileRequest=-1;finishFile(id,"failed","");}
     }
-    private boolean unlockPending;
-    private int pendingId;
-    private void unlockResult(boolean success) {
-        unlockPending=false;
-        String secret="";
-        if (success) {
-            try { secret=new JSONObject(new Vault(this).read("wallet")).getString("secret"); }
-            catch(Exception ignored) { success=false; }
-        }
-        String result=success ? "{\"value\":"+JSONObject.quote(secret)+"}" :
-            "{\"error\":"+JSONObject.quote(UiText.t(this,"需要通过手机锁屏验证，请先设置解锁密码"))+"}";
-        web.evaluateJavascript("receive("+pendingId+","+JSONObject.quote(result)+")",null);
+    private WalletAccess wallet;
+    void walletResult(int id, Object value, String error) {
+        if (isFinishing() || isDestroyed()) return;
+        try {
+            JSONObject result=new JSONObject();
+            if (error!=null) result.put("error",error); else result.put("value",value);
+            web.evaluateJavascript("receive("+id+","+JSONObject.quote(result.toString())+")",null);
+        } catch (Exception ignored) {}
     }
     @Override protected void onActivityResult(int req,int result,android.content.Intent data) {
         super.onActivityResult(req,result,data);
-        if(req==902 && unlockPending) unlockResult(result==RESULT_OK);
+        if(req==902) wallet.result(result);
         if(req==905 && fileRequest!=-1){
             int id=fileRequest;fileRequest=-1;
             String action=fileAction;
@@ -90,6 +86,7 @@ public final class Main extends Activity {
         super.onCreate(state);
         client = new Client(getApplicationContext(), new Vault(this), getPackageName().endsWith(".lab"),
             getApplicationInfo().loadLabel(getPackageManager()).toString());
+        wallet = new WalletAccess(this,client);
         web = new WebView(this);
         meetupArea=new MeetupArea(this,pool,this::areaResult);
         checks=new CheckSession(this,client);
@@ -105,6 +102,7 @@ public final class Main extends Activity {
                 return android.view.WindowInsets.CONSUMED;
             });
         }
+        web.setFilterTouchesWhenObscured(true);
         web.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         WebSettings settings = web.getSettings();
         settings.setAllowFileAccess(false);
@@ -133,6 +131,7 @@ public final class Main extends Activity {
     }
     @Override protected void onNewIntent(android.content.Intent intent){
         super.onNewIntent(intent);
+        wallet.invalidate();
         inbox.receive(intent);
     }
     @Override public void onWindowFocusChanged(boolean focused){
@@ -166,7 +165,7 @@ public final class Main extends Activity {
             });
         }
         @JavascriptInterface public void request(int id, String op, String raw) {
-            if (raw == null || raw.length() > 1000000 || isFinishing()) return;
+            if (op == null || raw == null || raw.length() > 1000000 || isFinishing()) return;
             if ("installUpdate".equals(op)) {
                 pool.execute(() -> {
                     try {
@@ -197,18 +196,8 @@ public final class Main extends Activity {
                 runOnUiThread(()->meetupArea.request(id,"zh".equals(UiText.language(Main.this))));
                 return;
             }
-            if ("unlock".equals(op)) {
-                runOnUiThread(() -> {
-                    if (unlockPending) return;
-                    pendingId=id;
-                    unlockPending=true;
-                    try {
-                        android.content.Intent i = getSystemService(android.app.KeyguardManager.class)
-                            .createConfirmDeviceCredentialIntent(UiText.t(Main.this,"验证手机身份"),UiText.t(Main.this,"解锁本机资产账户"));
-                        if(i==null) {unlockResult(false); return;}
-                        startActivityForResult(i,902);
-                    } catch(Exception ex) { unlockResult(false); }
-                });
+            if (op.matches("walletCreate|walletImport|walletAuthorize|walletBackup")) {
+                runOnUiThread(() -> wallet.start(id,op,raw));
                 return;
             }
             pool.execute(() -> {
@@ -267,6 +256,7 @@ public final class Main extends Activity {
     @Override protected void onResume() {
         visible=true;
         super.onResume();
+        wallet.resume();
         meetupArea.resume();
         inbox.startPending();
         // Some devices keep the WebView alive while the user changes the system language.
@@ -291,6 +281,7 @@ public final class Main extends Activity {
     }
     @Override protected void onPause() {
         visible=false;
+        wallet.pause();
         meetupArea.pause();
         web.evaluateJavascript("if(window.lockPrivate)lockPrivate()", null);
         super.onPause();
@@ -304,6 +295,7 @@ public final class Main extends Activity {
     @Override public void onDestroy() {
         checks.stop();
         meetupArea.cancel();
+        wallet.invalidate();
         inference.shutdownNow();
         inbox.stop();
         client.stopLocalDownload();

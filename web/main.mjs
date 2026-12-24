@@ -1,6 +1,6 @@
 import placeData from '../out/places.json'
 import {setupC2C} from './c2c-page.mjs'
-import {signListing,assertLive} from './c2c.mjs'
+import {listingPayload,assertLive} from './c2c.mjs'
 import {sampleQuestions} from './chat-suggestions.mjs'
 import {markTurns,modelHistory,withoutMessage} from './chat-history.mjs'
 import {t,locale,setLanguage} from './i18n.mjs'
@@ -10,7 +10,7 @@ import {setupChecks} from './checks.mjs'
 import {setupWakeGuide} from './wake.mjs'
 import {createBoard,pulsePhase} from './pulse.mjs'
 import {accountFunds,marketReserves,paymentState} from './funds.mjs'
-import {generateWallet, backup, importKey, publicAddress, deviceFormats, address, units, amount, checkIntent, signIntent} from './wallet.mjs'
+import {containsBackup,publicAddress, deviceFormats, address, units, amount, checkIntent} from './wallet.mjs'
 const $=id=>document.getElementById(id), dialog=document.querySelector('dialog')
 const callbacks=new Map()
 let id=0, state, history=[], page='chat', busy=false, tick, secretView=false, timer, quote=null, side='buy', historyQueue=Promise.resolve()
@@ -314,13 +314,10 @@ window.addEventListener('resize',()=>{
 click('send',async()=>{
   const content=$('input').value.trim()
   if(!content || busy || deleting)return
+  if(containsBackup(content))throw Error(t('不能将资产私钥发送给模型','You cannot send an asset private key to the model.'))
   const source=shareHint()
   if(source==='multiple' || source==='invitation')return
   if(source){nniContext=null;return saveShare(content)}
-  if(content.length>=48 && content.length<=52){
-    let priv=false; try { importKey(content);priv=true }catch{}
-    if(priv)throw Error(t('不能将资产私钥发送给模型','You cannot send an asset private key to the model.'))
-  }
   await sendQuestion(content,true)
 })
 $('input').oninput=()=>{const el=$('input');el.style.height='auto';el.style.height=el.scrollHeight+'px';shareHint();hideSuggestions()}
@@ -360,12 +357,10 @@ function create(recover,thenEnable=false) {
   sheet(recover?t('导入资产账户','Import asset account'):t('创建本机账户','Create local account'),recover)
   add(node('p',t('私钥加密保存在本机。请设置锁屏密码并备份私钥。卸载或清除数据会丢失未备份的私钥和设备身份。','Private keys are encrypted on this phone. Set a screen lock and back up your key. Uninstalling or clearing app data deletes your device identity and any keys you have not backed up.')))
   if(thenEnable)add(node('p',t('将生成模拟芯片并提交设备指纹和公钥，自动加入 NNI。每台设备限一个奖励身份，权重为真实芯片的 1/100。','A simulated chip will be created. Your device fingerprint and public key will be submitted to join NNI. Each device can have one reward identity. A simulated chip has 1/100 of a hardware chip’s reward weight.')))
-  const key=recover?field(t('资产私钥','Asset private key'),t('仅用于本机签名','For signing locally only'),'','password'):null
   action(thenEnable?t('创建并开启奖励','Create and enable rewards'):recover?t('确认导入','Confirm import'):t('确认创建','Create account'),async()=>{
-    const wallet=recover?importKey(key.value.trim()):generateWallet()
-    await request('wallet',wallet)
+    const owner=address(await request(recover?'walletImport':'walletCreate'))
     state.hasWallet=true;state.watchOnly=false
-    state.owner=state.address=wallet.pub
+    state.owner=state.address=owner
     close()
     if(thenEnable)await enable()
     else show('assets')
@@ -411,10 +406,8 @@ click('manage',()=>{
   sheet(t('本机账户','Local account'))
   add(node('p',publicAddress(state.owner),'key'),node('p',t('请在安全环境中手抄备份，任何人取得私钥后都能使用你的资产。请勿把私钥发给他人或模型。','Write your private key down in a safe place. Anyone with it can spend your funds. Never send it to another person or a model.')))
   action(t('验证身份并查看私钥','Verify identity to view private key'),async()=>{
-    const secret=await request('unlock')
-    sheet(t('备份私钥','Back up private key'),true)
-    add(node('p',t('请离线保存，离开应用后会自动隐藏。','Store this key offline. It will be hidden when you leave the app.')),node('p',backup(secret),'key'))
-    action(t('已记录，隐藏私钥','Backed up, hide key'),close)
+    await request('walletBackup')
+    close()
   })
 })
 let seq=0, lastRead=0, reading=false
@@ -528,11 +521,14 @@ function confirm(c,d,listing){
   const marker=$('error')
   add(node('p',t('有效至 ','Expires ')+time(p.expires_at_unix)+t('。完成后无法撤销。','. This action cannot be undone.'),'micro'))
   action(t('验证并确认','Verify and confirm'),async()=>{
-    const secret=await request('unlock')
+    if(listing)assertLive(listing)
+    const removal=listing?.side==='sell'?listingPayload('withdraw',listing):''
+    const auth=await request('walletAuthorize',{payload:c.signing_payload,removal})
     if(!dialog.open || !marker.isConnected || requireOwner()!==d.pub)throw Error(t('确认已失效','Confirmation expired.'))
     if(listing)assertLive(listing)
-    const payload=signIntent(c,d,secret)
-    const remove=listing?.side==='sell'?signListing('withdraw',listing,secret):null
+    checkIntent(c,d)
+    const payload={task_id:p.task_id,signature:auth.signature,...(trade?{quote_id:p.quote_id}:{transfer_id:p.transfer_id})}
+    const remove=removal?{payload:removal,signature:auth.removalSignature}:null
     close()
     notify(t('正在提交，请勿重复操作','Submitting. Do not submit again.'))
     try{

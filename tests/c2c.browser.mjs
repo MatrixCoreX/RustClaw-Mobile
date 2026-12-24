@@ -1,9 +1,10 @@
+import {generateWallet, signListing, signMessage} from './wallet-fixture.mjs'
 // Execute the shipped assets with isolated wallets. No device identity, live funds or real contacts.
 import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
-import {generateWallet,units} from '../web/wallet.mjs'
-import {signListing,verifyListing} from '../web/c2c.mjs'
+import {units} from '../web/wallet.mjs'
+import {verifyListing} from '../web/c2c.mjs'
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const url=pathToFileURL(resolve(process.argv[2] || 'out/assets','index.html')).href
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL || 'chrome'})
@@ -26,7 +27,11 @@ try{
         case 'pulse':return pulse
         case 'deviceKey':return ''
         case 'balance':return {account:{address:self.pub,aic_balance:'5',usd_balance:'4',aic_balance_units:units('5'),usd_balance_units:units('4')},activity:{transactions:[]}}
-        case 'unlock':return self.secret
+        case 'walletAuthorize':{
+          assert.ok(!('secret' in p))
+          assert.equal(JSON.parse(p.payload).owner,self.pub)
+          return {signature:signMessage(p.payload,self.secret)}
+        }
         case 'meetupArea':
           assert.deepEqual(p,{})
           if(area.delay)await new Promise(resolve=>setTimeout(resolve,area.delay))
@@ -190,13 +195,13 @@ try{
     await tap('#c2cReview')
     await page.waitForFunction(()=>document.querySelector('#c2cFunds').textContent.includes('0 USD'))
     assert.ok(await page.isDisabled('#c2cReview'))
-    assert.ok(!calls.includes('unlock'))
+    assert.ok(!calls.includes('walletAuthorize'))
     assert.ok(!calls.includes('c2cPublish'))
     remaining='3'
     await tap('#c2cReload')
     await tap('#c2cReview')
     await primary()
-    assert.ok(!calls.includes('unlock'))
+    assert.ok(!calls.includes('walletAuthorize'))
     await page.check('.c2cConsent input')
     assert.match(await page.innerText('#form'),/3 天（72 小时）|3 days .72 hours./)
     await snap('review')
@@ -251,7 +256,7 @@ try{
       assert.ok(await page.isVisible('#c2cReadOnly'))
       assert.equal(await page.getAttribute('[data-list=all]','aria-pressed'),'true')
     }
-    assert.equal(calls.slice(previousCalls).some(op=>['unlock','c2cPublish','c2cSellable'].includes(op)),false)
+    assert.equal(calls.slice(previousCalls).some(op=>['walletAuthorize','c2cPublish','c2cSellable'].includes(op)),false)
     assert.deepEqual(errors,[])
     await page.close()
     console.log('C2C listing, filters, ownership, consent and manual payment review passed',width,language)
