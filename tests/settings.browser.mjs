@@ -104,7 +104,7 @@ try {
               break
             }
             case 'pulse':value=pulse;break
-            case 'deviceKey':value='';break
+            case 'deviceKey':value=window.testDeviceKey||'';break
             case 'relayEnable':
               if(window.denied){setTimeout(()=>window.receive(id, JSON.stringify({error:'Device blocked'})),10);return}
               value={settings:{relay:true,ready:true,directReady:false},usage:{remaining:100,daily:100,reset:1893456000}}
@@ -276,7 +276,7 @@ try {
       await page.click('#wakeBrand')
       assert.equal(await page.innerText('#choiceTitle'),zh?'手机品牌':'Phone brand')
       assert.match(await page.innerText('.choiceRow[aria-selected=true]'),/Redmi/)
-      if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'picker-'+lang+'-'+width+'.png')})
+      if(process.env.SCREEN_DIR)await page.screenshot({animations:'disabled',path:resolve(process.env.SCREEN_DIR,'picker-'+lang+'-'+width+'.png')})
       await page.fill('.choiceSearch input','HUAWEI')
       await page.press('.choiceSearch input','Enter')
       assert.equal(await page.inputValue('#wakeBrand'),'huawei')
@@ -451,7 +451,18 @@ try {
     assert.equal(await suggestions.count(),3)
     assert.ok((await suggestions.allTextContents()).every(q=>/[a-z]/i.test(q)&&!/[一-龥]/.test(q)))
     assert.ok(await page.locator('#configure').isHidden())
+    const pair=await page.evaluate(async()=>{
+      const key=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify'])
+      const point=new Uint8Array(await crypto.subtle.exportKey('raw',key.publicKey))
+      return window.testDeviceKey=Array.from(point.slice(1),b=>b.toString(16).padStart(2,'0')).join('')
+    })
     await page.locator('nav [data-tab=assets]').click()
+    await page.click('#deviceFormat')
+    await page.click('.choiceRow:last-child')
+    assert.equal(await page.textContent('#deviceKey'),pair)
+    await page.click('#deviceFormat')
+    await page.click('.choiceRow:first-child')
+    assert.match(await page.textContent('#deviceKey'),/^[1-9A-HJ-NP-Za-km-z]{44,45}$/)
     const rows=async(a,b)=>{
       const top=await page.locator(a).boundingBox()
       const bottom=await page.locator(b).boundingBox()

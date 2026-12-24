@@ -385,6 +385,7 @@ header .logo,#top,.banner button{flex:none}
   box-shadow:0 14px 48px #0003;overscroll-behavior:contain
 }
 .choiceSheet[open]{display:flex;flex-direction:column}
+.choiceSheet.choiceLong{height:min(78dvh,640px)}
 .choiceHead{display:flex;align-items:center;gap:12px;padding:0 0 0 8px;margin-bottom:10px;flex:none}
 .choiceHead h2{font-size:18px;font-weight:650;line-height:1.35;flex:1}
 .choiceClose{
@@ -413,10 +414,11 @@ header .logo,#top,.banner button{flex:none}
 .choiceEmpty{padding:20px 8px 28px;text-align:center}
 @media(max-height:480px){
   .choiceSheet{max-height:calc(100dvh - 16px);margin-bottom:8px;padding-block:6px}
+  .choiceSheet.choiceLong{height:calc(100dvh - 16px)}
   .choiceHead{margin-bottom:4px}
   .choiceRow{min-height:48px}
 }
 @media(prefers-reduced-motion:no-preference){
   .choiceSheet[open]{animation:choiceIn .18s cubic-bezier(.2,.8,.2,1)}
-  @keyframes choiceIn{from{opacity:.6;transform:translateY(18px)}}
+  @keyframes choiceIn{from{transform:translateY(14px)}}
 }

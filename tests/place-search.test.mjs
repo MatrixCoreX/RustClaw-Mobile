@@ -15,7 +15,7 @@ test('country codes rank first and characters in display labels do not exclude t
   for(const language of ['zh','en']){
     setLanguage(language)
     for(const code of ['HK','MO','TW','US','CN'])
-      assert.equal(lookup('','country',code.toLowerCase())[0].fields.country,code)
+      assert.deepEqual(lookup('','country',code.toLowerCase()).map(v=>v.fields.country),[code])
   }
   setLanguage('zh')
   assert.equal(lookup('','country','臺灣')[0].fields.country,'TW')

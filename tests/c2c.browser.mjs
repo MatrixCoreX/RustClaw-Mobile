@@ -92,7 +92,7 @@ try{
       assert.deepEqual(errors,[])
       assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('header,section:not([hidden]),dialog[open]')]
         .filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.id||n.tagName)),[])
-      if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'c2c-'+kind+'-'+width+'.png')})
+      if(process.env.SCREEN_DIR)await page.screenshot({animations:'disabled',path:resolve(process.env.SCREEN_DIR,'c2c-'+kind+'-'+width+'.png')})
     }
     const tap=sel=>page.locator(sel).click()
     const primary=()=>tap('#form > button:not(.soft)')
@@ -110,7 +110,7 @@ try{
     assert.equal(await draft.inputValue(),'temporary')
     assert.equal(await page.inputValue('#transferAsset'),'AIC')
     await tap('#transferAsset')
-    await page.getByRole('option',{name:'USD',exact:true}).click()
+    await page.getByRole('listbox').getByRole('option',{name:'USD',exact:true}).click()
     assert.equal(await page.inputValue('#transferAsset'),'USD')
     await tap('#close')
     await tap('#openC2c')
@@ -127,6 +127,7 @@ try{
     await page.fill('.choiceSearch input','zzzzzzz')
     assert.ok(await page.isVisible('.choiceEmpty'))
     await page.fill('.choiceSearch input','HK')
+    assert.equal(await page.locator('.choiceRow:visible').count(),1)
     await tap('.choiceRow:visible')
     assert.equal(await page.inputValue('#filter-country'),'HK')
     await tap('#filter-country')

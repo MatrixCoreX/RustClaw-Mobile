@@ -16,7 +16,9 @@ export function suggestions(data,names,current,key,query){
     if(rank>=0)options.push({rank,text,context,fields})
   }
   if(key==='country'){
-    for(const [code,name] of names)match(name,{country:code},code,code)
+    const exact=typed.toUpperCase()
+    if(typed.length===2 && names.has(exact))match(names.get(exact),{country:exact},exact,exact)
+    else for(const [code,name] of names)match(name,{country:code},code,code)
   }else{
     const province=fold(current.province),city=fold(current.city)
     for(const [state,places] of Object.entries(data[current.country]||{})){

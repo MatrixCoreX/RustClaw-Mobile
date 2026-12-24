@@ -97,6 +97,7 @@ function openChoice(field){
       available()[0],focus)
   }
   if(rows.length>8){
+    panel.classList.add('choiceLong')
     const box=element('div','choiceSearch')
     const input=element('input','')
     input.type='search'
@@ -109,11 +110,12 @@ function openChoice(field){
     panel.append(box)
     input.oninput=()=>{
       const query=fold(input.value)
-      for(const {row,name,code} of rows)row.hidden=!name.includes(query) && !code.includes(query)
+      const exact=country && query.length===2 && rows.some(item=>item.code===query)
+      for(const {row,name,code} of rows)row.hidden=exact?code!==query:!name.includes(query) && !code.includes(query)
       empty.hidden=rows.some(({row})=>!row.hidden)
       list.hidden=!empty.hidden
       list.scrollTop=0
-      start(false)
+      highlight(query?available()[0]:rows.find(item=>item.option.selected)?.row || available()[0],false)
     }
     input.onkeydown=e=>{
       if(e.isComposing)return
