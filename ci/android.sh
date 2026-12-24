@@ -21,7 +21,10 @@ if data['schema_version']!=1 or not data['display_name'].strip():
     raise ValueError('Invalid product identity')
 if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9-]*/[a-zA-Z0-9][a-zA-Z0-9_.-]*',data['release_repository']):
     raise ValueError('Expected owner/repository for release_repository')
+if not re.fullmatch(r'https://[a-z0-9.-]+/[a-z0-9-]+/',data['release_site']):
+    raise ValueError('Expected an HTTPS release site directory')
 root=xml.Element('resources')
+xml.SubElement(root, 'string',name='release_site',translatable='false').text=data['release_site']
 xml.SubElement(root, 'string',name='app_name').text=data['display_name']
 xml.SubElement(root, 'string',name='release_repository',translatable='false').text=data['release_repository']
 xml.ElementTree(root).write("res/values/identity.xml",encoding="utf-8")

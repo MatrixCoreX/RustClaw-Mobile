@@ -27,6 +27,11 @@ final class Updates {
         return app.getString(id);
     }
 
+    static String website(Context app) {
+        int id = app.getResources().getIdentifier("release_site", "string", app.getPackageName());
+        return app.getString(id);
+    }
+
     private static SharedPreferences cache(Context app) {
         return app.getSharedPreferences("updates", Context.MODE_PRIVATE);
     }
@@ -62,8 +67,28 @@ final class Updates {
         return version;
     }
 
-    static String fetch(String repo, String name) throws IOException, JSONException {
-        URL url = new URL("https://api.github.com/repos/" + repo + "/releases/latest");
+    interface Lookup {
+        String load(boolean website) throws IOException, JSONException;
+    }
+
+    static final class Release {
+        final String version;
+        final boolean website;
+        Release(String version, boolean website) {
+            this.version = version;
+            this.website = website;
+        }
+    }
+
+    static Release lookup(Lookup source) throws IOException, JSONException {
+        try {
+            return new Release(source.load(false), false);
+        } catch (IOException | JSONException unavailable) {
+            return new Release(source.load(true), true);
+        }
+    }
+
+    private static String fetch(URL url, String name) throws IOException, JSONException {
         HttpURLConnection connection = (HttpURLConnection)url.openConnection();
         connection.setInstanceFollowRedirects(false);
         connection.setUseCaches(false);
@@ -97,26 +122,33 @@ final class Updates {
         SharedPreferences prefs = cache(app);
         String current = installed(app);
         String repo = repository(app);
-        String source = repo + ":" + name + ":" + current;
+        String site = website(app);
+        String source = repo + ":" + site + ":" + name + ":" + current;
+        boolean mirror = prefs.getBoolean("website", false);
         long now = System.currentTimeMillis();
         boolean failed = prefs.getBoolean("failed", false);
         String latest = prefs.getString("latest", "");
         if (manual || !source.equals(prefs.getString("source", ""))
             || !recent(now, prefs.getLong("checked", 0), failed ? RETRY : DAY)) {
             try {
-                latest = fetch(repo, name);
+                Release found = lookup(useSite -> fetch(new URL(useSite
+                    ? site + "latest.json"
+                    : "https://api.github.com/repos/" + repo + "/releases/latest"), name));
+                latest = found.version;
+                mirror = found.website;
                 failed = false;
             } catch (IOException | JSONException e) {
                 latest = "";
                 failed = true;
+                mirror = false;
             }
-            prefs.edit().putString("source", source).putString("latest", latest)
+            prefs.edit().putBoolean("website", mirror).putString("source", source).putString("latest", latest)
                 .putBoolean("failed", failed).putLong("checked", now).apply();
         }
         boolean available = newer(latest, current);
         boolean snoozed = latest.equals(prefs.getString("laterVersion", ""))
             && recent(now, prefs.getLong("laterAt", 0), DAY);
-        return new JSONObject().put("latest", latest).put("failed", failed)
+        return new JSONObject().put("website", mirror).put("latest", latest).put("failed", failed)
             .put("available", available).put("remind", available && !snoozed);
     }
 
@@ -127,6 +159,7 @@ final class Updates {
 
     static String page(Context app) {
         // Never accept an address from the bridge or release metadata.
+        if (cache(app).getBoolean("website", false)) return website(app);
         String version = cache(app).getString("latest", "");
         return "https://github.com/" + repository(app) + "/releases/"
             + (valid(version) ? "tag/v" + version : "latest");

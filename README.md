@@ -6,7 +6,7 @@ Standalone Android app for direct model conversations, NNI assets, simulated hea
 
 ### App updates
 
-The release build checks the repository in `configs/product_identity.toml` on startup and foreground return. Automatic checks wait 24 hours after success or one hour after failure. Settings offers a manual check. Publish a stable `vX.Y.Z` tag with both `<display_name>-X.Y.Z.apk` and `SHA256SUMS`. A newer version opens its GitHub page only after a tap. See [Installation](INSTALL.md) for verification and upgrade steps.
+The release build checks the repository in `configs/product_identity.toml` on startup and foreground return. If the GitHub check fails, the app checks the official website configured in the same file. Automatic checks wait 24 hours after success or one hour after failure. Settings offers a manual check. Publish a stable `vX.Y.Z` tag with both `<display_name>-X.Y.Z.apk` and `SHA256SUMS`. A newer version opens its GitHub page only after a tap. See [Installation](INSTALL.md) for verification and upgrade steps.
 
 **屏幕常亮和奖励心跳都无需 USB 调试。** 熄屏后心跳仍可运行。选择「永不」无需开发者选项，只有充电时的「保持唤醒」需要。详见[常亮设置](INSTALL.md#保持屏幕常亮可选)。
 

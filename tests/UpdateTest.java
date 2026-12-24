@@ -21,6 +21,24 @@ public final class UpdateTest {
     }
     public static void main(String[] args) throws Exception {
         check(Updates.parse(fixture(), "example").equals("1.10.0"));
+        Updates.Release normal=Updates.lookup(site -> {
+            check(!site);
+            return "1.10.0";
+        });
+        check(!normal.website && normal.version.equals("1.10.0"));
+        JSONObject fallback=fixture();
+        for(boolean timeout:new boolean[]{true,false}){
+            Updates.Release mirror=Updates.lookup(site -> {
+                if(site)return Updates.parse(fallback,"example");
+                if(timeout)throw new java.io.IOException("offline");
+                return Updates.parse(new JSONObject(),"example");
+            });
+            check(mirror.website && mirror.version.equals("1.10.0"));
+        }
+        try {
+            Updates.lookup(site -> Updates.parse(new JSONObject(),"example"));
+            throw new AssertionError("Invalid metadata accepted");
+        } catch(JSONException expected) {}
         check(Updates.newer("1.10.0","1.9.99"));
         check(Updates.newer("2.0.0","1.99.99"));
         check(Updates.newer("0.0.1","0.0.0"));

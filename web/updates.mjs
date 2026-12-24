@@ -3,7 +3,7 @@ import {t} from './i18n.mjs'
 export function setupUpdates({$,click,request}){
   let result=null, checking=false, enabled=false
   function render(){
-    const {latest,failed,available,remind}=result || {}
+    const {latest,failed,available,remind,website}=result || {}
     $('updateStatus').textContent=checking ? t('正在检查更新…','Checking for updates…')
       : failed ? t('暂时无法检查，请重试或查看发布页。','Check failed. Retry or visit the releases page.')
       : available ? t('有新版本 ','New version available · ')+latest
@@ -12,7 +12,9 @@ export function setupUpdates({$,click,request}){
       : ''
     $('checkUpdate').disabled=checking
     $('releasePage').hidden=checking || !(available || failed)
-    $('releasePage').textContent=available?t('前往更新','Get update'):t('查看发布页','View releases')
+    $('websitePage').hidden=!!(website && available)
+    $('releasePage').textContent=website && available?t('从官网更新','Update from website')
+      : available?t('前往更新','Get update'):t('查看发布页','View releases')
     $('updateBanner').hidden=!available || !remind
     $('updateTitle').textContent=available?t('发现新版本 ','Update available · ')+latest:''
   }
@@ -24,6 +26,7 @@ export function setupUpdates({$,click,request}){
     catch{result={failed:true}}
     finally{checking=false;render()}
   }
+  click('websitePage',()=>Host.openWebsite())
   click('checkUpdate',()=>check(true))
   click('updateLater',async()=>{
     const version=result.latest

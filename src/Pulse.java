@@ -104,8 +104,13 @@ public final class Pulse extends Service implements SharedPreferences.OnSharedPr
             if(ended) return;
             JSONObject response=new JSONObject().put("task_id",task)
                 .put("signature",chip.sign(c)).put("agent_session_signature",session.sign(c));
-            if(HeartbeatNodes.FIRST.equals(node) || HeartbeatNodes.SECOND.equals(node))
+            if(HeartbeatNodes.FIRST.equals(node) || HeartbeatNodes.SECOND.equals(node)) {
+                // Optional, coarse runtime data for the admin device list. Never used for proof.
+                String abi=android.os.Build.SUPPORTED_ABIS[0];
+                if ("arm64-v8a".equals(abi)) response.put("device_arch","aarch64");
+                if ("x86_64".equals(abi)) response.put("device_arch","x86_64");
                 PhoneProof.attach(this,"heartbeat",chip.pub,t,response);
+            }
             if(ended || !"1".equals(vault.read("enabled"))) return;
             JSONObject r=client.nniAt(node,"heartbeat/verify",response);
             if(!task.equals(r.getString("task_id")) || !"heartbeat_accepted".equals(r.getString("status")) ||

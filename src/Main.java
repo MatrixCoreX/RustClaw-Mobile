@@ -188,12 +188,14 @@ public final class Main extends Activity {
                 runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript(js, null); });
             });
         }
-        @JavascriptInterface public void openRelease() {
+        @JavascriptInterface public void openRelease() { openUpdatePage(false); }
+        @JavascriptInterface public void openWebsite() { openUpdatePage(true); }
+        private void openUpdatePage(boolean website) {
             runOnUiThread(() -> {
                 if (!foreground() || getPackageName().endsWith(".lab")) return;
                 try {
                     startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse(Updates.page(Main.this))));
+                        android.net.Uri.parse(website ? Updates.website(Main.this) : Updates.page(Main.this))));
                 } catch (android.content.ActivityNotFoundException | SecurityException ex) {
                     android.widget.Toast.makeText(Main.this, UiText.t(Main.this, "无法打开发布页，请检查浏览器"),
                         android.widget.Toast.LENGTH_SHORT).show();

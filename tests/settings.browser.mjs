@@ -18,6 +18,7 @@ try {
       window.calls=[]
       window.Host={
         openRelease(){window.releaseOpens=(window.releaseOpens || 0)+1},
+        openWebsite(){window.websiteOpened=true},
         mediaReady(){window.inboxReady=true},
         stopAdminMedia(){window.mediaProgress('',0,0)},
         protect(){},needsAlerts(){return false},
@@ -151,6 +152,12 @@ try {
     assert.equal(await page.evaluate(()=>window.releaseOpens),undefined)
     await page.locator('#releasePage').click()
     assert.equal(await page.evaluate(()=>window.releaseOpens),1)
+    await page.locator('#websitePage').click()
+    assert.equal(await page.evaluate(()=>window.websiteOpened),true)
+    await page.evaluate(()=>window.release={website:true,latest:'1.10.0',available:true,remind:false})
+    await page.locator('#checkUpdate').click()
+    await page.locator('#releasePage').getByText('从官网更新').waitFor()
+    assert.ok(await page.locator('#websitePage').isHidden())
     await page.evaluate(()=>window.release={failed:true})
     await page.locator('#checkUpdate').click()
     await page.locator('#releasePage').getByText('查看发布页').waitFor()
