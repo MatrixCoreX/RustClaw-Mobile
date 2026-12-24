@@ -1,3 +1,5 @@
+import {setupC2C} from './c2c-page.mjs'
+import {signListing,assertLive} from './c2c.mjs'
 import {sampleQuestions} from './chat-suggestions.mjs'
 import {markTurns,modelHistory,withoutMessage} from './chat-history.mjs'
 import {t,locale,setLanguage} from './i18n.mjs'
@@ -92,6 +94,7 @@ function field(label,placeholder='',value='',type='text'){
 window.lockPrivate=()=>{hideSuggestions();if(secretView)close()}
 window.handleBack=()=>{
   if(dialog.open){close();return true}
+  if(page==='c2c'){c2c.back();return true}
   if(page!=='chat'){show('chat');return true}
   return false
 }
@@ -508,7 +511,7 @@ function requireOwner(){
   if(state.address!==state.owner)throw Error(t('当前是只读地址，请先切换到本机账户','This is a read-only address. Switch to the local account first.'))
   return state.owner
 }
-function confirm(c,d){
+function confirm(c,d,listing){
   const p=checkIntent(c,d), trade=d.type==='trade'
   sheet(trade?t('确认兑换','Confirm trade'):t('确认转账','Confirm transfer'))
   add(node('small',t('资产账户','Asset account')),node('p',publicAddress(d.pub),'key'))
@@ -519,11 +522,15 @@ function confirm(c,d){
   }else{
     add(node('small',t('收款地址','Recipient')),node('p',publicAddress(d.to),'key'),stat(t('转账金额','Amount'),amount(p.amount_units)+' '+p.asset),node('p',t('备注 ','Memo · ')+(p.memo||t('无','None'))))
   }
+  if(listing?.side==='sell')add(node('small',t('转账成功后将申请下架这条卖单。','This sell post will be removed after transfer.')))
+  const marker=$('error')
   add(node('p',t('有效至 ','Expires ')+time(p.expires_at_unix)+t('。完成后无法撤销。','. This action cannot be undone.'),'micro'))
   action(t('验证并确认','Verify and confirm'),async()=>{
     const secret=await request('unlock')
-    if(!dialog.open || requireOwner()!==d.pub)throw Error(t('确认已失效','Confirmation expired.'))
+    if(!dialog.open || !marker.isConnected || requireOwner()!==d.pub)throw Error(t('确认已失效','Confirmation expired.'))
+    if(listing)assertLive(listing)
     const payload=signIntent(c,d,secret)
+    const remove=listing?.side==='sell'?signListing('withdraw',listing,secret):null
     close()
     notify(t('正在提交，请勿重复操作','Submitting. Do not submit again.'))
     try{
@@ -531,6 +538,14 @@ function confirm(c,d){
       if(trade?(r.status!=='bancor_trade_completed'||r.trade.quote_id!==p.quote_id):
           (r.status!=='asset_transfer_completed'||r.transfer.transfer_id!==p.transfer_id)) throw Error(t('回执不匹配','Receipt mismatch'))
       show('assets')
+      if(remove){
+        try{
+          const result=await request('c2cWithdraw',remove)
+          if(result.status!=='withdrawn' || result.id!==listing.id)throw Error()
+          notify(t('转账完成，卖单已下架','Transfer complete. Listing removed.'))
+        }catch{notify(t('转账已完成，请到我的发布检查下架状态，不要重复转账。','Transfer complete. Check My posts. Do not send again.'))}
+        return
+      }
       notify(trade?t('兑换已完成','Trade completed'):t('转账已完成','Transfer completed'))
     }catch(e){notify(e.message+t('。请先核对资产流水，避免重复提交。',' Check your activity before trying again.'))}
   })
@@ -548,12 +563,17 @@ click('transfer',()=>{
     const d={type:'transfer',pub,to:address(to.value.trim()),asset:asset.value,value:input.value,memo:memo.value.trim()}
     if(d.pub===d.to)throw Error(t('收款地址与当前账户相同','The recipient is your current account.'))
     if(new TextEncoder().encode(d.memo).length>256)throw Error(t('备注过长','Memo is too long.'))
-    const c=await request('transfer',{request_id:crypto.randomUUID(),authorization_mode:'asset_owner',
-      from_asset_owner_pubkey:pub,to_asset_owner_pubkey:d.to,asset:d.asset,amount:amount(units(d.value)),
-      signing_payload_schema_version:2,memo:d.memo})
-    if(input.isConnected)confirm(c,d)
+    await reviewTransfer(d,input)
   })
 })
+async function reviewTransfer(d,marker,listing){
+  const c=await request('transfer',{request_id:crypto.randomUUID(),authorization_mode:'asset_owner',
+    from_asset_owner_pubkey:d.pub,to_asset_owner_pubkey:d.to,asset:d.asset,amount:amount(units(d.value)),
+    signing_payload_schema_version:2,memo:d.memo})
+  if(marker.isConnected && (!listing || marker.checked))confirm(c,d,listing)
+}
+const c2c=setupC2C({$,request,node,click,notify,sheet,add,action,stat,field,close,requireOwner,time,show,reviewTransfer,
+  localAccount:()=>state.owner===state.address?state.owner:null})
 let funds=null, fundsError='', fundsSeq=0, lastFundsRead=0, previewBusy=false, draftVersion=0
 function renderFunds(){
   const pub=state.address, owner=state.owner
@@ -825,6 +845,11 @@ click('removeNode',()=>{
 })
 function paintHeader(next){
   $('top').hidden=next==='settings'
+  if(next==='c2c'){
+    $('title').textContent=t('C2C 见面交易','C2C · Meet up')
+    $('top').textContent=t('返回资产','Assets')
+    return
+  }
   if(next==='settings'){
     $('title').textContent=t('设置','Settings')
     return
@@ -834,6 +859,8 @@ function paintHeader(next){
 }
 function show(next) {
   if(next!==page)$('notice').hidden=true
+  if(page==='c2c' && next!=='c2c')c2c.leave()
+  $('c2c').hidden=next!=='c2c'
   page=next
   fundsSeq++
   draftVersion++
@@ -841,12 +868,16 @@ function show(next) {
   for(const btn of document.querySelectorAll('nav button')){
     const selected=next===btn.dataset.tab
     $(btn.dataset.tab).hidden=!selected
-    btn.classList.toggle('on',selected)
-    if(selected)btn.setAttribute('aria-current','page')
+    const active=selected || (next==='c2c' && btn.dataset.tab==='assets')
+    btn.classList.toggle('on',active)
+    if(active)btn.setAttribute('aria-current','page')
     else btn.removeAttribute('aria-current')
   }
   paintHeader(next)
-  if(next!=='settings')click('top',next==='chat'?settings:next==='assets'?refreshAssets:refreshBancor)
+  if(next==='c2c'){
+    click('top',()=>show('assets'))
+    c2c.enter().catch(error)
+  }else if(next!=='settings')click('top',next==='chat'?settings:next==='assets'?refreshAssets:refreshBancor)
   hideSuggestions()
   if(next==='chat')drawChat()
   if(next==='bancor'){
@@ -1007,6 +1038,7 @@ async function updateLanguage(mode,language){
   state.language=language
   applyLanguage()
   paintHeader(page)
+  if(page==='c2c')c2c.language()
   paintPulse(state.pulse)
   paintNodes()
   ++checkRevision

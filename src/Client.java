@@ -133,6 +133,17 @@ final class Client {
         }
         if (!r.optBoolean("ok")) {
             String e = r.optString("error","");
+            if (path.startsWith("assets/c2c/")) {
+                switch (e) {
+                case "nni_c2c_unavailable": throw new Warning("信息已下架或过期，请刷新");
+                case "nni_c2c_expired": throw new Warning("请检查手机时间并重新验证");
+                case "nni_c2c_unbound": throw new Warning("请先在奖励设置中绑定本机资产账户");
+                case "nni_c2c_signature": throw new Warning("发布签名校验失败，请核对本机账户");
+                case "nni_c2c_limit": throw new Warning("已有 10 条发布，请先下架不再需要的信息");
+                case "nni_c2c_insufficient_balance": throw new Warning("在售总量超过可用余额，请减少数量或下架其他卖单");
+                case "not_found": throw new Warning("见面交易服务暂不可用，请稍后重试");
+                }
+            }
             if ("nni_android_proof_rejected".equals(e)) throw new Warning(PhoneProof.DENIED);
             if ("nni_android_proof_unavailable".equals(e)) throw new Warning(PhoneProof.RETRY);
             if (e.contains("interval_active") || e.contains("rate_limit")) throw new Warning("请求间隔未到，请稍后重试");
@@ -275,6 +286,12 @@ final class Client {
                 .setPrimaryClip(android.content.ClipData.newPlainText("Receiver",target));
             return true;
         case "deviceKey": return Identity.existingPublicKey();
+        case "copyContact":
+            String contact=data.getString("contact");
+            if (!contact.matches("[A-Za-z0-9@._%+() -]{1,80}")) throw new Warning("操作失败，请核对输入或重试");
+            app.getSystemService(android.content.ClipboardManager.class)
+                .setPrimaryClip(android.content.ClipData.newPlainText("Contact",contact));
+            return true;
         case "copyPublicKey":
             String pubText=data.getString("key");
             if(!pubText.matches("PUB_K1_[1-9A-HJ-NP-Za-km-z]{50}|[1-9A-HJ-NP-Za-km-z]{44,45}|[0-9a-f]{128}"))
@@ -343,6 +360,10 @@ final class Client {
             String pub=data.getString("pub");
             if (!pub.matches("[1-9A-HJ-NP-Za-km-z]{48,52}")) throw new Warning("地址格式有误");
             return nni("explorer/addresses/"+pub+"?per_page=20",null);
+        case "c2cList": return nni("assets/c2c/list",data);
+        case "c2cDetail": return nni("assets/c2c/detail",data);
+        case "c2cPublish": return nni("assets/c2c/publish",data);
+        case "c2cWithdraw": return nni("assets/c2c/withdraw",data);
         case "quote": return nni("bancor/quote",data);
         case "trade": return nni("bancor/trade/request",data);
         case "transfer": return nni("assets/transfer/request",data);

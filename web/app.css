@@ -303,3 +303,33 @@ header .logo,#top,.banner button{flex:none}
 .messageRow .bubble{min-width:0;max-width:calc(100% - 47px)}
 .messageOptions{background:none;color:var(--muted);padding:0;flex:0 0 44px;font-size:22px;line-height:1}
 .messageOptions:active{background:var(--soft);color:var(--accent)}
+
+/* In-person marketplace inside Assets */
+#openC2c{display:flex;align-items:center;width:100%;color:var(--ink);text-align:left;gap:11px;padding:15px}
+#openC2c>span{flex:1}
+#openC2c small{display:block;font-weight:400;margin-top:3px;line-height:1.35}
+#openC2c svg{color:var(--accent);flex:none}
+#openC2c svg:first-child{width:40px;height:40px;padding:8px;border-radius:14px;background:var(--soft)}
+#c2c{overflow-wrap:anywhere}
+.c2cBar{margin:0 0 15px}
+#c2cRegion{display:flex;align-items:center;gap:5px;text-align:left;min-width:0;font-size:16px}
+#c2cRegion svg,#c2cNew{flex:none}
+#c2cLocation{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#c2c .seg{background:var(--border);margin-bottom:12px}
+#c2c .seg button{font-size:14px}
+.c2cFilters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.17fr);gap:8px}
+.c2cFilters select{font-size:14px;padding:9px 5px;background:var(--panel,var(--card));min-height:44px;margin:0}
+.c2cSafety,.c2cTotal{background:var(--soft);border-radius:15px;padding:12px;color:var(--ink);margin:12px 0 6px}
+#c2cItems{margin-top:6px}
+#c2cItems .card{padding:15px}
+#c2cItems .line,#c2cEditor .line,.c2cStat{flex-wrap:wrap;gap:5px 8px}
+#c2cItems strong,.c2cTotal strong{font-size:20px;font-variant-numeric:tabular-nums;color:var(--accent);letter-spacing:-.35px;line-height:1.3}
+#c2cItems p{margin:6px 0 8px;font-size:14px}
+#c2cItems .c2cFoot{padding-top:8px;border-top:1px solid var(--border)}
+#c2cItems .c2cFoot button{min-height:42px;padding:7px 13px;font-size:14px}
+#c2cFunds{display:block;margin-top:5px}
+#c2cEditor p{margin-bottom:0}
+#c2cEditor input,#c2cEditor select{margin-bottom:8px}
+.c2cStat b{text-align:right;overflow-wrap:anywhere;max-width:100%;margin-left:auto;unicode-bidi:isolate}
+.c2cConsent{display:flex;align-items:flex-start;gap:9px;color:var(--ink)}
+.c2cConsent input{flex:none;width:21px;height:21px;accent-color:var(--accent);margin:1px 0}

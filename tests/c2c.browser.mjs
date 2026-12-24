@@ -1,0 +1,144 @@
+// Execute the shipped assets with isolated wallets. No device identity, live funds or real contacts.
+import assert from 'node:assert/strict'
+import {resolve} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import {generateWallet,units} from '../web/wallet.mjs'
+import {signListing,verifyListing} from '../web/c2c.mjs'
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
+const url=pathToFileURL(resolve(process.argv[2] || 'out/assets','index.html')).href
+const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL || 'chrome'})
+try{
+  for(const [width,height,language,dark] of [[320,600,'zh',true],[393,800,'en',false],[412,848,'zh',true]]){
+    const page=await browser.newPage({viewport:{width,height}})
+    const errors=[],calls=[],self=generateWallet(),other=generateWallet(),posts=new Map()
+    const buyer=signListing('publish',{owner:other.pub,side:'buy',asset:'USD',fiat:'USD',method:'telegram',contact:'@example',
+      country:'US',province:'New York',city:'New York',district:'',quantity:units('2'),price:units('1')},other.secret)
+    posts.set(JSON.parse(buyer.payload).id,buyer)
+    page.on('pageerror',e=>errors.push(e.message))
+    page.setDefaultTimeout(4000)
+    const pulse={active:false,bound:true,count:0}
+    const presets=['https://a.example.org','https://b.example.org']
+    const handle=(op,p)=>{
+      calls.push(op)
+      switch(op){
+        case 'init':return {owner:self.pub,address:self.pub,language,languageMode:language,settings:{},nodes:{presets,selected:presets[0]},name:'Mobile',pulse}
+        case 'pulse':return pulse
+        case 'deviceKey':return ''
+        case 'balance':return {account:{address:self.pub,aic_balance:'5',usd_balance:'4',aic_balance_units:units('5'),usd_balance_units:units('4')},activity:{transactions:[]}}
+        case 'unlock':return self.secret
+        case 'copyContact':return true
+        case 'c2cList':return {items:[...posts.values()].map(item=>JSON.parse(item.payload)).filter(item=>
+          Object.entries(p).every(([key,val])=>item[key]===val)),next:null}
+        case 'c2cDetail':return posts.get(p.id)
+        case 'c2cPublish':{
+          const item=verifyListing(JSON.parse(p.payload),p)
+          assert.equal(item.owner,self.pub)
+          assert.equal(item.country,'CN')
+          assert.equal(item.city,'杭州')
+          posts.set(item.id,p)
+          return {status:'published',id:item.id}
+        }
+        case 'c2cWithdraw':{
+          const item=JSON.parse(p.payload)
+          assert.equal(item.action,'nni_c2c_withdraw')
+          assert.equal(item.owner,self.pub)
+          assert.ok(posts.delete(item.id))
+          return {status:'withdrawn',id:item.id}
+        }
+        case 'transfer':{
+          assert.equal(p.to_asset_owner_pubkey,other.pub)
+          assert.equal(p.from_asset_owner_pubkey,self.pub)
+          assert.equal(p.asset,'USD')
+          assert.equal(p.amount,'2')
+          assert.equal(p.memo,'')
+          const intent={schema_version:2,server_identity:'nni-server-v1',action:'nni_asset_transfer',authorization_mode:'asset_owner',
+            task_id:'test',transfer_id:'demo',expires_at_unix:Math.floor(Date.now()/1000)+60,nonce:'1'.repeat(32),
+            from_asset_owner_pubkey:self.pub,to_asset_owner_pubkey:other.pub,asset:p.asset,amount_units:units('2'),memo:''}
+          return {task_id:'test',transfer_id:'demo',signing_payload:JSON.stringify(intent)}
+        }
+        default: throw Error('Unexpected bridge call '+op)
+      }
+    }
+    await page.exposeFunction('fixture',async(op,raw)=>{
+      try{return JSON.stringify({value:await handle(op,JSON.parse(raw))})}
+      catch(e){errors.push(e.message);return JSON.stringify({error:e.message})}
+    })
+    await page.addInitScript(dark=>{
+      window.Host={appearance(){return JSON.stringify({palette:dark?'console':'classic',mode:dark?'dark':'light',dark})},
+        localMediaHost(){return ""},protect(){},needsAlerts(){return false},mediaReady(){},
+        request(id,op,raw){window.fixture(op,raw).then(result=>window.receive(id,result))}}
+    },dark)
+    const snap=async kind=>{
+      assert.deepEqual(errors,[])
+      assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('header,section:not([hidden]),dialog[open]')]
+        .filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.id||n.tagName)),[])
+      if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'c2c-'+kind+'-'+width+'.png')})
+    }
+    const tap=sel=>page.locator(sel).click()
+    const primary=()=>tap('#form button:not(.soft)')
+    await page.goto(url)
+    await tap('[data-tab=assets]')
+    await snap('entry')
+    await tap('#openC2c')
+    assert.equal(await page.getAttribute('[data-tab=assets]','aria-current'),'page')
+    await tap('#c2cRegion')
+    assert.ok(await page.isDisabled('#filter-city'))
+    await page.selectOption('#filter-country','CN')
+    await page.fill('#filter-city','杭州')
+    await primary()
+    await tap('#c2cNew')
+    assert.equal(await page.inputValue('#post-country'),'CN')
+    assert.equal(await page.inputValue('#post-city'),'杭州')
+    await tap('[data-offer=buy]')
+    await tap('[data-offer=sell]')
+    await page.selectOption('#c2cFiat','CNY')
+    await page.fill('#c2cQty','1.25')
+    await page.fill('#c2cPrice','7.12')
+    assert.equal(await page.textContent('#c2cTotal'),'8.90 CNY')
+    await snap('editor')
+    await page.fill('#post-province','浙江省')
+    await page.fill('#post-district','西湖区')
+    await page.selectOption('#c2cMethod','email')
+    await page.fill('#c2cContact','member@example.org')
+    await tap('#c2cReview')
+    await primary()
+    assert.ok(!calls.includes('unlock'))
+    await page.check('.c2cConsent input')
+    await snap('review')
+    await primary()
+    await page.waitForSelector('#c2cItems article')
+    assert.ok(!calls.includes('transfer'))
+    assert.ok(!(await page.textContent('#c2cItems')).includes('member@example.org'))
+    await tap('[data-list=sell]')
+    await page.waitForSelector('#c2cItems article')
+    await snap('board')
+    await tap('#c2cItems button')
+    await page.waitForSelector('dialog[open]')
+    assert.ok((await page.textContent('#form')).includes('member@example.org'))
+    await tap('#form button.soft')
+    await primary()
+    await page.waitForSelector('#c2cStatus:not([hidden])')
+    assert.ok(!calls.includes('transfer'))
+    assert.equal(posts.size,1)
+    await tap('[data-list=buy]')
+    await tap('#c2cRegion')
+    await tap('#form button.soft')
+    await tap('#c2cItems button')
+    await page.waitForSelector('dialog[open]')
+    await snap('buyer')
+    await primary()
+    await primary()
+    assert.ok(!calls.includes('transfer'))
+    await page.check('.c2cConsent input')
+    await primary()
+    await page.waitForFunction(()=>/确认转账|Confirm transfer/.test(document.querySelector('#heading').textContent))
+    assert.equal(calls.filter(op=>op==='transfer').length,1)
+    assert.ok(!calls.includes('confirmTransfer'))
+    await tap('#close')
+    await page.evaluate(()=>window.handleBack())
+    assert.ok(await page.isVisible('#assets'))
+    assert.deepEqual(errors,[])
+    await page.close()
+    console.log('C2C listing, filters, ownership, consent and manual payment review passed',width,language)
+  }
+}finally{await browser.close()}

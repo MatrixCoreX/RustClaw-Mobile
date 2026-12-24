@@ -52,6 +52,13 @@ final class UiText {
         case "服务响应过大，请稍后重试": return "The response was too large. Try again later.";
         case "请求间隔未到，请稍后重试": return "Please wait before retrying.";
         case "这台设备已经绑定过其他模拟芯片": return "Another simulated chip is already linked to this device.";
+        case "信息已下架或过期，请刷新": return "Listing removed or expired. Refresh the list.";
+        case "请检查手机时间并重新验证": return "Check the phone clock and verify again.";
+        case "请先在奖励设置中绑定本机资产账户": return "Link your local asset account in Reward settings first.";
+        case "发布签名校验失败，请核对本机账户": return "Signature invalid. Check your local account.";
+        case "已有 10 条发布，请先下架不再需要的信息": return "You have 10 active posts. Remove an old one first.";
+        case "在售总量超过可用余额，请减少数量或下架其他卖单": return "Your sell posts exceed your balance. Reduce the amount or remove another post.";
+        case "见面交易服务暂不可用，请稍后重试": return "The meetup service is unavailable. Try again later.";
         case "可用余额不足": return "Insufficient available balance.";
         case "账户尚无记录，请核对地址或等待到账": return "No account activity yet. Check the address or wait for funds.";
         case "确认已过期，请重新获取": return "Confirmation expired. Request a new one.";

@@ -4,6 +4,12 @@
 
 Standalone Android app for direct model conversations, NNI assets, simulated heartbeat participation and Bancor. Android 9 or later and a current Android System WebView are required. The display name comes from `configs/product_identity.toml`.
 
+### C2C 见面交易 · In-person listings
+
+从「资产 → C2C 见面交易」查看出售和求购。先选国家或地区，再按省、州、城市和区县筛选。选择 AIC 或账户 USD，按美元（USD）或人民币（CNY）填写单价。发布人需使用已绑定的本机账户。地区、联系方式、报价和公钥会公开 24 小时，可在「我的发布」提前下架。请私下约定公共场所见面，不要预付。平台不冻结或代收资金，卖家当面核实全款和买家公钥后自行确认转账。
+
+In **Assets → C2C · In-person trades**, browse local offers by country or region, state, city and district. Post a sale or a request for AIC or account USD at your own unit price in US dollars or Chinese yuan. A linked local asset account is required to post. Your contact, area, price, quantity and public key are public for 24 hours or until removed under **My posts**. Arrange a public meeting privately. Never prepay. There is no escrow. The seller checks full payment and the buyer’s key in person before manually confirming a transfer.
+
 ### App updates
 
 The release build checks the repository in `configs/product_identity.toml` on startup and foreground return. If the GitHub check fails, the app checks the official website configured in the same file. Automatic checks wait 24 hours after success or one hour after failure. Settings offers a manual check. Publish a stable `vX.Y.Z` tag with both `<display_name>-X.Y.Z.apk` and `SHA256SUMS`. A newer version opens its GitHub page only after a tap. See [Installation](INSTALL.md) for verification and upgrade steps.

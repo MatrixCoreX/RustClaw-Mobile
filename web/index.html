@@ -35,6 +35,10 @@
 <div class="line"><span id="address">尚未设置资产账户</span><button id="copy" data-en="Copy key">复制公钥</button></div></div>
 <p id="balanceStatus" class="micro"></p>
 <div class="line actions"><button id="transfer" data-en="Transfer">转账</button><button class="soft" id="manage">账户与备份</button></div>
+<button class="card" id="openC2c">
+<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h16l-4-4M21 17H5l4 4"/><circle cx="5" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+<span><b data-en="C2C · In-person trades">C2C 见面交易</b><small data-en="Find local offers or post your own">同城出售与求购</small></span>
+<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
 <div class="card"><div class="line"><b data-en="Rewards">奖励</b><span class="badge" id="online">未开启</span></div>
 <div id="board" aria-hidden="true"></div>
 <p id="pulseStatus"></p><small id="last"></small><button id="openHeartbeat" class="wide soft" data-en="Reward settings">奖励设置</button>
@@ -49,6 +53,58 @@
 </div></div></div>
 <div class="line"><h2 data-en="Recent activity">最近流水</h2><button class="link" id="refresh" data-en="Refresh">刷新</button></div>
 <div id="history"></div>
+</section>
+<section id="c2c" hidden>
+<div id="c2cBrowse">
+<div class="line c2cBar">
+<button class="link" id="c2cRegion"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="c2cLocation"></span><span aria-hidden="true">⌄</span></button>
+<button id="c2cNew" data-en="+ Post">＋ 发布</button>
+</div>
+<div class="seg" role="group" aria-label="发布类型" data-en-aria="Listing type">
+<button data-list="sell" data-en="For sale">出售</button>
+<button data-list="buy" data-en="Wanted">求购</button>
+<button data-list="mine" data-en="My posts">我的发布</button>
+</div>
+<div class="c2cFilters" id="c2cFilters">
+<select id="c2cAssetFilter" aria-label="资产" data-en-aria="Asset"><option value="" data-en="All assets">全部资产</option><option>AIC</option><option value="USD" data-en="Account USD">账户 USD</option></select>
+<select id="c2cFiatFilter" aria-label="当面支付货币" data-en-aria="In-person payment"><option value="" data-en="All currencies">全部货币</option><option value="USD" data-en="US dollar · USD">美元 · USD</option><option value="CNY" data-en="Yuan · CNY">人民币 · CNY</option></select>
+</div>
+<p class="micro c2cSafety" data-en="Meet in a public place. Never prepay. The seller checks payment in person and transfers manually. No escrow.">请在公共场所见面，不要预付。平台不托管，卖家当面核实收款后手动转账。</p>
+<div class="line"><h2 id="c2cHeading"></h2><button class="link" id="c2cRefresh" data-en="Refresh">刷新</button></div>
+<p id="c2cStatus" role="status"></p>
+<div id="c2cItems"></div><button id="c2cMore" class="wide soft" hidden data-en="Show more">加载更多</button>
+</div>
+<div id="c2cEditor" hidden>
+<div class="line c2cBar"><h2 data-en="New listing">发布信息</h2><button class="link" id="c2cCancel" data-en="Cancel">取消</button></div>
+<div class="card">
+<div class="seg" role="group" aria-label="交易方向" data-en-aria="Trade direction">
+<button data-offer="sell" data-en="I’m selling">我要出售</button><button data-offer="buy" data-en="I’m buying">我要求购</button>
+</div>
+<label for="c2cAsset" id="c2cAssetLabel"></label>
+<select id="c2cAsset"><option>AIC</option><option value="USD" data-en="Account USD (accounting unit)">账户 USD（记账单位）</option></select>
+<label for="c2cFiat" id="c2cFiatLabel"></label>
+<select id="c2cFiat"><option value="USD" data-en="US dollars (USD)">美元（USD）</option><option value="CNY" data-en="Chinese yuan (CNY)">人民币（CNY）</option></select>
+<div class="line"><label for="c2cQty" id="c2cQtyLabel"></label><small id="c2cFunds"></small></div>
+<input id="c2cQty" placeholder="0.00" inputmode="decimal" maxlength="20" autocomplete="off">
+<label for="c2cPrice" id="c2cPriceLabel"></label>
+<input id="c2cPrice" placeholder="0.00" inputmode="decimal" maxlength="20" autocomplete="off">
+<div class="line c2cTotal"><span id="c2cTotalLabel"></span><strong id="c2cTotal" aria-live="polite"></strong></div>
+</div>
+<div class="card"><b data-en="Meetup area">见面地区</b>
+<div id="c2cPlaces"></div>
+<p class="micro" data-en="Agree on a public meeting point privately. Leave out your street address.">具体见面地点请私下约定，不要填写住址。</p>
+</div>
+<div class="card">
+<b data-en="Public contact">公开联系方式</b>
+<label for="c2cMethod" data-en="Contact method">联系渠道</label>
+<select id="c2cMethod"></select>
+<label for="c2cContact" id="c2cContactLabel"></label>
+<input id="c2cContact" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80">
+<p class="micro" data-en="This listing will be public for 24 hours. You can remove it sooner in My posts.">信息公开展示 24 小时，可随时在「我的发布」下架。</p>
+</div>
+<p class="err" role="alert" id="c2cError" hidden></p>
+<button class="wide" id="c2cReview" data-en="Review listing">核对发布信息</button>
+</div>
 </section>
 <section id="bancor" hidden>
 <div id="tradeScroll">

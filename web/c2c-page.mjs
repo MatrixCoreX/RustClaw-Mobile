@@ -1,0 +1,306 @@
+import {t,locale} from './i18n.mjs'
+import {amount,publicAddress} from './wallet.mjs'
+import {accountFunds} from './funds.mjs'
+import {assetLabel,fiatLabel,methods,regionNames,priceQuote,placeFields,draft,total,
+        checkListing,assertLive,signListing,verifyListing,transferDraft} from './c2c.mjs'
+
+export function setupC2C({$,request,node,click,notify,sheet,add,action,stat,field,close,requireOwner,
+                          localAccount,time,show,reviewTransfer}){
+  let mode='sell',side='sell',region={},names,editing=false,revision=0,next=null,funds,owner
+  const value=id=>$(id).value
+  const write=(id,text)=>{$(id).textContent=text}
+  const title=s=>s==='sell'?t('出售','For sale'):t('求购','Wanted')
+  const location=p=>[names.get(p.country),p.province,p.city,p.district].filter(Boolean).join(' · ')
+  const sum=p=>total(p.quantity,p.price)+' '+p.fiat
+  const label=p=>title(p.side)+' · '+assetLabel(p.asset)
+  const quantity=p=>amount(p.quantity)+' '+(p.asset==='USD'?t('USD（账户）','USD (account)'):'AIC')
+  const current=marker=>marker.isConnected && !$('c2c').hidden
+  const mark=()=>document.querySelector('#form #error')
+  const details=(k,v)=>{const row=stat(k,v);row.classList.add('c2cStat');add(row)}
+  function consent(text){
+    const l=node('label','','c2cConsent'),box=node('input','')
+    box.type='checkbox'
+    box.onchange=()=>{mark().textContent=''}
+    l.append(box,node('span',text))
+    add(l)
+    return box
+  }
+  function regionInputs(container,p,prefix,filter=false){
+    const country=node('select','')
+    country.append(new Option(filter?t('全部国家或地区','All countries or regions'):t('请选择','Choose…'),''))
+    for(const [code,name] of names)country.append(new Option(name,code))
+    const inputs={country,province:node('input',''),city:node('input',''),district:node('input','')}
+    const titles={country:t('国家或地区','Country or region'),province:t('省 / 州（选填）','Province / state (optional)'),
+      city:filter?t('城市（选填）','City (optional)'):t('城市','City'),district:t('区 / 县（选填）','District (optional)')}
+    for(const [key,input] of Object.entries(inputs)){
+      input.id=prefix+key
+      const l=node('label',titles[key])
+      l.htmlFor=input.id
+      input.autocomplete='off'
+      if(key!=='country')input.maxLength=48
+      input.value=p[key]||''
+      container.append(l,input)
+    }
+    function sync(reset){
+      for(const input of [inputs.province,inputs.city,inputs.district]){
+        input.disabled=!country.value
+        if(reset)input.value=''
+      }
+    }
+    sync(false)
+    country.onchange=()=>sync(true)
+  }
+  function place(prefix){
+    return Object.fromEntries(['country','province','city','district'].map(key=>[key,value(prefix+key)]))
+  }
+  click('c2cRegion',()=>{
+    sheet(t('筛选见面地区','Filter by meetup area'))
+    const container=node('div','')
+    regionInputs(container,region,'filter-',true)
+    add(container)
+    action(t('查看该地区','Apply'),()=>{
+      region=placeFields(place('filter-'),true)
+      close();return load()
+    })
+    action(t('清除地区筛选','Clear area'),()=>{region={};close();return load()},'soft')
+  })
+  function listingCard(p){
+    const card=node('article','','card')
+    const head=node('div','','line'),foot=node('div','','line c2cFoot')
+    head.append(node('b',label(p)),node('span',location(p),'badge'))
+    const expires=new Date((p.at+86400)*1000).toLocaleString(locale(),{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
+    foot.append(node('small',t(expires+' 下架','Expires '+expires)))
+    const button=node('button',p.owner===localAccount()?t('管理','Manage'):t('查看详情','View details'),'soft')
+    click(button,async()=>{
+      const rev=revision
+      const data=await request('c2cDetail',{id:p.id})
+      if(rev===revision && current(button))showDetail(verifyListing(p,data))
+    })
+    foot.append(button)
+    card.append(head,node('p',quantity(p)+' × '+amount(p.price)+' '+p.fiat),
+      node('strong',sum(p)),foot)
+    return card
+  }
+  function paintList(){
+    const mine=mode==='mine'
+    $('c2cRegion').disabled=mine
+    write('c2cLocation',mine?t('全部地区','All areas'):location(region)||t('选择地区','Choose area'))
+    $('c2cFilters').hidden=mine
+    for(const b of document.querySelectorAll('[data-list]'))b.setAttribute('aria-pressed',String(b.dataset.list===mode))
+    write('c2cHeading',mine?t('我的发布','My posts'):mode==='sell'?t('在售列表','For sale'):t('求购列表','Wanted'))
+  }
+  async function load(more=false){
+    const rev=++revision,items=$('c2cItems')
+    if(!more){items.replaceChildren();next=null;$('notice').hidden=true}
+    paintList()
+    $('c2cMore').hidden=true
+    $('c2cStatus').hidden=false
+    write('c2cStatus',t('正在查询…','Loading…'))
+    try{
+      const filters=mode==='mine'?{owner:requireOwner()}:{side:mode,...region,asset:value('c2cAssetFilter'),fiat:value('c2cFiatFilter')}
+      const params=Object.fromEntries(Object.entries(filters).filter(([,v])=>v))
+      if(more)params.before=next
+      const data=await request('c2cList',params)
+      if(rev!==revision)return
+      if(!Array.isArray(data.items)||data.items.length>20||!(data.next===null||Number.isSafeInteger(data.next)))throw Error(t('请刷新重试','Please refresh.'))
+      const cards=data.items.map(checkListing).map(listingCard)
+      items.append(...cards)
+      next=data.next
+      $('c2cMore').hidden=!next
+      $('c2cStatus').hidden=!!items.childElementCount
+      write('c2cStatus',mode==='mine'?t('还没有发布信息。','You have no active posts.'):t('暂无符合条件的信息。可以调整筛选或发布自己的信息。','No matches. Change your filters or post a listing.'))
+    }catch(e){
+      if(rev!==revision)return
+      write('c2cStatus',e.message)
+      $('c2cMore').hidden=!more
+    }
+  }
+  for(const b of document.querySelectorAll('[data-list]'))click(b,()=>{mode=b.dataset.list;return load()})
+  for(const id of ['c2cAssetFilter','c2cFiatFilter'])$(id).onchange=()=>load()
+  click('c2cRefresh',()=>load())
+  click('c2cMore',()=>load(true))
+  function renderQuote(){
+    const sell=side==='sell',asset=value('c2cAsset'),fiat=value('c2cFiat')
+    for(const b of document.querySelectorAll('[data-offer]'))b.setAttribute('aria-pressed',String(b.dataset.offer===side))
+    write('c2cAssetLabel',sell?t('出售资产','Asset to sell'):t('求购资产','Asset to buy'))
+    write('c2cFiatLabel',sell?t('当面收款货币','Receive in person'):t('当面付款货币','Pay in person'))
+    write('c2cQtyLabel',t('数量 · ','Quantity · ')+assetLabel(asset))
+    write('c2cPriceLabel',t('每单位价格 · ','Unit price · ')+fiatLabel(fiat))
+    write('c2cFunds',!sell?'':funds?t('可用 ','Available ')+amount(funds[asset]):funds===null?t('余额不可用，请重试','Balance unavailable, try again'):t('查询中…','Loading…'))
+    write('c2cTotalLabel',sell?t('当面应收','To receive'):t('当面应付','To pay'))
+    let result='—'
+    try{result=priceQuote(value('c2cQty'),value('c2cPrice')).sum}catch{}
+    write('c2cTotal',result+' '+fiat)
+    $('c2cError').hidden=true
+  }
+  function contactLabel(){
+    const method=value('c2cMethod')
+    write('c2cContactLabel',({wechat:t('微信号','WeChat ID'),telegram:t('Telegram 用户名','Telegram username'),phone:t('电话号码（含区号）','Phone with country code'),email:t('电子邮箱','Email address')})[method])
+    $('c2cContact').inputMode=method==='phone'?'tel':method==='email'?'email':'text'
+  }
+  function paintEditor(saved){
+    const method=value('c2cMethod')
+    $('c2cMethod').replaceChildren(...Object.entries(methods()).map(([key,name])=>new Option(name,key)))
+    if(method)$('c2cMethod').value=method
+    $('c2cPlaces').replaceChildren()
+    regionInputs($('c2cPlaces'),saved,'post-')
+    contactLabel();renderQuote()
+  }
+  function editor(on){
+    editing=on
+    $('c2cBrowse').hidden=on
+    $('c2cEditor').hidden=!on
+    $('c2c').scrollTop=0
+    $('c2cContact').value=$('c2cQty').value=$('c2cPrice').value=''
+    $('c2cPlaces').replaceChildren()
+    funds=undefined
+    revision++
+  }
+  click('c2cNew',async()=>{
+    owner=requireOwner()
+    $('notice').hidden=true
+    editor(true)
+    const rev=revision
+    side=mode==='buy'?'buy':'sell'
+    $('c2cAsset').value=value('c2cAssetFilter')||'AIC'
+    $('c2cFiat').value=value('c2cFiatFilter')||'USD'
+    paintEditor(mode==='mine'?{}:region)
+    try{
+      const balance=await request('balance',{pub:owner})
+      if(rev===revision)funds=accountFunds(balance.account,owner)
+    }catch{if(rev===revision)funds=null}
+    if(rev===revision)renderQuote()
+  })
+  for(const b of document.querySelectorAll('[data-offer]'))click(b,()=>{side=b.dataset.offer;renderQuote()})
+  for(const id of ['c2cAsset','c2cFiat'])$(id).onchange=()=>{
+    if(id==='c2cAsset')$('c2cQty').value=''
+    $('c2cPrice').value=''
+    renderQuote()
+  }
+  for(const id of ['c2cQty','c2cPrice'])$(id).oninput=renderQuote
+  $('c2cMethod').onchange=()=>{$('c2cContact').value='';contactLabel()}
+  function terms(p){
+    details(title(p.side),quantity(p))
+    details(t('单价','Unit price'),amount(p.price)+' '+p.fiat)
+    details(fiatLabel(p.fiat),sum(p))
+    details(t('见面地区','Meetup area'),location(p))
+    details(methods()[p.method],p.contact)
+    add(node('small',t('发布人资产公钥','Poster’s asset public key')),node('p',publicAddress(p.owner),'key'))
+  }
+  function copied(marker,text){
+    if(current(marker)){
+      marker.className='micro'
+      marker.textContent=text
+      marker.scrollIntoView({block:'nearest'})
+    }
+  }
+  async function post(operation,p,marker){
+    const secret=await request('unlock')
+    if(!current(marker)||requireOwner()!==p.owner)return
+    if(operation==='publish' && !marker.checked)return
+    const signed=signListing(operation,p,secret)
+    const publish=operation==='publish'
+    close()
+    editor(false)
+    mode='mine'
+    const rev=revision
+    paintList()
+    $('c2cItems').replaceChildren()
+    $('c2cMore').hidden=true
+    $('c2cStatus').hidden=false
+    write('c2cStatus',t('提交中…','Submitting…'))
+    let message
+    try{
+      const reply=await request(publish?'c2cPublish':'c2cWithdraw',signed)
+      if(reply.status!==(publish?'published':'withdrawn') || reply.id!==JSON.parse(signed.payload).id)
+        throw Error(t('回执不匹配','Receipt mismatch.'))
+      message=publish?t('发布成功','Posted'):t('已下架','Listing removed')
+    }catch(e){message=e.message+t('。请先刷新我的发布。',' Check My posts before retrying.')}
+    if(rev===revision){await load();if(rev+1===revision)notify(message)}
+  }
+  click('c2cReview',async()=>{
+    try{
+      if(owner!==requireOwner())throw Error(t('请切回本机账户','Switch to your local account.'))
+      const input={side,asset:value('c2cAsset'),fiat:value('c2cFiat'),value:value('c2cQty'),unitPrice:value('c2cPrice'),
+        ...place('post-'),method:value('c2cMethod'),contact:value('c2cContact')}
+      if(side==='sell' && !funds){
+        const rev=revision
+        const balance=await request('balance',{pub:owner})
+        if(rev!==revision)return
+        funds=accountFunds(balance.account,owner)
+        renderQuote()
+      }
+      const p=draft(input,owner,funds)
+      sheet(t('确认公开发布','Review public post'))
+      terms(p)
+      add(node('p',t('有效期 24 小时。发布不会冻结或转移资产，双方自行约定当面交易。','Visible for 24 hours. Posting does not lock or send funds. Arrange the meetup directly.')))
+      const ok=consent(t('我同意公开以上地区、联系方式、资产公钥和报价。','I agree to share this area, contact, asset public key and offer publicly.'))
+      action(t('验证并发布','Verify and post'),()=>{
+        if(!ok.checked)throw Error(t('请先确认公开范围','Confirm what will be shared first.'))
+        return post('publish',p,ok)
+      })
+    }catch(e){write('c2cError',e.message);$('c2cError').hidden=false;$('c2cError').scrollIntoView({block:'nearest'})}
+  })
+  function showDetail(p){
+    sheet(label(p))
+    terms(p)
+    add(node('small',t('下架时间 ','Expires ')+time(p.at+86400)))
+    const mine=localAccount()===p.owner
+    if(!mine)action(t('复制联系方式','Copy contact'),async()=>{
+      const marker=mark()
+      await request('copyContact',{contact:p.contact})
+      copied(marker,t('联系方式已复制','Contact copied'))
+    },'soft')
+    if((mine && p.side==='sell')||(!mine && p.side==='buy')){
+      add(node('p',t('只在当面核实全款到账后转账。请核对买方公钥，不要仅凭付款截图操作。','Verify full payment in person and check the buyer’s key. Do not rely on a screenshot.')))
+      action(t('已当面收款，核对转账','Payment received · Review transfer'),()=>preparePayment(p))
+    }else if(!mine){
+      add(node('p',t('先联系卖家，约在公共场所当面交易。不要提前付款。','Contact the seller and meet in a public place. Never pay in advance.')))
+      action(t('复制我的收款公钥','Copy my receiving key'),async()=>{
+        const marker=mark()
+        await request('copyPublicKey',{key:publicAddress(requireOwner())})
+        copied(marker,t('公钥已复制','Public key copied'))
+      })
+    }
+    if(mine)action(t('下架信息','Remove listing'),()=>{
+      sheet(t('确认下架？','Remove this listing?'))
+      details(label(p),sum(p))
+      add(node('p',t('下架后其他人将无法查看这条信息。此操作不会转账。','Others will no longer see this post. No funds will be sent.')))
+      return action(t('验证并下架','Verify and remove'),()=>post('withdraw',p,mark()))
+    },'soft')
+  }
+  function preparePayment(p){
+    const pub=requireOwner()
+    assertLive(p)
+    sheet(t('当面收款核对','Verify in-person payment'))
+    details(t('应收','Payment due'),sum(p))
+    details(t('转出','Send'),quantity(p))
+    let input
+    if(p.side==='buy'){
+      add(node('small',t('买家资产公钥','Buyer’s asset public key')),node('p',publicAddress(p.owner),'key'))
+    }else{
+      input=field(t('买家资产公钥','Buyer’s asset public key'),'PUB_K1_…')
+      add(node('small',t('转账成功后会同时申请下架这条卖单。','After a successful transfer we will also request removal of this listing.')))
+    }
+    const ok=consent(t('我已当面收齐款项，并和买家核对了收款公钥。','I received full payment in person and checked the key with the buyer.'))
+    action(t('核对转账','Review transfer'),async()=>{
+      if(!ok.checked)throw Error(t('请先核实收款和买家公钥','Verify payment and the buyer’s key first.'))
+      const d=transferDraft(p,pub,input?input.value:p.owner)
+      const latest=verifyListing(p,await request('c2cDetail',{id:p.id}))
+      if(!current(ok)||!ok.checked || pub!==requireOwner() || (input && transferDraft(p,pub,input.value).to!==d.to))return
+      await reviewTransfer(d,ok,latest)
+    })
+  }
+  function back(){
+    if(editing){editor(false);return load()}
+    show('assets')
+  }
+  click('c2cCancel',back)
+  click('openC2c',()=>show('c2c'))
+  return {
+    back,
+    enter(){names=regionNames();editor(false);return load()},
+    leave(){editor(false)},
+    language(){names=regionNames();if(editing)paintEditor(place('post-'));else load()}
+  }
+}
