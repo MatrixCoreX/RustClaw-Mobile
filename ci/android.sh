@@ -20,14 +20,18 @@ import tomllib, pathlib, re, xml.etree.ElementTree as xml
 data=tomllib.loads(pathlib.Path('configs/product_identity.toml').read_text())
 if data['schema_version']!=1 or not data['display_name'].strip():
     raise ValueError('Invalid product identity')
+if not re.fullmatch(r'[a-z0-9][a-z0-9-]*',data['release_product']):
+    raise ValueError('Expected a stable lower-case filename stem for release_product')
 if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9-]*/[a-zA-Z0-9][a-zA-Z0-9_.-]*',data['release_repository']):
     raise ValueError('Expected owner/repository for release_repository')
 if not re.fullmatch(r'https://[a-z0-9.-]+/[a-z0-9-]+/',data['release_site']):
     raise ValueError('Expected an HTTPS release site directory')
 root=xml.Element('resources')
 xml.SubElement(root, 'string',name='release_site',translatable='false').text=data['release_site']
-xml.SubElement(root, 'string',name='app_name').text=data['display_name']
+xml.SubElement(root, 'string',name='app_name',translatable='false').text=data['display_name']
+xml.SubElement(root, 'string',name='release_product',translatable='false').text=data['release_product']
 xml.SubElement(root, 'string',name='release_repository',translatable='false').text=data['release_repository']
+xml.indent(root)
 xml.ElementTree(root).write("res/values/identity.xml",encoding="utf-8")
 PY
 curl --fail --silent --show-error --retry 3 https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk15to18/1.87/bcprov-jdk15to18-1.87.jar -o out/bc.jar
@@ -74,6 +78,10 @@ for kind in mobile lab; do
   "$tools/apksigner" sign --ks out/test.jks --ks-pass "pass:$password" --out "out/$kind.apk" out/aligned.apk
   "$tools/apksigner" verify --verbose "out/$kind.apk"
   "$tools/aapt" dump badging "out/$kind.apk" | grep -E '^(package|application-label|launchable-activity|uses-permission):'
+  if test "$kind" = mobile; then
+    expected=$(python3 -c 'import tomllib; print(tomllib.load(open("configs/product_identity.toml", "rb"))["display_name"])')
+    "$tools/aapt" dump badging out/mobile.apk | grep -Fx "application-label:'$expected'"
+  fi
   rm out/raw.apk out/aligned.apk
 done
 rm out/test.jks

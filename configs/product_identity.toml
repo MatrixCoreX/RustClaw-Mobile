@@ -1,4 +1,5 @@
 schema_version = 1
-display_name = "rustclaw"
+display_name = "RUSTCLAW"
+release_product = "rustclaw"
 release_repository = "MatrixCoreX/RustClaw-Mobile"
 release_site = "https://matrixai.one/android/"

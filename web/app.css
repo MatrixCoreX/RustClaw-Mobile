@@ -32,7 +32,7 @@
 :root[data-palette=classic]{background:var(--bg)}
 :root[data-palette=console]{
   background:radial-gradient(circle at top,var(--glow),transparent 32%),linear-gradient(180deg,var(--shell-start),var(--shell-end));
-  --logo:var(--primary);--mark:var(--on);--toast:var(--ink);--toast-ink:var(--bg)
+  --toast:var(--ink);--toast-ink:var(--bg)
 }
 :root[data-palette=console] :is(header,nav){background:var(--bar);backdrop-filter:blur(24px) saturate(160%)}
 :root[data-palette=console] header{box-shadow:0 1px 0 var(--border);margin-bottom:8px}
@@ -45,9 +45,9 @@ body{margin:0 auto;display:flex;flex-direction:column;height:100dvh;max-width:65
 header,nav,.line,.composer,.seg{display:flex;align-items:center;justify-content:space-between;gap:10px}
 header{padding:12px 20px 10px;min-height:64px}
 header strong{font-size:21px;letter-spacing:-.5px;margin-right:auto}
-.logo{display:flex;align-items:center;justify-content:center;background:var(--logo,var(--deep));width:32px;height:32px;gap:2px;border-radius:10px;position:relative}
-.logo i{width:5px;height:14px;margin-top:-4px;transform:skew(-23deg);background:var(--mark,var(--mint))}
-.logo:after{content:"";background:var(--mark,var(--mint));position:absolute;bottom:6px;left:7px;width:16px;height:3px;transform:skew(-23deg)}
+.logo{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#ff9b4d,#ff6a26);width:32px;height:32px;gap:2px;border-radius:10px;position:relative}
+.logo i{width:5px;height:14px;margin-top:-4px;transform:skew(-23deg);background:#211912}
+.logo:after{content:"";background:#211912;position:absolute;bottom:6px;left:7px;width:16px;height:3px;transform:skew(-23deg)}
 #updateBanner{display:flex;align-items:center;gap:10px;flex:none;margin:0 14px 6px;padding:6px 10px 6px 14px;background:var(--soft);border-radius:16px;font-size:14px}
 #updateTitle{margin-right:auto;overflow-wrap:anywhere;line-height:1.35}
 #updateBanner button{flex:none;font-size:14px}

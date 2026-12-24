@@ -273,12 +273,12 @@ final class Client {
             return MediaInbox.directImport(app);
         case "checkUpdate":
             if (lab) throw new Warning("此操作未开放");
-            return Updates.check(app, label, data.optBoolean("manual"));
+            return Updates.check(app, Updates.product(app), data.optBoolean("manual"));
         case "updateStatus":
         case "updateSetting":
         case "downloadUpdate":
             if (lab) throw new Warning("此操作未开放");
-            return UpdateDownload.status(app, label, op, data);
+            return UpdateDownload.status(app, Updates.product(app), op, data);
         case "updateLater":
             Updates.later(app, data.getString("version"));
             return true;

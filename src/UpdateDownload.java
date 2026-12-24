@@ -29,7 +29,7 @@ final class UpdateDownload {
             && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
     }
 
-    static synchronized JSONObject status(Context ctx, String label, String action, JSONObject input) throws Exception {
+    static synchronized JSONObject status(Context ctx, String product, String action, JSONObject input) throws Exception {
         Context app = ctx.getApplicationContext();
         SharedPreferences prefs = Updates.cache(app);
         boolean manual = "downloadUpdate".equals(action);
@@ -81,7 +81,7 @@ final class UpdateDownload {
                     int job = ++generation;
                     phase = cached ? "verifying" : "downloading";
                     boolean site = result.getBoolean("website");
-                    worker.execute(() -> run(app, label, asset, job, network, requireWifi, site, cached));
+                    worker.execute(() -> run(app, product, asset, job, network, requireWifi, site, cached));
                 }
             } else if (phase.equals("waiting")) phase = "idle";
         }
@@ -89,7 +89,7 @@ final class UpdateDownload {
             .put("needsPermission", phase.equals("ready") && !app.getPackageManager().canRequestPackageInstalls());
     }
 
-    private static void run(Context app, String label, Updates.Asset asset, int job, Network network,
+    private static void run(Context app, String product, Updates.Asset asset, int job, Network network,
                             boolean requireWifi, boolean site, boolean cached) {
         File apk = file(app, asset.digest);
         File part = new File(apk.getParentFile(), job + ".part");
@@ -101,9 +101,9 @@ final class UpdateDownload {
                     finish(job, "space");
                     return;
                 }
-                String path = label + "-" + asset.version + ".apk";
+                String path = product + "-" + asset.version + ".apk";
                 URL github = new URL("https://github.com/" + Updates.repository(app) + "/releases/download/v" + asset.version + "/" + path);
-                URL mirror = new URL(new URL(Updates.website(app)), "/downloads/" + label + "/android/" + asset.version + "/" + path);
+                URL mirror = new URL(new URL(Updates.website(app)), "/downloads/" + product + "/android/" + asset.version + "/" + path);
                 for (int attempt = 0; attempt < 2; ++attempt) {
                     if (job != generation) return;
                     if (requireWifi && !wifi(service, network)) { finish(job, "waiting"); return; }

@@ -22,6 +22,12 @@ final class Updates {
         return app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName;
     }
 
+    // Already-installed clients must keep finding the same case-sensitive asset prefix.
+    static String product(Context app) {
+        int id = app.getResources().getIdentifier("release_product", "string", app.getPackageName());
+        return app.getString(id);
+    }
+
     static String repository(Context app) {
         int id = app.getResources().getIdentifier("release_repository", "string", app.getPackageName());
         return app.getString(id);
