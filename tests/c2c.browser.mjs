@@ -34,7 +34,8 @@ try{
         case 'copyContact':return true
         case 'c2cList':
           assert.equal(p.asset,'USD')
-          return {items:[...posts.values()].map(item=>JSON.parse(item.payload)).filter(item=>
+          assert.ok(!('side' in p))
+          return {items:[...posts.values()].reverse().map(item=>JSON.parse(item.payload)).filter(item=>
           Object.entries(p).every(([key,val])=>['province','city','district'].includes(key)?item[key].includes(val):item[key]===val)),next:null}
         case 'c2cSellable':
           assert.ok(!watchOnly && hasWallet)
@@ -49,7 +50,8 @@ try{
           assert.equal(item.country,'CN')
           assert.equal(item.city,'杭州市')
           posts.set(item.id,p)
-          return {status:'published',id:item.id}
+          assert.equal(item.expires,item.at+259200)
+          return {status:'published',id:item.id,expires:item.expires}
         }
         case 'c2cWithdraw':{
           const item=JSON.parse(p.payload)
@@ -193,15 +195,24 @@ try{
     await primary()
     assert.ok(!calls.includes('unlock'))
     await page.check('.c2cConsent input')
+    assert.match(await page.innerText('#form'),/3 天（72 小时）|3 days .72 hours./)
     await snap('review')
     await primary()
     await page.waitForSelector('#c2cItems article')
     assert.ok(!calls.includes('transfer'))
     assert.ok(!(await page.textContent('#c2cItems')).includes('member_demo'))
-    await tap('[data-list=sell]')
+    await tap('[data-list=all]')
     await page.waitForSelector('#c2cItems article')
+    await tap('#c2cRegion')
+    await tap('#filter-all')
+    await page.waitForSelector('#c2cItems article:nth-child(2)')
+    assert.equal(await page.locator('[data-list=buy],[data-list=sell]').count(),0)
+    const tags=await page.locator('.c2cSide').evaluateAll(nodes=>nodes.map(el=>[el.dataset.side,el.textContent,getComputedStyle(el).backgroundColor]))
+    assert.deepEqual(tags.map(row=>row[0]),['sell','buy'])
+    assert.deepEqual(tags.map(row=>row[1]),language==='zh'?['出售','求购']:['For sale','Wanted'])
+    assert.notEqual(tags[0][2],tags[1][2])
     await snap('board')
-    await tap('#c2cItems button')
+    await tap('#c2cItems article:first-child button')
     await page.waitForSelector('dialog[open]')
     assert.ok((await page.textContent('#form')).includes('member_demo'))
     await tap('#form button.soft')
@@ -209,9 +220,7 @@ try{
     await page.waitForSelector('#c2cStatus:not([hidden])')
     assert.ok(!calls.includes('transfer'))
     assert.equal(posts.size,1)
-    await tap('[data-list=buy]')
-    await tap('#c2cRegion')
-    await tap('#filter-all')
+    await tap('[data-list=all]')
     await tap('#c2cItems button')
     await page.waitForSelector('dialog[open]')
     await snap('buyer')
@@ -233,12 +242,11 @@ try{
       await page.reload()
       await tap('[data-tab=assets]')
       await tap('#openC2c')
-      await tap('[data-list=buy]')
+      await page.waitForSelector('.c2cSide[data-side=buy]')
       await page.waitForSelector('#c2cItems article')
       assert.ok(await page.isDisabled('#c2cNew'))
       assert.ok(await page.isVisible('#c2cReadOnly'))
-      await tap('[data-list=sell]')
-      assert.ok(await page.isDisabled('#c2cNew'))
+      assert.equal(await page.getAttribute('[data-list=all]','aria-pressed'),'true')
     }
     assert.equal(calls.slice(previousCalls).some(op=>['unlock','c2cPublish','c2cSellable'].includes(op)),false)
     assert.deepEqual(errors,[])

@@ -6,7 +6,7 @@ import {sellCapacity,sellLimit,listingAsset,assetLabel,fiatLabel,methods,regionN
 
 export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action,stat,field,close,requireOwner,
                           localAccount,time,show,reviewTransfer}){
-  let mode='sell',side='sell',region={},names,editing=false,revision=0,next=null,funds,owner
+  let mode='all',side='sell',region={},names,editing=false,revision=0,next=null,funds,owner
   let fundsRead=0,reviewing=false
   function postingOwner(){
     const pub=requireOwner()
@@ -144,8 +144,10 @@ export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action
   function listingCard(p){
     const card=node('article','','card')
     const head=node('div','','line'),foot=node('div','','line c2cFoot')
-    head.append(node('b',label(p)),node('span',location(p),'badge'))
-    const expires=new Date((p.at+86400)*1000).toLocaleString(locale(),{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
+    const tag=node('b',title(p.side),'c2cSide')
+    tag.dataset.side=p.side
+    head.append(tag,node('span',location(p),'c2cPlace'))
+    const expires=new Date(p.expires*1000).toLocaleString(locale(),{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
     foot.append(node('small',t(expires+' 下架','Expires '+expires)))
     const button=node('button',p.owner===localAccount()?t('管理','Manage'):t('查看详情','View details'),'soft')
     click(button,async()=>{
@@ -166,7 +168,7 @@ export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action
     write('c2cLocation',mine?t('全部地区','All areas'):location(region)||t('全部地区','All areas'))
     $('c2cFilters').hidden=mine
     for(const b of document.querySelectorAll('[data-list]'))b.setAttribute('aria-pressed',String(b.dataset.list===mode))
-    write('c2cHeading',mine?t('我的发布','My posts'):mode==='sell'?t('在售列表','For sale'):t('求购列表','Wanted'))
+    write('c2cHeading',mine?t('我的发布','My posts'):t('最新发布','Latest listings'))
   }
   async function load(more=false){
     const rev=++revision,items=$('c2cItems')
@@ -176,7 +178,7 @@ export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action
     $('c2cStatus').hidden=false
     write('c2cStatus',t('正在查询…','Loading…'))
     try{
-      const filters=mode==='mine'?{owner:postingOwner()}:{side:mode,...region,fiat:value('c2cFiatFilter')}
+      const filters=mode==='mine'?{owner:postingOwner()}:{...region,fiat:value('c2cFiatFilter')}
       filters.asset=listingAsset
       const params=Object.fromEntries(Object.entries(filters).filter(([,v])=>v))
       if(more)params.before=next
@@ -264,7 +266,7 @@ export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action
     owner=postingOwner()
     $('notice').hidden=true
     editor(true)
-    side=mode==='buy'?'buy':'sell'
+    side='sell'
     $('c2cFiat').value=value('c2cFiatFilter')||'USD'
     paintEditor(mode==='mine'?{}:region)
     if(side==='sell')refreshCapacity()
@@ -308,7 +310,9 @@ export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action
     let message
     try{
       const reply=await request(publish?'c2cPublish':'c2cWithdraw',signed)
-      if(reply.status!==(publish?'published':'withdrawn') || reply.id!==JSON.parse(signed.payload).id)
+      const sent=JSON.parse(signed.payload)
+      if(reply.status!==(publish?'published':'withdrawn') || reply.id!==sent.id ||
+          (publish && reply.expires!==sent.expires))
         throw Error(t('回执不匹配','Receipt mismatch.'))
       message=publish?t('发布成功','Posted'):t('已下架','Listing removed')
     }catch(e){
@@ -347,7 +351,7 @@ export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action
       const p=draft(input,owner,funds)
       sheet(t('确认公开发布','Review public post'))
       terms(p)
-      add(node('p',t('有效期 24 小时。发布不会冻结或转移资产，双方自行约定当面交易。','Visible for 24 hours. Posting does not lock or send funds. Arrange the meetup directly.')))
+      add(node('p',t('有效期 3 天（72 小时）。发布不会冻结或转移资产，双方自行约定当面交易。','Visible for 3 days (72 hours). Posting does not lock or send funds. Arrange the meetup directly.')))
       const ok=consent(t('我同意公开以上地区、联系方式、资产公钥和报价。','I agree to share this area, contact, asset public key and offer publicly.'))
       action(t('验证并发布','Verify and post'),async()=>{
         if(!ok.checked)throw Error(t('请先确认公开范围','Confirm what will be shared first.'))
@@ -370,7 +374,7 @@ export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action
   function showDetail(p){
     sheet(label(p))
     terms(p)
-    add(node('small',t('下架时间 ','Expires ')+time(p.at+86400)))
+    add(node('small',t('下架时间 ','Expires ')+time(p.expires)))
     const mine=localAccount()===p.owner
     if(!mine)action(t('复制联系方式','Copy contact'),async()=>{
       const marker=mark()
@@ -425,7 +429,7 @@ export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action
   click('openC2c',()=>show('c2c'))
   return {
     back,
-    enter(){names=regionNames();editor(false);return load()},
+    enter(){mode='all';names=regionNames();editor(false);return load()},
     leave(){editor(false)},
     language(){names=regionNames();if(editing)paintEditor(place('post-'));else load()}
   }

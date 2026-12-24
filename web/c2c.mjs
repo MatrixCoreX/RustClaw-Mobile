@@ -20,6 +20,8 @@ export const listingAsset='USD'
 export const assetLabel=()=>t('账户 USD','Account USD')
 export const fiatLabel=f=>f==='CNY'?t('人民币 (CNY)','Chinese yuan (CNY)'):t('美元 (USD)','US dollars (USD)')
 const now=()=>Math.floor(Date.now()/1000)
+const day=86400
+const lifetime=3*day
 const domain={v:1,network:'nni-main',cluster:'nni-cluster-1'}
 const idPattern=/^[0-9a-f]{32}$/
 const invalid=()=>Error(t('请刷新并重新核对发布信息','Refresh and check the listing again.'))
@@ -108,12 +110,19 @@ export function draft(input,owner,funds){
   }
   return {owner:address(owner),...data}
 }
+function expiry(p){
+  if(!Number.isSafeInteger(p.at)||p.at<0||!Number.isSafeInteger(p.at+lifetime))throw invalid()
+  // A listing signed before the three-day option has a one-day disclosure.
+  const expires=Object.hasOwn(p,'expires')?p.expires:p.at+day
+  if(expires!==p.at+day && expires!==p.at+lifetime)throw invalid()
+  return expires
+}
 export function checkListing(p){
-  if(!p || typeof p.id!=='string' || !idPattern.test(p.id) || address(p.owner)!==p.owner || !Number.isSafeInteger(p.at))throw invalid()
-  return {id:p.id,owner:p.owner,at:p.at,...checkSummary(p)}
+  if(!p || typeof p.id!=='string' || !idPattern.test(p.id) || address(p.owner)!==p.owner)throw invalid()
+  return {id:p.id,owner:p.owner,at:p.at,expires:expiry(p),...checkSummary(p)}
 }
 export function assertLive(p,ts=now()){
-  if(p.at>ts+300 || ts>=p.at+86400)throw Error(t('信息已过期，请刷新','Listing expired. Refresh the list.'))
+  if(p.at>ts+300 || ts>=expiry(p))throw Error(t('信息已过期，请刷新','Listing expired. Refresh the list.'))
 }
 export function signListing(operation,listing,secret,at=now()){
   if(!['publish','withdraw'].includes(operation))throw invalid()
@@ -122,7 +131,7 @@ export function signListing(operation,listing,secret,at=now()){
   if(bytesToHex(base58.decode(owner).slice(0,33))!==bytesToHex(k1.getPublicKey(key)))throw invalid()
   const id=operation==='publish'?crypto.randomUUID().replaceAll('-',''):listing.id
   if(typeof id!=='string'||!idPattern.test(id))throw invalid()
-  const data={action:'nni_c2c_'+operation,...domain,owner,id,at,...(operation==='publish'?fields(listing):{})}
+  const data={action:'nni_c2c_'+operation,...domain,owner,id,at,...(operation==='publish'?{expires:at+lifetime,...fields(listing)}:{})}
   const payload=JSON.stringify(data)
   return {payload,signature:bytesToHex(k1.sign(utf8ToBytes(payload),key))}
 }

@@ -322,6 +322,12 @@ header .logo,#top,.banner button{flex:none}
 .c2cSafety,.c2cTotal{background:var(--soft);border-radius:15px;padding:12px;color:var(--ink);margin:12px 0 6px}
 #c2cItems{margin-top:6px}
 #c2cItems .card{padding:15px}
+.c2cSide{display:inline-block;flex:none;border-radius:9px;font-size:15px;font-weight:750;line-height:1.4;padding:5px 13px}
+.c2cSide[data-side=sell]{color:#873500;background:#ffe6c8}
+.c2cSide[data-side=buy]{color:#104da3;background:#dcecff}
+:root[data-theme=dark] .c2cSide[data-side=sell]{color:#ffbd77;background:#562e15}
+:root[data-theme=dark] .c2cSide[data-side=buy]{color:#9bd4ff;background:#12385f}
+.c2cPlace{font-size:13px;color:var(--muted);text-align:right;flex:1 1 130px;min-width:0}
 #c2cItems .line,#c2cEditor .line,.c2cStat{flex-wrap:wrap;gap:5px 8px}
 #c2cItems strong,.c2cTotal strong{font-size:20px;font-variant-numeric:tabular-nums;color:var(--accent);letter-spacing:-.35px;line-height:1.3}
 #c2cItems p{margin:6px 0 8px;font-size:14px}

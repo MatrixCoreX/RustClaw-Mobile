@@ -50,7 +50,12 @@ test('owner signature binds action, geography, price and public contact. No tran
   assert.equal(verifyListing(p,signed).owner,seller.pub)
   assert.throws(()=>verifyListing({...p,fiat:'USD'},signed))
   assert.throws(()=>verifyListing(p,{...signed,payload:signed.payload.replace('member','stranger')}))
-  assert.throws(()=>verifyListing(p,signed,p.at+86400))
+  assert.equal(p.expires,p.at+259200)
+  assert.equal(verifyListing(p,signed,p.at+86400).expires,p.expires)
+  assert.equal(verifyListing(p,signed,p.expires-1).owner,seller.pub)
+  assert.throws(()=>verifyListing(p,signed,p.expires))
+  assert.throws(()=>verifyListing({...p,expires:p.at+86400},signed))
+  assert.throws(()=>verifyListing({...p,expires:p.expires+1},signed))
   assert.throws(()=>signListing('publish',data,buyer.secret))
   assert.throws(()=>signListing('transfer',data,seller.secret))
   const removed=signListing('withdraw',p,seller.secret)
@@ -126,4 +131,17 @@ test('country selector and listing region labels use the requested display names
       assert.deepEqual(['HK','MO','TW'].map(c=>names.get(c)),labels)
     }
   }finally{setLanguage('zh')}
+})
+
+test('pre-upgrade signed contacts retain their original 24-hour expiry',async()=>{
+  const {secp256k1}=await import('@noble/curves/secp256k1.js')
+  const {bytesToHex,hexToBytes,utf8ToBytes}=await import('@noble/hashes/utils.js')
+  const p=JSON.parse(signListing('publish',draft(input,seller.pub,funds),seller.secret).payload)
+  delete p.expires
+  const payload=JSON.stringify(p)
+  const signed={payload,signature:bytesToHex(secp256k1.sign(utf8ToBytes(payload),hexToBytes(seller.secret)))}
+  const summary={...p,expires:p.at+86400}
+  assert.equal(verifyListing(summary,signed,p.at+86399).expires,summary.expires)
+  assert.throws(()=>verifyListing(summary,signed,summary.expires))
+  assert.throws(()=>verifyListing({...summary,expires:p.at+259200},signed))
 })
