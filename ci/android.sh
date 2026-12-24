@@ -56,10 +56,14 @@ keytool -genkeypair -keyalg RSA -keysize 3072 -keystore out/test.jks -alias andr
 for kind in mobile lab; do
   cp AndroidManifest.xml out/AndroidManifest.xml
   if test "$kind" = lab; then
+    sed -i '/<provider /,+1d; /REQUEST_INSTALL_PACKAGES/d' out/AndroidManifest.xml
     sed -i 's/package="one.matrixai.mobile"/package="one.matrixai.mobile.lab"/' out/AndroidManifest.xml
     sed -i 's@</network-security-config>@<domain-config cleartextTrafficPermitted="true"><domain>127.0.0.1</domain></domain-config></network-security-config>@' res/xml/network.xml
     sed -i '/name="app_name"/s@</string>@ USB</string>@' res/values/identity.xml
   fi
+  package=$(sed -n 's/.* package="\([^"]*\)".*/\1/p' out/AndroidManifest.xml)
+  test -n "$package"
+  sed -i "s/APP_UPDATE_AUTHORITY/$package.updates/" out/AndroidManifest.xml
   "$tools/aapt2" compile --dir res -o out/compiled/
   "$tools/aapt2" link -I "$android" -A out/assets --manifest out/AndroidManifest.xml -o out/raw.apk out/compiled/*.flat
   (cd out/dex && zip -q ../raw.apk classes*.dex)

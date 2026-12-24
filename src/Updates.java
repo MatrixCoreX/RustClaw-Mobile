@@ -12,7 +12,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Check public release metadata only. Downloads and installation stay outside the app. */
+/** Only a complete stable release can become a download candidate. */
 final class Updates {
     static final long DAY = 24 * 60 * 60 * 1000L;
     static final long RETRY = 60 * 60 * 1000L;
@@ -22,7 +22,7 @@ final class Updates {
         return app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName;
     }
 
-    private static String repository(Context app) {
+    static String repository(Context app) {
         int id = app.getResources().getIdentifier("release_repository", "string", app.getPackageName());
         return app.getString(id);
     }
@@ -32,7 +32,7 @@ final class Updates {
         return app.getString(id);
     }
 
-    private static SharedPreferences cache(Context app) {
+    static SharedPreferences cache(Context app) {
         return app.getSharedPreferences("updates", Context.MODE_PRIVATE);
     }
 
@@ -50,32 +50,49 @@ final class Updates {
         return false;
     }
 
-    static String parse(JSONObject release, String name) throws JSONException {
+    static Asset parse(JSONObject release, String name) throws JSONException {
         String tag = release.getString("tag_name");
         if (!Boolean.FALSE.equals(release.opt("draft")) || !Boolean.FALSE.equals(release.opt("prerelease"))
             || !tag.startsWith("v") || !valid(tag.substring(1))) throw new JSONException("Invalid release");
         String version = tag.substring(1);
         JSONArray assets = release.getJSONArray("assets");
-        boolean apk = false, sums = false;
+        Asset apk = null;
+        boolean sums = false;
         for (int i = 0; i < assets.length(); ++i) {
             JSONObject item = assets.getJSONObject(i);
             if (!"uploaded".equals(item.optString("state")) || item.optLong("size") <= 0) continue;
-            apk |= (name + "-" + version + ".apk").equals(item.optString("name"));
+            if ((name + "-" + version + ".apk").equals(item.optString("name"))) {
+                String digest = item.optString("digest");
+                long size = item.getLong("size");
+                if (apk != null || !digest.matches("sha256:[0-9a-f]{64}") || size > 512L * 1024 * 1024)
+                    throw new JSONException("Invalid APK metadata");
+                apk = new Asset(version, size, digest.substring(7));
+            }
             sums |= "SHA256SUMS".equals(item.optString("name"));
         }
-        if (!apk || !sums) throw new JSONException("Release files incomplete");
-        return version;
+        if (apk == null || !sums) throw new JSONException("Release files incomplete");
+        return apk;
+    }
+
+    static final class Asset {
+        final String version, digest;
+        final long size;
+        Asset(String version, long size, String digest) {
+            this.version = version;
+            this.size = size;
+            this.digest = digest;
+        }
     }
 
     interface Lookup {
-        String load(boolean website) throws IOException, JSONException;
+        Asset load(boolean website) throws IOException, JSONException;
     }
 
     static final class Release {
-        final String version;
+        final Asset asset;
         final boolean website;
-        Release(String version, boolean website) {
-            this.version = version;
+        Release(Asset asset, boolean website) {
+            this.asset = asset;
             this.website = website;
         }
     }
@@ -88,7 +105,7 @@ final class Updates {
         }
     }
 
-    private static String fetch(URL url, String name) throws IOException, JSONException {
+    private static Asset fetch(URL url, String name) throws IOException, JSONException {
         HttpURLConnection connection = (HttpURLConnection)url.openConnection();
         connection.setInstanceFollowRedirects(false);
         connection.setUseCaches(false);
@@ -124,32 +141,43 @@ final class Updates {
         String repo = repository(app);
         String site = website(app);
         String source = repo + ":" + site + ":" + name + ":" + current;
-        boolean mirror = prefs.getBoolean("website", false);
         long now = System.currentTimeMillis();
-        boolean failed = prefs.getBoolean("failed", false);
-        String latest = prefs.getString("latest", "");
-        if (manual || !source.equals(prefs.getString("source", ""))
-            || !recent(now, prefs.getLong("checked", 0), failed ? RETRY : DAY)) {
+        boolean same = source.equals(prefs.getString("source", ""));
+        if (!same) {
+            prefs.edit().putString("source", source).remove("latest").remove("checked")
+                .remove("digest").remove("bytes").remove("failed").remove("website").apply();
+        }
+        if (manual || (prefs.getBoolean("autoCheck", true)
+                && !recent(now, prefs.getLong("checked", 0), prefs.getBoolean("failed", false) ? RETRY : DAY))) {
+            SharedPreferences.Editor edit = prefs.edit().putLong("checked", now);
             try {
                 Release found = lookup(useSite -> fetch(new URL(useSite
                     ? site + "latest.json"
                     : "https://api.github.com/repos/" + repo + "/releases/latest"), name));
-                latest = found.version;
-                mirror = found.website;
-                failed = false;
+                edit.putString("latest", found.asset.version).putString("digest", found.asset.digest)
+                    .putLong("bytes", found.asset.size).putBoolean("website", found.website).putBoolean("failed", false);
             } catch (IOException | JSONException e) {
-                latest = "";
-                failed = true;
-                mirror = false;
+                // Keep an already downloaded, verified update available offline.
+                edit.putBoolean("failed", true);
             }
-            prefs.edit().putBoolean("website", mirror).putString("source", source).putString("latest", latest)
-                .putBoolean("failed", failed).putLong("checked", now).apply();
+            edit.apply();
         }
-        boolean available = newer(latest, current);
+        return UpdateDownload.status(app, name, "check", new JSONObject());
+    }
+
+    static JSONObject describe(Context app) throws Exception {
+        SharedPreferences prefs = cache(app);
+        String latest = prefs.getString("latest", "");
+        boolean available = newer(latest, installed(app)) && prefs.getLong("bytes", 0) > 0
+            && prefs.getString("digest", "").matches("[a-f0-9]{64}");
         boolean snoozed = latest.equals(prefs.getString("laterVersion", ""))
-            && recent(now, prefs.getLong("laterAt", 0), DAY);
-        return new JSONObject().put("website", mirror).put("latest", latest).put("failed", failed)
-            .put("available", available).put("remind", available && !snoozed);
+            && recent(System.currentTimeMillis(), prefs.getLong("laterAt", 0), DAY);
+        return new JSONObject().put("website", prefs.getBoolean("website", false)).put("latest", latest)
+            .put("failed", prefs.getBoolean("failed", false)).put("available", available)
+            .put("remind", available && !snoozed).put("size", prefs.getLong("bytes", 0))
+            .put("autoCheck", prefs.getBoolean("autoCheck", true))
+            .put("autoDownload", prefs.getBoolean("autoDownload", true))
+            .put("wifiOnly", prefs.getBoolean("wifiOnly", true));
     }
 
     static void later(Context app, String version) {

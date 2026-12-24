@@ -1011,7 +1011,7 @@ window.refreshAppearance()
 // Capture only static labels, never chat, keys, model names, amounts or transaction memos.
 const labels=Array.from(document.querySelectorAll('[data-en]'),el=>[el,el.textContent])
 const aria=Array.from(document.querySelectorAll('[data-en-aria]'),el=>[el,el.getAttribute('aria-label')])
-const updates=setupUpdates({$,click,request})
+const updates=setupUpdates({$,click,request,sheet,action,add,node,close})
 const refreshChecks=setupChecks({$,click,request,node,notify,time})
 const refreshGuide=setupWakeGuide($)
 function applyLanguage(){

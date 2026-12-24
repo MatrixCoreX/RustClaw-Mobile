@@ -1,6 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="one.matrixai.mobile" android:versionCode="32" android:versionName="0.1.31">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="one.matrixai.mobile" android:versionCode="33" android:versionName="0.1.32">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-feature android:name="android.hardware.location" android:required="false"/>
     <uses-feature android:name="android.hardware.location.network" android:required="false"/>
@@ -9,6 +11,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application android:theme="@style/AppTheme" android:label="@string/app_name" android:icon="@drawable/app"
         android:allowBackup="false" android:usesCleartextTraffic="false" android:networkSecurityConfig="@xml/network">
+        <provider android:name=".UpdateProvider" android:authorities="APP_UPDATE_AUTHORITY"
+            android:exported="false" android:grantUriPermissions="true"/>
         <service android:name="one.matrixai.mobile.Pulse" android:foregroundServiceType="specialUse" android:exported="false">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled signed NNI presence with a persistent stop control"/>
         </service>

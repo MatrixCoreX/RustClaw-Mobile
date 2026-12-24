@@ -47,6 +47,14 @@ try {
               window.manualUpdate=input.manual
               value=window.release || {latest:'1.10.0',available:true,remind:!window.later}
               break
+            case 'updateSetting':
+              window.setting=input
+              value={latest:'1.10.0',available:true,remind:false,[input.key]:input.enabled};break
+            case 'downloadUpdate':
+              value={latest:'1.10.0',available:true,remind:true,size:5000000,done:2500000,phase:'downloading'};break
+            case 'updateStatus':
+              value={latest:'1.10.0',available:true,remind:true,phase:'ready'};break
+            case 'installUpdate':window.install=input.version;value={status:'opened'};break
             case 'updateLater':window.later=input.version;value=true;break
             case 'heartbeatNode':
               if(input.action==='remove'){delete nodes.custom;nodes.selected=presets[0]}
@@ -152,6 +160,11 @@ try {
     assert.equal(await page.evaluate(()=>window.releaseOpens),undefined)
     await page.locator('#releasePage').click()
     assert.equal(await page.evaluate(()=>window.releaseOpens),1)
+    await page.locator('#autoDownload').click()
+    assert.equal(await page.locator('#wifiOnly').isDisabled(),true)
+    assert.deepEqual(await page.evaluate(()=>window.setting),{key:'autoDownload',enabled:false})
+    await page.locator('#autoDownload').click()
+    assert.equal(await page.locator('#wifiOnly').isDisabled(),false)
     await page.locator('#websitePage').click()
     assert.equal(await page.evaluate(()=>window.websiteOpened),true)
     await page.evaluate(()=>window.release={website:true,latest:'1.10.0',available:true,remind:false})
@@ -289,7 +302,12 @@ try {
     await page.locator('#updateOpen').waitFor()
     assert.match(await page.locator('#updateTitle').innerText(),/Update available/)
     await page.locator('#updateOpen').click()
-    assert.equal(await page.evaluate(()=>window.releaseOpens),1)
+    assert.equal(await page.evaluate(()=>window.releaseOpens),undefined)
+    await page.locator('#updateTitle').getByText(/50%/).waitFor()
+    await page.locator('#updateOpen').getByText('Install now').waitFor()
+    assert.equal(await page.evaluate(()=>window.install),undefined)
+    await page.locator('#updateOpen').click()
+    assert.equal(await page.evaluate(()=>window.install),'1.10.0')
     await page.locator('#updateLater').click()
     // Pin English even though the current system language already displays English.
     await page.locator('[data-language=en]').click()

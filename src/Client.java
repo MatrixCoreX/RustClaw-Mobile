@@ -255,6 +255,11 @@ final class Client {
         case "checkUpdate":
             if (lab) throw new Warning("此操作未开放");
             return Updates.check(app, label, data.optBoolean("manual"));
+        case "updateStatus":
+        case "updateSetting":
+        case "downloadUpdate":
+            if (lab) throw new Warning("此操作未开放");
+            return UpdateDownload.status(app, label, op, data);
         case "updateLater":
             Updates.later(app, data.getString("version"));
             return true;

@@ -167,6 +167,29 @@ public final class Main extends Activity {
         }
         @JavascriptInterface public void request(int id, String op, String raw) {
             if (raw == null || raw.length() > 1000000 || isFinishing()) return;
+            if ("installUpdate".equals(op)) {
+                pool.execute(() -> {
+                    try {
+                        if (getPackageName().endsWith(".lab")) throw new SecurityException();
+                        String sha = UpdateDownload.verified(Main.this, new JSONObject(raw).getString("version"));
+                        runOnUiThread(() -> {
+                            if (!foreground()) { finishFile(id, "failed", ""); return; }
+                            try {
+                                boolean allowed = getPackageManager().canRequestPackageInstalls();
+                                android.content.Intent intent = allowed
+                                    ? new android.content.Intent(android.content.Intent.ACTION_VIEW)
+                                        .setDataAndType(UpdateProvider.uri(Main.this, sha), UpdateProvider.TYPE)
+                                        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    : new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                        android.net.Uri.parse("package:" + getPackageName()));
+                                startActivity(intent);
+                                finishFile(id, allowed ? "opened" : "settings", "");
+                            } catch (RuntimeException e) { finishFile(id, "failed", ""); }
+                        });
+                    } catch (Exception ex) { finishFile(id, "failed", ""); }
+                });
+                return;
+            }
             if(op.matches("ocr|label|speech_cn|speech_en")){
                 runOnUiThread(()->chooseFile(id,op));return;
             }
