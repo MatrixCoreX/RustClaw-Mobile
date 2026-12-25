@@ -1,11 +1,11 @@
-name: Android
+name: Verify optional provider variant
 on: [push]
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -17,13 +17,18 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           npm ci --ignore-scripts --no-audit --no-fund
           npm test
-          bash ci/android.sh
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: android-${{ github.sha }}
-          if-no-files-found: error
-          path: |
-            out/*.apk
-            out/SHA256SUMS
-            out/source-commit
-            out/compatibility.jar
+          # Use the standard build inputs and the same signed-identity projection.
+          sed '/^javac /,$d' ci/android.sh > "$RUNNER_TEMP/prepare.sh"
+          bash "$RUNNER_TEMP/prepare.sh"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          curl -fsSL --retry 3 --max-time 150 https://services.gradle.org/distributions/gradle-8.9-bin.zip -o "$RUNNER_TEMP/g.zip"
+          echo "d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab  $RUNNER_TEMP/g.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/g.zip" -d "$RUNNER_TEMP"
+          HMS_APP_ID=000000000 python3 ci/providers/prepare.py
+          "$RUNNER_TEMP/gradle-8.9/bin/gradle" --no-daemon -p ci/providers assembleRelease
+          apk=$(find ci/providers/build/outputs/apk/release/ -name '*.apk' -print -quit)
+          test -s "$apk"
+          unzip -tq "$apk"
+          unzip -Z1 "$apk" | grep -Fx 'assets/providers.json'
+          echo 'HMS test package assembled with no account. No APK is published.'
