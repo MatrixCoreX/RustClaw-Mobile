@@ -46,7 +46,8 @@ javac --release 11 -cp "$android:out/classes:out/test-json.jar" -d out/tests tes
 java -cp "out/classes:out/tests:out/test-json.jar:$android" one.matrixai.mobile.UpdateTest
 javac --release 11 -cp "$android:out/classes:out/test-json.jar" -d out/tests tests/ReaderTest.java
 java -cp "out/classes:out/tests:out/test-json.jar:$android" one.matrixai.mobile.ReaderTest
-javac --release 11 -cp "$android:out/classes" -d out/tests tests/LanguageTest.java
+javac --release 11 -cp "$android:out/classes" -d out/tests tests/LanguageTest.java tests/ProofRotationTest.java
+java -cp "out/classes:out/tests" one.matrixai.mobile.ProofRotationTest
 java -cp "$android:out/classes:out/tests" one.matrixai.mobile.LanguageTest
 javac --release 11 -cp "out/classes:out/jsoup.jar:out/test-json.jar" -d out/tests tests/MediaTest.java
 java -cp "out/classes:out/tests:out/jsoup.jar:out/test-json.jar" one.matrixai.mobile.MediaTest

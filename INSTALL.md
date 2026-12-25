@@ -18,6 +18,8 @@
 
 **真机验证**　无需另装插件或关闭锁屏。部分手机会由系统联网补充证明密钥。服务要求验证时，官方节点会收到用于核验的硬件证书链和签名，私钥保留在手机中。验证会检查应用签名、版本、系统启动状态和证书有效性。模拟器、修改版、解锁引导程序的设备以及无法提供可信硬件证明的手机可能无法领取额度或奖励。请先更新正式版和系统，仍不通过时可使用自己的模型账号。请勿为此自行重锁引导程序。
 
+**网络受限时**　无需登录 Google 账号或手动选择线路。系统可直接提供受信任的厂商硬件证明时，由官方节点验证。在支持的系统上，遇到临时密钥补充故障时，应用会自动尝试用此前通过验证的本机密钥签署新请求。仅限同一版本、同一用途且服务器记录有效。新安装、升级后首次验证或缺少可信硬件凭据时可能仍需联网更新系统。无需卸载或清除数据。
+
 ### 保持屏幕常亮（可选）
 
 **保持亮屏和奖励心跳都无需开启 USB 调试。** 心跳可以在熄屏后继续运行。系统省电或断网可能延迟确认，可在「资产 → 奖励」查看最近确认时间。
@@ -50,6 +52,8 @@
 **Ask about NNI**　Suggestions stay hidden until you tap the empty message box. Three questions appear below it and disappear when you type or tap elsewhere. Tap one to send it, or ask about your mining rewards, total issuance, balances or a swap quote. Follow up with “Yesterday?” for personal rewards. Account queries use your device signature. If a date is outside the last 100 device entries, the result is labeled as linked-account credits and may include other devices. The model selects read-only queries and explains the results. It receives your question and necessary figures, excluding keys and signatures. Usually two model calls are used. If your allowance runs out, set up your own model or wait for the reset. Use the existing controls for heartbeat changes, transfers and trades.
 
 **Phone verification**　No plugin is needed. Some phones require a system network connection to replenish attestation keys. When required by the service, the built-in endpoints receive a hardware certificate chain and a fresh signature. The private key stays on the phone. Checks include the app signer and version, verified boot and certificate validity. Emulators, modified apps, unlocked bootloaders and phones that cannot provide trusted hardware attestation may be ineligible for the model allowance or rewards. Update the official app and system, or use your own model account. Do not relock your bootloader to troubleshoot this.
+
+**Restricted connectivity**　No Google account or manual switch is required. Official nodes can verify supported manufacturer hardware evidence. On a temporary provisioning failure, supported systems can reuse a previously verified key to sign a new request for the same app version and purpose while its server record is valid. A first installation or upgrade may still need system connectivity. Keep the app data intact.
 
 ### Keep screen on (optional)
 

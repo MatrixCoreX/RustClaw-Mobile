@@ -38,13 +38,19 @@ final class PhoneProof {
     }
 
     private static final class Provisioning {
+        static boolean offline(Throwable cause) {
+            if(!(cause instanceof android.security.KeyStoreException)) return false;
+            android.security.KeyStoreException e=(android.security.KeyStoreException)cause;
+            return e.isTransientFailure() &&
+                (e.getRetryPolicy()==android.security.KeyStoreException.RETRY_WHEN_CONNECTIVITY_AVAILABLE ||
+                (e.getNumericErrorCode()==android.security.KeyStoreException.ERROR_ATTESTATION_KEYS_UNAVAILABLE &&
+                 e.getRetryPolicy()==android.security.KeyStoreException.RETRY_WITH_EXPONENTIAL_BACKOFF));
+        }
         static String message(Throwable cause) {
             if(!(cause instanceof android.security.KeyStoreException)) return null;
             android.security.KeyStoreException failure=(android.security.KeyStoreException)cause;
-            if(failure.getRetryPolicy()==android.security.KeyStoreException.RETRY_WHEN_CONNECTIVITY_AVAILABLE ||
-                failure.getNumericErrorCode()==android.security.KeyStoreException.ERROR_ATTESTATION_KEYS_UNAVAILABLE)
-                return NETWORK;
-            return failure.isTransientFailure()?RETRY:null;
+            if(offline(cause))return NETWORK;
+            return failure.isTransientFailure()?RETRY:DENIED;
         }
     }
 
@@ -63,22 +69,42 @@ final class PhoneProof {
         // still signs its own fresh task, without exhausting remote provisioning keys.
         String generation=encode(expected)+"."+app.getPackageManager()
             .getPackageInfo(app.getPackageName(),0).getLongVersionCode();
-        if (!generation.equals(prefs.getString(alias,"")) || !store.containsAlias(alias)) {
-            if(store.containsAlias(alias)) store.deleteEntry(alias);
-            KeyPairGenerator generator=KeyPairGenerator.getInstance("EC","AndroidKeyStore");
-            generator.initialize(new KeyGenParameterSpec.Builder(alias,KeyProperties.PURPOSE_SIGN)
-                .setAlgorithmParameterSpec(new ECGenParameterSpec("secp256r1"))
-                .setDigests(KeyProperties.DIGEST_SHA256).setAttestationChallenge(expected).build());
-            generator.generateKeyPair();
-            if(!prefs.edit().putString(alias,generation).commit()) throw new GeneralSecurityException();
-        }
+        String current=prefs.getString(alias+".active",alias);
+        return ProofRotation.run(alias,current,prefs.getString(alias,""),generation,store.containsAlias(current),
+            new ProofRotation.Keys<JSONObject>(){
+                public void generate(String next) throws Exception {
+                    KeyPairGenerator generator=KeyPairGenerator.getInstance("EC","AndroidKeyStore");
+                    generator.initialize(new KeyGenParameterSpec.Builder(next,KeyProperties.PURPOSE_SIGN)
+                        .setAlgorithmParameterSpec(new ECGenParameterSpec("secp256r1"))
+                        .setDigests(KeyProperties.DIGEST_SHA256).setAttestationChallenge(expected).build());
+                    generator.generateKeyPair();
+                }
+                public boolean provisioningOffline(Exception failure) {
+                    if(android.os.Build.VERSION.SDK_INT<33)return false;
+                    for(Throwable t=failure;t!=null;t=t.getCause())
+                        if(t instanceof android.security.KeyStoreException)return Provisioning.offline(t);
+                    return false;
+                }
+                public JSONObject sign(String key,boolean continuity) throws Exception {
+                    return request(store,key,binding,challenge,continuity);
+                }
+                public void commit(String next) throws Exception {
+                    if(!prefs.edit().putString(alias+".active",next).putString(alias,generation).commit())
+                        throw new GeneralSecurityException();
+                    if(store.containsAlias(current))store.deleteEntry(current);
+                }
+            });
+    }
+
+    private static JSONObject request(KeyStore store,String alias,String binding,String challenge,
+                                      boolean continuity) throws Exception {
         Certificate[] chain=store.getCertificateChain(alias);
         if(chain==null || chain.length<3 || chain.length>7) throw new GeneralSecurityException();
         JSONArray certs=new JSONArray();
         for(Certificate cert:chain) certs.put(encode(cert.getEncoded()));
         Signature signature=Signature.getInstance("SHA256withECDSA");
         signature.initSign((PrivateKey)store.getKey(alias,null));
-        signature.update(("android-request-v1\n"+binding+"\n"+challenge).getBytes(StandardCharsets.UTF_8));
-        return new JSONObject().put("chain",certs).put("signature",encode(signature.sign()));
+        signature.update(ProofRotation.message(continuity,binding,challenge).getBytes(StandardCharsets.UTF_8));
+        return new JSONObject().put("chain",certs).put("signature",(continuity?ProofRotation.CONTINUITY:"")+encode(signature.sign()));
     }
 }
