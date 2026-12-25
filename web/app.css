@@ -422,3 +422,8 @@ header .logo,#top,.banner button{flex:none}
   .choiceSheet[open]{animation:choiceIn .18s cubic-bezier(.2,.8,.2,1)}
   @keyframes choiceIn{from{transform:translateY(14px)}}
 }
+
+.verifyHelp{margin:10px 0 14px;border-top:1px solid var(--border);overflow-wrap:anywhere}
+.verifyHelp summary{cursor:pointer;color:var(--accent);font-size:14px;font-weight:600;padding:13px 0}
+.verifyHelp[open] summary{padding-bottom:4px}
+.verifyHelp #verifyModel{color:inherit;font-weight:600}

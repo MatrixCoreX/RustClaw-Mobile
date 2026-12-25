@@ -1,0 +1,40 @@
+import groovy.xml.XmlSlurper
+// Optional private CI build. Only the pinned, verified SDKs are merged into the release.
+plugins { id 'com.android.application' version '8.7.3' }
+def root = file('../..')
+def artifact = new File(root,'out')
+def generated = new File(artifact,'providers')
+def ids = new groovy.json.JsonSlurper().parse(new File(generated,'assets/providers.json'))
+def manifest = new XmlSlurper(false,false).parse(new File(root,'AndroidManifest.xml'))
+def application = manifest.@'package'.text()
+android {
+    namespace application
+    compileSdk 35
+    defaultConfig {
+        applicationId application
+        minSdk 28
+        targetSdk 35
+        versionCode Integer.parseInt(manifest.@'android:versionCode'.text())
+        versionName manifest.@'android:versionName'.text()
+    }
+    sourceSets.main {
+        manifest.srcFile new File(generated,'AndroidManifest.xml')
+        java.srcDirs = [new File(root,'src')]
+        assets.srcDirs = [new File(artifact,'assets'), new File(generated,'assets')]
+        res.srcDirs = [new File(root,'res')]
+        jniLibs.srcDirs = [new File(artifact,'lib')]
+    }
+    buildTypes.release { minifyEnabled false }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}
+dependencies {
+    implementation fileTree(dir:new File(artifact,'ai'), include:'*.jar')
+    implementation files(new File(artifact,'bc.jar'),new File(artifact,'jsoup.jar'))
+    if (ids.miAppId) implementation files(new File(generated,'xsof.aar'))
+    if (ids.hmsAppId) implementation('com.huawei.hms:safetydetect:6.7.0.306') {
+        exclude group:'org.bouncycastle', module:'bcprov-jdk15to18'
+    }
+}

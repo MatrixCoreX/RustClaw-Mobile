@@ -26,3 +26,4 @@ jobs:
             out/*.apk
             out/SHA256SUMS
             out/source-commit
+            out/compatibility.jar

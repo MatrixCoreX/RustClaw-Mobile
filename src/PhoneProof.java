@@ -16,6 +16,7 @@ import org.json.JSONObject;
 final class PhoneProof {
     static final String DENIED = "无法验证手机或应用。请在未解锁系统的真机上安装最新正式版。";
     static final String NETWORK = "手机需要联网更新硬件证明密钥。请检查网络和系统更新后重试。";
+    static final String UNSUPPORTED = "此系统暂时无法提供可信硬件证明。请更新手机系统后重试。";
     static final String RETRY = "真机验证服务暂不可用，请稍后重试。";
 
     static void attach(Context app, String purpose, String pub, JSONObject task, JSONObject reply)
@@ -26,6 +27,12 @@ final class PhoneProof {
             !(purpose.equals("heartbeat") || purpose.equals("llm"))) throw new Client.Warning(DENIED);
         try {
             reply.put("android_proof",sign(app,purpose,pub,nonce,task.getString("challenge")));
+        } catch (HardwarePlan.Missing unavailable) {
+            try {
+                reply.put("android_proof",new DeviceProviders(app).attest(app,purpose,pub,nonce,task.getString("challenge")));
+            } catch (HardwarePlan.Missing e) {
+                throw new Client.Warning(network(unavailable)?NETWORK:UNSUPPORTED);
+            } catch (Exception invalid) { throw new Client.Warning(DENIED); }
         } catch (Exception unavailable) {
             if(android.os.Build.VERSION.SDK_INT>=33) {
                 for(Throwable cause=unavailable; cause!=null; cause=cause.getCause()) {
@@ -35,6 +42,35 @@ final class PhoneProof {
             }
             throw new Client.Warning(DENIED);
         }
+    }
+
+    private static boolean network(Throwable failure) {
+        if(android.os.Build.VERSION.SDK_INT<33)return false;
+        for(Throwable t=failure;t!=null;t=t.getCause())
+            if(t instanceof android.security.KeyStoreException)return Provisioning.offline(t);
+        return false;
+    }
+
+    private static void generate(KeyStore store,String alias,byte[] expected,boolean box) throws Exception {
+        try {
+            KeyPairGenerator generator=KeyPairGenerator.getInstance("EC","AndroidKeyStore");
+            KeyGenParameterSpec.Builder spec=new KeyGenParameterSpec.Builder(alias,KeyProperties.PURPOSE_SIGN)
+                .setAlgorithmParameterSpec(new ECGenParameterSpec("secp256r1"))
+                .setDigests(KeyProperties.DIGEST_SHA256).setAttestationChallenge(expected);
+            if(box)spec.setIsStrongBoxBacked(true);
+            generator.initialize(spec.build());
+            generator.generateKeyPair();
+        } catch (android.security.keystore.StrongBoxUnavailableException | InvalidAlgorithmParameterException |
+                 UnsupportedOperationException unavailable) {
+            throw new HardwarePlan.Missing(unavailable);
+        } catch (ProviderException e) {
+            if(network(e))throw new HardwarePlan.Missing(e);
+            throw e;
+        }
+        Certificate[] chain=store.getCertificateChain(alias);
+        if(chain==null || chain.length<3 || !(chain[0] instanceof java.security.cert.X509Certificate) ||
+           ((java.security.cert.X509Certificate)chain[0]).getExtensionValue("1.3.6.1.4.1.11129.2.1.17")==null)
+            throw new HardwarePlan.Missing();
     }
 
     private static final class Provisioning {
@@ -73,17 +109,10 @@ final class PhoneProof {
         return ProofRotation.run(alias,current,prefs.getString(alias,""),generation,store.containsAlias(current),
             new ProofRotation.Keys<JSONObject>(){
                 public void generate(String next) throws Exception {
-                    KeyPairGenerator generator=KeyPairGenerator.getInstance("EC","AndroidKeyStore");
-                    generator.initialize(new KeyGenParameterSpec.Builder(next,KeyProperties.PURPOSE_SIGN)
-                        .setAlgorithmParameterSpec(new ECGenParameterSpec("secp256r1"))
-                        .setDigests(KeyProperties.DIGEST_SHA256).setAttestationChallenge(expected).build());
-                    generator.generateKeyPair();
+                    HardwarePlan.generate(DeviceProviders.hasBox(app),box->PhoneProof.generate(store,next,expected,box));
                 }
                 public boolean provisioningOffline(Exception failure) {
-                    if(android.os.Build.VERSION.SDK_INT<33)return false;
-                    for(Throwable t=failure;t!=null;t=t.getCause())
-                        if(t instanceof android.security.KeyStoreException)return Provisioning.offline(t);
-                    return false;
+                    return network(failure);
                 }
                 public JSONObject sign(String key,boolean continuity) throws Exception {
                     return request(store,key,binding,challenge,continuity);

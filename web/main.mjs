@@ -1026,6 +1026,16 @@ function applyLanguage(){
   $('suggestions').replaceChildren()
   updates.render()
   refreshGuide(state.phoneBrand,state.manufacturer)
+  const info=state.verification
+  $('verifyHelp').hidden=!info
+  if(info){
+    $('verifyModel').textContent=[state.phoneBrand,info.model,'Android '+info.android].filter(Boolean).join(' · ')
+    const paths=[t('系统硬件证明','System hardware verification')]
+    if(info.box)paths.push('StrongBox')
+    if(info.mi)paths.push(t('小米可信设备','Xiaomi device checks'))
+    if(info.hms)paths.push('HMS Safety Detect')
+    $('verifyPaths').textContent=paths.join(' → ')
+  }
   refreshChecks()
   document.documentElement.lang=locale()
   document.title=state.name

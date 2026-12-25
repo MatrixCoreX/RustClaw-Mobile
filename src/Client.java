@@ -284,6 +284,7 @@ final class Client {
             return true;
         case "init": return new JSONObject().put("name",label).put("language",UiText.language(app))
             .put("version",Updates.installed(app)).put("phoneBrand",android.os.Build.BRAND).put("manufacturer",android.os.Build.MANUFACTURER)
+            .put("verification",new DeviceProviders(app).description(app))
             .put("directImport",MediaInbox.directImport(app))
             .put("taskMB",MediaTask.TASK_MB).put("imageMB",MediaTask.IMAGE_MB)
             .put("adminDir",android.os.Build.VERSION.SDK_INT>=29?MediaTransfer.ADMIN_DIR:

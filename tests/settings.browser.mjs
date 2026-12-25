@@ -40,7 +40,7 @@ try {
               const languageMode=sessionStorage.languageMode || 'system'
               const language=languageMode==='system' ? sessionStorage.phoneLanguage || 'zh' : languageMode
               value={language,languageMode,version:'1.9.9',taskMB:500,imageMB:24,adminDir:'Download/AdminMedia/',mediaTarget:'f'.repeat(32),nodes,pulse,name:'Mobile',settings:{ready:false},history:'[]',
-                phoneBrand:'Redmi',manufacturer:'Xiaomi',askMedia:sessionStorage.media===undefined,directImport:sessionStorage.media==='true'}
+                verification:{model:'Test 123',android:'14',box:true},phoneBrand:'Redmi',manufacturer:'Xiaomi',askMedia:sessionStorage.media===undefined,directImport:sessionStorage.media==='true'}
               break
             }
             case 'checkUpdate':
@@ -130,6 +130,9 @@ try {
     await page.locator('nav [data-tab=chat][aria-current=page]').waitFor()
     await page.locator('nav [data-tab=settings]').click()
     const checkHeartbeatOrder=async()=>{
+      assert.match(await page.locator('#verifyModel').textContent(),/Redmi · Test 123 · Android 14/)
+      assert.match(await page.locator('#verifyPaths').textContent(),/StrongBox/)
+      assert.doesNotMatch(await page.locator('#verifyPaths').textContent(),/HMS|小米可信设备|Xiaomi/)
       const cards=page.locator('#settings > .nodes, #settings > .presence, #settings > #checks')
       assert.equal(await cards.count(),3)
       assert.equal(await page.locator('#settings > .nodes + .presence + #checks').count(),1)

@@ -36,6 +36,7 @@ final class UiText {
         case ChatReply.THROTTLED: return "Too many requests. Try again shortly.";
         case NniReader.INVALID: return "Could not verify the query. Please retry.";
         case PhoneProof.DENIED: return "Phone or app verification failed. Use the latest official release on a physical device with a locked bootloader.";
+        case PhoneProof.UNSUPPORTED: return "This system cannot currently provide trusted hardware verification. Update the phone system and retry.";
         case PhoneProof.NETWORK: return "This phone needs a connection to renew its hardware attestation keys. Check network access and system updates, then retry.";
         case PhoneProof.RETRY: return "Phone verification is unavailable. Try again later.";
         case "心跳验证未通过": return "Heartbeat verification failed.";

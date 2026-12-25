@@ -5,3 +5,6 @@ node_modules/
 *.jks
 .env*
 local.properties
+ci/providers/build/
+ci/providers/.gradle/
+ci/providers/local.properties

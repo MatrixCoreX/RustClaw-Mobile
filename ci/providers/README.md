@@ -1,0 +1,10 @@
+# Optional manufacturer SDK build
+
+Standard builds use Android Keystore and can use StrongBox. They do not contain vendor SDKs, accounts, SDK identifiers, or an uploaded list of models. Only the private CI job for a registered app may build the optional variant.
+
+1. Register the exact production package and public signing certificate with the provider. Keep credentials out of Git. Only client configuration intended for distribution may be used here. Never use a backend key. Confirm the service's data notice and approval before enabling access.
+2. Run the regular SHA-bound CI job. In the same checkout after `ci/android.sh`, supply the authorized client configuration through a protected job. For Xiaomi provide `XSOF_APP_ID`, `XSOF_CLIENT_KEY`, an official SDK path `XSOF_AAR` and independently verified `XSOF_AAR_SHA256`. For HMS provide `HMS_APP_ID`. Do not expose these settings to pull requests. Use a clean runner.
+3. On that runner use JDK 17, Gradle 8.9 and Android SDK 35. Run `python3 ci/providers/prepare.py` and `gradle --no-daemon -p ci/providers assembleRelease`. The separate Gradle application merges Android resources and manifests from the AARs. Keep the unsigned file from `ci/providers/build/outputs/apk/release/` private. Review all permissions, signing identity, privacy disclosure, SDK licenses and transitive dependencies before distribution. Sign the final APK with the normal release key after CI verification. Register its exact digest with the backend for HMS.
+4. Verify each service against the registered package on a physical device on a restricted network. Keep its backend route disabled until this succeeds. Unavailable platform provisioning may invoke an installed SDK, an explicit rejection cannot trigger another attempt. No remote code loading or direct device model authorization is supported.
+
+See [Xiaomi](https://dev.mi.com/xiaomihyperos/documentation/detail?pId=1746) and [Huawei](https://developer.huawei.com/consumer/en/codelab/HMSCoreSafetyDetect/).
