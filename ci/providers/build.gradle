@@ -5,8 +5,8 @@ def root = file('../..')
 def artifact = new File(root,'out')
 def generated = new File(artifact,'providers')
 def ids = new groovy.json.JsonSlurper().parse(new File(generated,'assets/providers.json'))
-def manifest = new XmlSlurper(false,false).parse(new File(root,'AndroidManifest.xml'))
-def application = manifest.@'package'.text()
+def sourceManifest = new XmlSlurper(false,false).parse(new File(root,'AndroidManifest.xml'))
+def application = sourceManifest.@'package'.text()
 android {
     namespace application
     compileSdk 35
@@ -14,8 +14,8 @@ android {
         applicationId application
         minSdk 28
         targetSdk 35
-        versionCode Integer.parseInt(manifest.@'android:versionCode'.text())
-        versionName manifest.@'android:versionName'.text()
+        versionCode Integer.parseInt(sourceManifest.@'android:versionCode'.text())
+        versionName sourceManifest.@'android:versionName'.text()
     }
     sourceSets.main {
         manifest.srcFile new File(generated,'AndroidManifest.xml')
