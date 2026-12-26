@@ -76,6 +76,8 @@ final class MediaInbox {
             .setView(field).setNegativeButton(t("取消","Cancel"),null)
             .setPositiveButton(t("验证并保存","Verify and save"),(d,w)->preview(field.getText().toString())).create();
         dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        if (android.os.Build.VERSION.SDK_INT >= 31) dialog.getWindow().setHideOverlayWindows(true);
+        dialog.getWindow().getDecorView().setFilterTouchesWhenObscured(true);
         dialog.show();
     }
     private void preview(String code){

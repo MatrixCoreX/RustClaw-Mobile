@@ -7,7 +7,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import org.json.JSONTokener;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -57,24 +59,34 @@ final class Updates {
     }
 
     static Asset parse(JSONObject release, String name) throws JSONException {
+        if (!(release.opt("tag_name") instanceof String)) throw new JSONException("Invalid tag");
         String tag = release.getString("tag_name");
         if (!Boolean.FALSE.equals(release.opt("draft")) || !Boolean.FALSE.equals(release.opt("prerelease"))
             || !tag.startsWith("v") || !valid(tag.substring(1))) throw new JSONException("Invalid release");
         String version = tag.substring(1);
         JSONArray assets = release.getJSONArray("assets");
+        if (assets.length() > 128) throw new JSONException("Too many release files");
+        String filename = name + "-" + version + ".apk";
         Asset apk = null;
         boolean sums = false;
         for (int i = 0; i < assets.length(); ++i) {
             JSONObject item = assets.getJSONObject(i);
-            if (!"uploaded".equals(item.optString("state")) || item.optLong("size") <= 0) continue;
-            if ((name + "-" + version + ".apk").equals(item.optString("name"))) {
-                String digest = item.optString("digest");
-                long size = item.getLong("size");
-                if (apk != null || !digest.matches("sha256:[0-9a-f]{64}") || size > 512L * 1024 * 1024)
+            Object file = item.opt("name");
+            if (!filename.equals(file) && !"SHA256SUMS".equals(file)) continue;
+            Object bytes = item.opt("size");
+            if (!"uploaded".equals(item.opt("state")) || !(bytes instanceof Integer || bytes instanceof Long))
+                throw new JSONException("Invalid release file");
+            long size = ((Number)bytes).longValue();
+            if (size <= 0 || size > 512L * 1024 * 1024) throw new JSONException("Invalid file size");
+            if (filename.equals(file)) {
+                Object digest = item.opt("digest");
+                if (apk != null || !(digest instanceof String) || !((String)digest).matches("sha256:[0-9a-f]{64}"))
                     throw new JSONException("Invalid APK metadata");
-                apk = new Asset(version, size, digest.substring(7));
+                apk = new Asset(version, size, ((String)digest).substring(7));
+            } else {
+                if (sums) throw new JSONException("Duplicate checksum file");
+                sums = true;
             }
-            sums |= "SHA256SUMS".equals(item.optString("name"));
         }
         if (apk == null || !sums) throw new JSONException("Release files incomplete");
         return apk;
@@ -111,6 +123,24 @@ final class Updates {
         }
     }
 
+    static Asset decode(byte[] bytes, String name) throws IOException, JSONException {
+        String text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+        if (text.indexOf(0) >= 0) throw new JSONException("Invalid release document");
+        JSONTokener json = new JSONTokener(text);
+        JSONObject release = new JSONObject(json);
+        if (json.nextClean() != 0) throw new JSONException("Trailing data");
+        return parse(release, name);
+    }
+
+    // Only a locally verified, signed APK establishes a floor. Untrusted metadata
+    // alone must never be able to pin an impossible future version.
+    static Asset accept(Asset next, String verifiedVersion, String verifiedDigest) throws JSONException {
+        if (newer(verifiedVersion, next.version)
+            || (verifiedVersion.equals(next.version) && !verifiedDigest.equals(next.digest)))
+            throw new JSONException("Conflicting release");
+        return next;
+    }
+
     private static Asset fetch(URL url, String name) throws IOException, JSONException {
         HttpURLConnection connection = (HttpURLConnection)url.openConnection();
         connection.setInstanceFollowRedirects(false);
@@ -129,7 +159,7 @@ final class Updates {
                     if (bytes.size() + count > 256 * 1024) throw new IOException("Response too large");
                     bytes.write(buffer, 0, count);
                 }
-                return parse(new JSONObject(new String(bytes.toByteArray(), StandardCharsets.UTF_8)), name);
+                return decode(bytes.toByteArray(), name);
             }
         } finally {
             connection.disconnect();
@@ -157,9 +187,11 @@ final class Updates {
                 && !recent(now, prefs.getLong("checked", 0), prefs.getBoolean("failed", false) ? RETRY : DAY))) {
             SharedPreferences.Editor edit = prefs.edit().putLong("checked", now);
             try {
-                Release found = lookup(useSite -> fetch(new URL(useSite
+                String verifiedVersion = prefs.getString("verifiedVersion", "");
+                String verifiedDigest = prefs.getString("verifiedDigest", "");
+                Release found = lookup(useSite -> accept(fetch(new URL(useSite
                     ? site + "latest.json"
-                    : "https://api.github.com/repos/" + repo + "/releases/latest"), name));
+                    : "https://api.github.com/repos/" + repo + "/releases/latest"), name), verifiedVersion, verifiedDigest));
                 edit.putString("latest", found.asset.version).putString("digest", found.asset.digest)
                     .putLong("bytes", found.asset.size).putBoolean("website", found.website).putBoolean("failed", false);
             } catch (IOException | JSONException e) {

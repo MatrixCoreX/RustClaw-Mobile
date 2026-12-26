@@ -22,6 +22,37 @@ public final class UpdateTest {
     public static void main(String[] args) throws Exception {
         check(Updates.parse(fixture(), "example").version.equals("1.10.0"));
         JSONObject fixtureData = fixture();
+        byte[] raw = fixtureData.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        Updates.Asset decoded = Updates.decode(raw, "example");
+        check(decoded.size == 100 && decoded.digest.equals("1".repeat(64)));
+        for (byte suffix : new byte[]{0, 123, (byte)0xff}) {
+            byte[] malformed = java.util.Arrays.copyOf(raw, raw.length + 1);
+            malformed[raw.length] = suffix;
+            try {
+                Updates.decode(malformed, "example");
+                throw new AssertionError("Invalid document accepted");
+            } catch (java.io.IOException | JSONException expected) {}
+        }
+        for (int idx : new int[]{0, 1}) {
+            JSONObject duplicate = fixture();
+            duplicate.getJSONArray("assets").put(fixture().getJSONArray("assets").getJSONObject(idx));
+            reject(duplicate);
+            for (Object size : new Object[]{-1, "100", true, 1.5, Long.MAX_VALUE}) {
+                JSONObject wrong = fixture();
+                wrong.getJSONArray("assets").getJSONObject(idx).put("size", size);
+                reject(wrong);
+            }
+        }
+        check(Updates.accept(decoded, "1.9.0", "") == decoded);
+        check(Updates.accept(decoded, "1.10.0", decoded.digest) == decoded);
+        for (String conflict : new String[]{"1.10.0", "2.0.0"}) {
+            try {
+                Updates.accept(decoded, conflict, "2".repeat(64));
+                throw new AssertionError("Conflicting release accepted");
+            } catch (JSONException expected) {}
+        }
+        check(Updates.lookup(site -> Updates.accept(decoded, "1.10.0",
+            site ? decoded.digest : "2".repeat(64))).website);
         Updates.Release normal=Updates.lookup(site -> {
             check(!site);
             return Updates.parse(fixtureData, "example");

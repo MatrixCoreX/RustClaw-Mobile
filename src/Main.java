@@ -84,6 +84,7 @@ public final class Main extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (android.os.Build.VERSION.SDK_INT >= 31) getWindow().setHideOverlayWindows(true);
         client = new Client(getApplicationContext(), new Vault(this), getPackageName().endsWith(".lab"),
             getApplicationInfo().loadLabel(getPackageManager()).toString());
         wallet = new WalletAccess(this,client);

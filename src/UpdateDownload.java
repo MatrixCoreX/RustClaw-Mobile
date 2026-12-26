@@ -122,7 +122,12 @@ final class UpdateDownload {
                 if (!cached && !part.renameTo(apk)) throw new IOException();
             }
             verify(app, asset, cached);
-            finish(job, "ready");
+            synchronized (UpdateDownload.class) {
+                if (job != generation) return;
+                Updates.cache(app).edit().putString("verifiedVersion", asset.version)
+                    .putString("verifiedDigest", asset.digest).apply();
+                finish(job, "ready");
+            }
         } catch (Exception ex) {
             synchronized (UpdateDownload.class) {
                 if (job != generation) return;
@@ -154,7 +159,10 @@ final class UpdateDownload {
                 fetch(network, target, false, asset, part, job, requireWifi, service);
                 return;
             }
-            if (status != 200 || (c.getContentLengthLong() >= 0 && c.getContentLengthLong() != asset.size))
+            String encoding = c.getContentEncoding();
+            if (status != 200 || (encoding != null && !"identity".equalsIgnoreCase(encoding))
+                    || c.getHeaderField("Content-Range") != null
+                    || (c.getContentLengthLong() >= 0 && c.getContentLengthLong() != asset.size))
                 throw new IOException();
             try (InputStream stream = c.getInputStream(); FileOutputStream output = new FileOutputStream(part)) {
                 UpdateTransfer.copy(stream, output, asset, n -> {
