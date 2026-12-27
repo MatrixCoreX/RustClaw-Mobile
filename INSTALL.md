@@ -14,6 +14,8 @@
 
 **删除聊天消息**　点消息旁的「⋯」，选择「仅删除这条消息」或「删除这轮问答」。也可用输入框下方的「清空本机对话」。删除无法撤回，只影响本机，已下载的文件会保留。
 
+**打开后黑屏或页面未显示**　OPPO、其他 ColorOS 机型和旧版 Android 可直接覆盖安装。若启动页提示无法显示，请点「用兼容显示模式重试」。仍无法打开时，请先在系统更新或手机自带的软件商店更新 Android 系统 WebView 并重启手机。请勿清除应用数据或卸载，以免丢失未备份的钱包。无需打开 USB 调试。
+
 **钱包与奖励账户**　在「资产 → 切换账户 → 导入私钥」输入 K1 私钥。导入后可切回原钱包。在「Bancor → 切换钱包」更换交易钱包时，会清空原金额和报价。切换钱包不改变奖励账户。要更换本机后续奖励的接收账户，请打开「资产 → 奖励 → 芯片换绑」，选择持有私钥的本机钱包，核对两个公钥并通过锁屏验证。原有余额留在原账户。
 
 **备份私钥**　逐个切换到本机钱包，在「账户与备份」验证身份。长按选取文字，或点「复制完整私钥」。窗口将在 60 秒后隐藏。剪贴板可能保留历史记录或同步到其他设备，建议离线手抄。请勿把私钥发给他人或模型。
@@ -60,6 +62,8 @@
 **Phone verification**　No plugin is needed. Some phones require a system network connection to replenish attestation keys. When required by the service, the built-in endpoints receive a hardware certificate chain and a fresh signature. The private key stays on the phone. Checks include the app signer and version, verified boot and certificate validity. Emulators, modified apps, unlocked bootloaders and phones that cannot provide trusted hardware attestation may be ineligible for the model allowance or rewards. Update the official app and system, or use your own model account. Do not relock your bootloader to troubleshoot this.
 
 **On this phone**　See Settings → Reward settings → Verification on this phone. All models can try platform attestation. On supported devices the app can try StrongBox if ordinary provisioning is unavailable. Model names do not determine eligibility.
+
+**Blank screen on startup**　On OPPO, other ColorOS phones or older Android versions, install over the existing app. If the recovery screen appears, choose Retry in compatibility mode. If needed, update Android System WebView through system updates or the built-in app store and restart your phone. Keep the app and its data to protect local wallets. USB debugging is not required.
 
 **Wallets and rewards**　Add a K1 key in Assets → Switch account → Import private key. Switching trading wallets in Bancor clears the amount and quote and keeps the same reward account. Use Assets → Rewards → Relink chip to change the account for future rewards. Verify both public keys and your screen lock. No balances move.
 

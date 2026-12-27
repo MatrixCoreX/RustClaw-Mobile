@@ -35,6 +35,9 @@
   --toast:var(--ink);--toast-ink:var(--bg)
 }
 :root[data-palette=console] :is(header,nav){background:var(--bar);backdrop-filter:blur(24px) saturate(160%)}
+/* Keep older compositors and the software retry path free of backdrop layers. */
+:root.simpleDisplay[data-palette=console] header,:root.simpleDisplay[data-palette=console] nav{background:var(--panel);backdrop-filter:none}
+:root.simpleDisplay[data-palette=console]{background:var(--bg)}
 :root[data-palette=console] header{box-shadow:0 1px 0 var(--border);margin-bottom:8px}
 :root[data-palette=console] :is(.card,.banner,.composer,.bubble){box-shadow:var(--shadow)}
 :root[data-palette=console] .soft{border:1px solid var(--secondary-border)}

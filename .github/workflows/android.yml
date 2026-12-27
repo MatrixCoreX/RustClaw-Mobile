@@ -27,3 +27,30 @@ jobs:
             out/SHA256SUMS
             out/source-commit
             out/compatibility.jar
+
+  webview:
+    if: startsWith(github.ref, 'refs/heads/ci/webview-')
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 35]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Retrieve the APK built from this commit
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name "android-$GITHUB_SHA" --dir out
+          cd out
+          test "$(cat source-commit)" = "$GITHUB_SHA"
+          sha256sum -c SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Verify a clean launch on the stock Android WebView
+        run: bash ci/webview-smoke.sh "${{ matrix.api }}"

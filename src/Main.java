@@ -13,11 +13,16 @@ import org.json.JSONObject;
 public final class Main extends Activity {
     private final ExecutorService pool = Executors.newFixedThreadPool(3);
     private WebView web;
+    private StartupPanel startup;
+    private boolean compatibilityDisplay;
+    private void evaluate(String script){
+        if(web!=null && !isDestroyed())web.evaluateJavascript(script,null);
+    }
     private MeetupArea meetupArea;
     private void areaResult(int id,JSONObject area){
         if(isFinishing() || isDestroyed())return;
         String reply="{\"value\":"+area.toString()+"}";
-        web.evaluateJavascript("receive("+id+","+JSONObject.quote(reply)+")",null);
+        evaluate("receive("+id+","+JSONObject.quote(reply)+")");
     }
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){
         super.onRequestPermissionsResult(request,permissions,grants);
@@ -28,15 +33,16 @@ public final class Main extends Activity {
     private String fileAction;
     private final ExecutorService inference=Executors.newSingleThreadExecutor();
     void addCheckView(WebView check){
+        if(web==null)throw new IllegalStateException();
         android.view.ViewGroup parent=(android.view.ViewGroup)web.getParent();
         parent.addView(check,0,new android.view.ViewGroup.LayoutParams(web.getWidth(),web.getHeight()));
     }
     void checkProgress(String name){
-        if(!isDestroyed())web.evaluateJavascript("if(window.checkProgress)checkProgress("+JSONObject.quote(name)+")",null);
+        evaluate("if(window.checkProgress)checkProgress("+JSONObject.quote(name)+")");
     }
     private void finishFile(int id,String status,String text){
         String json="{\"value\":{\"status\":"+JSONObject.quote(status)+",\"text\":"+JSONObject.quote(text)+"}}";
-        runOnUiThread(()->{if(!isDestroyed())web.evaluateJavascript("receive("+id+","+JSONObject.quote(json)+")",null);});
+        runOnUiThread(()->{evaluate("receive("+id+","+JSONObject.quote(json)+")");});
     }
     private void chooseFile(int id,String action){
         if(!foreground() || fileRequest!=-1){finishFile(id,"cancelled","");return;}
@@ -54,7 +60,7 @@ public final class Main extends Activity {
         try {
             JSONObject result=new JSONObject();
             if (error!=null) result.put("error",error); else result.put("value",value);
-            web.evaluateJavascript("receive("+id+","+JSONObject.quote(result.toString())+")",null);
+            evaluate("receive("+id+","+JSONObject.quote(result.toString())+")");
         } catch (Exception ignored) {}
     }
     @Override protected void onActivityResult(int req,int result,android.content.Intent data) {
@@ -75,10 +81,10 @@ public final class Main extends Activity {
     }
     private Client client;
     private final MediaInbox inbox=new MediaInbox(this);
-    boolean foreground(){return visible && !isFinishing() && !isDestroyed();}
+    boolean foreground(){return visible && web!=null && !isFinishing() && !isDestroyed();}
     void mediaProgress(String site,int index,int total){
-        if(!isDestroyed())web.evaluateJavascript("if(window.mediaProgress)mediaProgress("+
-            JSONObject.quote(site)+","+index+","+total+")",null);
+        evaluate("if(window.mediaProgress)mediaProgress("+
+            JSONObject.quote(site)+","+index+","+total+")");
     }
     private static final String ORIGIN = "https://appassets.androidplatform.net/";
 
@@ -88,13 +94,11 @@ public final class Main extends Activity {
         client = new Client(getApplicationContext(), new Vault(this), getPackageName().endsWith(".lab"),
             getApplicationInfo().loadLabel(getPackageManager()).toString());
         wallet = new WalletAccess(this,client,pool);
-        web = new WebView(this);
         meetupArea=new MeetupArea(this,pool,this::areaResult);
         checks=new CheckSession(this,client);
         android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
-        frame.addView(web);
         setContentView(frame);
-        new Appearance(this).apply(getWindow(), web);
+        new Appearance(this).apply(getWindow(), frame);
         if (android.os.Build.VERSION.SDK_INT >= 35) {
             frame.setOnApplyWindowInsetsListener((v,i) -> {
                 android.graphics.Insets b = i.getInsets(android.view.WindowInsets.Type.systemBars()
@@ -103,6 +107,38 @@ public final class Main extends Activity {
                 return android.view.WindowInsets.CONSUMED;
             });
         }
+        compatibilityDisplay=state!=null && state.getBoolean("compatibilityDisplay");
+        startup=new StartupPanel(this,frame,()->{
+            compatibilityDisplay=true;
+            recreate();
+        });
+        try {
+            web=new WebView(this);
+            if(compatibilityDisplay)web.setLayerType(android.view.View.LAYER_TYPE_SOFTWARE,null);
+            frame.addView(web,0);
+            new Appearance(this).apply(getWindow(),web);
+            loadScreen();
+        } catch(RuntimeException | LinkageError failure) {
+            discardScreen(false);
+            startup.failed(false);
+            return;
+        }
+        if(state==null)inbox.receive(getIntent());
+    }
+    @Override protected void onSaveInstanceState(Bundle state){
+        state.putBoolean("compatibilityDisplay",compatibilityDisplay);
+        super.onSaveInstanceState(state);
+    }
+    private void discardScreen(boolean gone){
+        WebView old=web;
+        web=null;
+        if(old==null)return;
+        if(old.getParent() instanceof android.view.ViewGroup)
+            ((android.view.ViewGroup)old.getParent()).removeView(old);
+        if(!gone)old.removeJavascriptInterface("Host");
+        old.destroy();
+    }
+    private void loadScreen(){
         web.setFilterTouchesWhenObscured(true);
         web.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         WebSettings settings = web.getSettings();
@@ -113,6 +149,22 @@ public final class Main extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         web.setWebViewClient(new WebViewClient() {
+            @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail) {
+                if(view!=web)return true;
+                discardScreen(true);
+                wallet.invalidate();
+                checks.stop();
+                meetupArea.cancel();
+                startup.failed(true);
+                return true;
+            }
+            @Override public void onPageFinished(WebView view,String url) {
+                if(view!=web || !(ORIGIN+"index.html").equals(url))return;
+                // A syntax error can prevent execution of even the first line of the bundle.
+                view.evaluateJavascript("typeof window.receive==='function'",result->{
+                    if(view==web && "false".equals(result))startup.failed(false);
+                });
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 String u = r.getUrl().toString();
@@ -128,7 +180,6 @@ public final class Main extends Activity {
         });
         web.addJavascriptInterface(new Bridge(), "Host");
         web.loadUrl(ORIGIN + "index.html");
-        if(state==null)inbox.receive(getIntent());
     }
     @Override protected void onNewIntent(android.content.Intent intent){
         super.onNewIntent(intent);
@@ -142,8 +193,9 @@ public final class Main extends Activity {
 
     @Override public void onConfigurationChanged(android.content.res.Configuration config) {
         super.onConfigurationChanged(config);
+        if(web==null)return;
         new Appearance(this).apply(getWindow(), web);
-        web.evaluateJavascript("if(window.refreshAppearance)refreshAppearance()",null);
+        evaluate("if(window.refreshAppearance)refreshAppearance()");
     }
 
     private final class Bridge {
@@ -153,16 +205,35 @@ public final class Main extends Activity {
         @JavascriptInterface public void receiveMedia() {
             runOnUiThread(()->{if(foreground())inbox.paste();});
         }
-        @JavascriptInterface public void mediaReady(){runOnUiThread(inbox::ready);}
+        @JavascriptInterface public void startupFailed(){runOnUiThread(()->startup.failed(false));}
+        @JavascriptInterface public void mediaReady(){
+            runOnUiThread(()->{
+                WebView current=web;
+                if(current==null || isDestroyed())return;
+                try {
+                    current.postVisualStateCallback(1,new WebView.VisualStateCallback(){
+                        @Override public void onComplete(long id){
+                            if(current!=web || isDestroyed())return;
+                            startup.rendered();
+                            inbox.ready();
+                        }
+                    });
+                } catch(RuntimeException | LinkageError unsupported){
+                    // A vendor WebView can implement JavaScript but omit visual state callbacks.
+                    startup.rendered();
+                    inbox.ready();
+                }
+            });
+        }
         @JavascriptInterface public void stopAdminMedia(){runOnUiThread(inbox::stop);}
         @JavascriptInterface public void cancelMeetupArea(){runOnUiThread(meetupArea::cancel);}
         @JavascriptInterface public void stopCheck(){checks.stop();}
         @JavascriptInterface public String appearance() throws org.json.JSONException {
-            return new Appearance(Main.this).json();
+            return new Appearance(Main.this).json(compatibilityDisplay);
         }
         @JavascriptInterface public void setAppearance(String palette, String mode) {
             if (Appearance.save(Main.this, palette, mode)) runOnUiThread(() -> {
-                if (!isDestroyed()) new Appearance(Main.this).apply(getWindow(), web);
+                if (web!=null && !isDestroyed()) new Appearance(Main.this).apply(getWindow(), web);
             });
         }
         @JavascriptInterface public void request(int id, String op, String raw) {
@@ -216,7 +287,7 @@ public final class Main extends Activity {
                     catch (Exception ignored) { return; }
                 }
                 String js = "receive(" + id + "," + JSONObject.quote(reply.toString()) + ")";
-                runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript(js, null); });
+                runOnUiThread(() -> { evaluate(js); });
             });
         }
         @JavascriptInterface public void openRelease() { openUpdatePage(false); }
@@ -249,6 +320,7 @@ public final class Main extends Activity {
         }
     }
     @Override public void onBackPressed() {
+        if(web==null || startup.showingHelp()){finish();return;}
         web.evaluateJavascript("typeof handleBack==='function' && handleBack()", result -> {
             if (!"true".equals(result)) moveTaskToBack(true);
         });
@@ -257,13 +329,14 @@ public final class Main extends Activity {
     @Override protected void onResume() {
         visible=true;
         super.onResume();
+        if(web==null)return;
         wallet.resume();
         meetupArea.resume();
         inbox.startPending();
         // Some devices keep the WebView alive while the user changes the system language.
-        web.evaluateJavascript("if(window.refreshSystemLanguage)refreshSystemLanguage("
+        evaluate("if(window.refreshSystemLanguage)refreshSystemLanguage("
             + JSONObject.quote(UiText.language(this)) + ");if(window.resumeAssets)resumeAssets();"
-            + "if(window.resumeUpdates)resumeUpdates()",null);
+            + "if(window.resumeUpdates)resumeUpdates()");
         if (Pulse.active) return;
         // A package update stops services. Only resume a previously opted-in account.
         pool.execute(() -> {
@@ -283,7 +356,7 @@ public final class Main extends Activity {
         visible=false;
         wallet.pause();
         meetupArea.pause();
-        web.evaluateJavascript("if(window.lockPrivate)lockPrivate()", null);
+        evaluate("if(window.lockPrivate)lockPrivate()");
         super.onPause();
     }
     @Override protected void onStop(){
@@ -300,8 +373,8 @@ public final class Main extends Activity {
         inbox.stop();
         client.stopLocalDownload();
         pool.shutdownNow();
-        web.removeJavascriptInterface("Host");
-        web.destroy();
+        startup.dispose();
+        discardScreen(false);
         super.onDestroy();
     }
 }

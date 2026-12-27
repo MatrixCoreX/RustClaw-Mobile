@@ -31,8 +31,8 @@ final class Appearance {
         return true;
     }
 
-    String json() throws org.json.JSONException {
-        return new JSONObject().put("palette", palette).put("mode", mode).put("dark", dark).toString();
+    String json(boolean compatibilityDisplay) throws org.json.JSONException {
+        return new JSONObject().put("palette", palette).put("mode", mode).put("dark", dark).put("simpleDisplay",compatibilityDisplay).toString();
     }
 
     @SuppressWarnings("deprecation")

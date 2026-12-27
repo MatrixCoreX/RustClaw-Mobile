@@ -1080,6 +1080,7 @@ window.refreshAppearance=()=>{
   const {palette,mode,dark}=appearance
   const root=document.documentElement
   root.dataset.palette=palette
+  root.classList.toggle('simpleDisplay',!!appearance.simpleDisplay || !window.CSS || !CSS.supports('height','100dvh'))
   root.dataset.theme=dark?'dark':'light'
   for(const button of appearanceButtons){
     const selected=button.dataset.palette===palette || button.dataset.mode===mode

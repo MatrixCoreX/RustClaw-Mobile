@@ -46,6 +46,15 @@ final class DeviceChecks {
                 host.addCheckView(w);
                 w.setWebViewClient(new WebViewClient(){
                     boolean called;
+                    @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail){
+                        done.completeExceptionally(new IOException());
+                        if(slot[0]==view){
+                            slot[0]=null;
+                            if(view.getParent() instanceof ViewGroup)((ViewGroup)view.getParent()).removeView(view);
+                            view.destroy();
+                        }
+                        return true;
+                    }
                     @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
                     @Override public void onPageFinished(WebView v,String url){
                         if(called||done.isDone())return;
