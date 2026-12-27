@@ -38,6 +38,7 @@ public class WorkTest {
                 WorkProtocol.hash(job.getString("lease_token"))))throw new AssertionError();
             var renew=frame.getJSONObject("renew");
             if(media.read(renew,renew.getString("task_id"),false,2000)!=null)throw new AssertionError();
+            rejected(()->WorkProtocol.report(job,null,103,new JSONObject().put("other",1)));
             var result=WorkProtocol.report(job,null,103,new JSONObject().put("saved",1).put("received",12));
             if(result.toString().contains(post)||result.toString().contains("https"))throw new AssertionError();
             var ack=frame.getJSONObject("report");

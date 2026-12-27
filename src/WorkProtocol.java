@@ -109,11 +109,8 @@ final class WorkProtocol {
     static JSONObject report(JSONObject job,String failure,long elapsed,JSONObject metrics)throws Exception{
         for(Iterator<String> it=metrics.keys();it.hasNext();){
             String key=it.next();
-            this(key,device,arch,false);
-    }
-    WorkProtocol(String key,String device,String arch,boolean mediaOnly)throws Exception{
-        this.mediaOnly=mediaOnly;
-        require(key.matches("[a-z_]{1,35}") && metrics.get(key) instanceof Number);
+            require(key.matches("[a-z_]{1,35}") && metrics.get(key) instanceof Number);
+            if(job.has("post"))require("saved".equals(key) || "received".equals(key));
         }
         JSONObject result=new JSONObject().put("status",failure==null?"success":"failed")
             .put("exit_code",failure==null?0:1).put("duration_ms",elapsed)
