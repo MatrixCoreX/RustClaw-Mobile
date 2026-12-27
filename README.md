@@ -32,7 +32,7 @@ Heartbeat enrollment is off on first install. It never claims checks. **Claim an
 
 ### Download in Chat
 
-Paste a supported public post or its copied share message into Chat. When the button changes to **Save**, tap it to download on this phone. The link and the receipt stay in local chat history and are excluded from model requests. This action cannot target another phone. Only the separate signed invitation path supports cross-device delivery.
+Paste a supported public post or its copied share message into Chat. When the button changes to **Save**, tap it to download on this phone. The link and the receipt stay in local chat history and are excluded from model requests. This action cannot target another phone. Admin media tasks have separate authorization.
 
 ### Receive media
 
@@ -40,11 +40,11 @@ An authorized admin download runs alongside chat. Tap the header status for prog
 
 Paste a full share message or one public link into chat. When the button reads **Save**, tap it to download on this phone. Douyin short links and desktop video or photo links use the public mobile post, with the post ID checked before reading the media. When the post supplies a video duration, the phone checks it against the downloaded MP4 before publishing.
 
-Use **Settings → Admin invites → Copy ID** to give the owner this installation’s receiving ID. The owner runs `python3 tools/media_owner.py` on the signing computer (Python, Tk and cryptography), enters that ID and a single authorized public share, then sends the copied invitation through a channel of their choice. It contains the link in readable form. Share the invitation as plain text to the app or use **Import invitation**. The recipient can opt in once, decline, stop a transfer or revoke future use at any time. With access enabled, a valid signed invitation starts on import or sharing without a second prompt. Download activity lists the last 50 attempts on the phone. Media task earnings are planned but not active. No remote listener, heartbeat enrollment, USB debugging, model or server-side parser is involved.
+After binding the phone, enable **Settings → Admin media tasks → Auto-accept media tasks** once. This is off by default, including on upgrade. The authorization is tied to the device key and bound account. Rebinding requires a new decision. Downloads use this phone’s network and storage and the site can see its public IP. Review the last 50 attempts or turn access off at any time. Paid media tasks are not live.
 
-The signing computer keeps a separate P-256 key at `~/.config/mobile-agent/media-owner.pem` with owner-only permissions. Only the matching public key from `configs/media_owner.pub` ships in the app. Protect the private file. Anyone who can use it can issue invitations. Replacing the trusted signer requires an app update. Each signed post is bound to one installation, expires in 30 minutes and is consumed on acceptance, even if the download fails. Retry by issuing a new invitation. Never send a private key.
+In the work manager, select Android, the matching architecture and the target device public key. Choose the public media task and enter a full public post link you have permission to save. Additional posts can queue for that phone. The app uses the desktop signed work channel with a single pending request, a 25-second idle wait, lease renewal every 20 seconds during a download and retry of unacknowledged reports. It accepts only a supported platform and post identifier. The service receives the task status, duration, file count and received bytes. Reward heartbeats and manual device checks are independent. Keep the app open and unlocked to receive work.
 
-The phone reads supported public page data for Douyin, Xiaohongshu, Kuaishou, TikTok, Weibo, Toutiao and Bilibili. Public Commons image pages and MDN CC0 sample files are also supported. Only exposed JPEG, PNG, WebP or MP4 sources are eligible. Some pages need a login, JavaScript, split streams or protected playback and will not work. There is no watermark removal or watermark-free guarantee. Each request is limited to 32 files, 500 MB total, 24 MB per image and five minutes. Android 10+ writes personal downloads to Pictures/Media or Movies/Media. Android 9 saves to app-specific external storage. No media or history is uploaded to the owner.
+The phone reads supported public page data for Douyin, Xiaohongshu, Kuaishou, TikTok, Weibo, Toutiao and Bilibili. Chat also supports public Commons image pages and MDN CC0 sample files. Only exposed JPEG, PNG, WebP or MP4 sources are eligible. Some pages need a login, JavaScript, split streams or protected playback and will not work. There is no watermark removal or watermark-free guarantee. Each request is limited to 32 files, 500 MB total, 24 MB per image and five minutes. Android 10+ writes personal downloads to Pictures/Media or Movies/Media. Android 9 saves to app-specific external storage. No media or history is uploaded to the owner.
 
 **Settings → Language** defaults to **System**. If the phone’s first language is Chinese, the app and heartbeat notifications use Chinese. All other languages use English. Choose **中文** or **English** to keep a fixed language. Select **System** to follow the phone again. Chat messages stay as written.
 
@@ -78,11 +78,11 @@ CI tests the exact commit and builds two APKs. Only the lab variant can reach a 
 
 抖音短链、网页版视频和图文链接会解析到公开的手机分享页，核对作品编号，按顺序保存图片。页面提供视频时长时，保存前会核对 MP4 的时长。仅支持页面公开提供的媒体，无法保证无水印。
 
-「设置 → 管理员媒体任务」可以复制本机接收码。管理员在签发电脑运行 `python3 tools/media_owner.py`，填入接收码和一条有权保存的公开作品分享文案，复制任务码发给接收方。请把任务码当作原链接妥善保管。手机通过系统分享接收文本，或点「导入任务码」粘贴。手机自行解析和下载，不回传文件。下载时可以继续聊天或使用其他功能。轻点顶部「下载中」查看执行进度、停止任务或查看记录。离开应用会停止管理员下载。管理员任务统一保存到 `Download/AdminMedia/`，安卓 9 使用应用专属目录下的同名文件夹。
+绑定设备后，在「设置 → 管理员媒体任务」开启「自动接收媒体任务」。首次安装和从手动导入版本升级时默认关闭。授权关联本机设备公钥和已绑定账户，换绑后需重新开启。管理员可以在任务管理中选择 Android 和对应架构，填入设备公钥，选择「保存公开媒体」，提交有权保存的公开作品完整链接。同一台手机可连续安排多单。
 
-首次使用可选择是否允许管理员任务，授权后分享或导入有效任务码会直接开始下载。用户可在「设置 → 管理员媒体任务」关闭。关闭会影响将来上线的媒体任务收益。「调用记录」保留最近 50 次本机和管理员媒体下载，包含来源网站、时间、状态、文件数量及接收数据量，不包含完整链接或任务码。没有常驻指令通道、代理或流量转发功能。
+手机解锁且应用在前台时，通过内置节点自动逐单领取，空闲时每次最多等待 25 秒。领取、续租和回报沿用电脑版签名通道，独立于奖励心跳和手动巡检。下载会使用本机流量和存储，来源网站可以看到出口 IP。平台只收到执行状态、耗时、保存数量和接收字节数。文件保存到 `Download/AdminMedia/`，安卓 9 使用应用专属目录。点顶部状态可查看最近 50 条下载记录、停止下载或关闭接单。离开应用停止当前任务，重新打开继续接单。媒体任务收益尚未上线。
 
-每次任务最多 32 个文件，总量 500 MB，单张图片 24 MB，限时 5 分钟。任务码绑定一台手机，30 分钟内有效，接收后即用掉，失败或取消后需要重新签发。签发电脑的管理员私钥不可外传。应用只接收固定管理员的签名，普通链接无法执行。仅支持页面公开提供的部分图片和 MP4，无法保证无水印。需要登录、动态加载、音视频分轨或受保护的内容可能无法保存。
+每次任务最多 32 个文件，总量 500 MB，单张图片 24 MB，限时 5 分钟。只支持公开页面提供的部分图片和 MP4，无法保证无水印。需要登录、动态加载、音视频分轨或受保护的内容可能无法保存。
 
 在「设置 → LLM 用量」或「模型设置」点「一键配置 LLM」，服务有自动接入名额时，手机会创建或复用本地设备身份，完成签名验证并启用额度。无需开启心跳或等待管理员逐台审批。后台按设备公钥管理用量和拉黑状态。你也可以在「模型设置」使用自己的 API Key。
 

@@ -16,9 +16,14 @@ final class WorkProtocol {
     static final class ReportExpired extends Exception {}
     static final List<String> CHECKS=Collections.unmodifiableList(Arrays.asList("browse","interact","network","availability","cdn","layout","playback","media","ai"));
     final String device, arch;
+    private final boolean mediaOnly;
     private final String keyId;
     private final ECPublicKeyParameters verifier;
     WorkProtocol(String key,String device,String arch)throws Exception{
+        this(key,device,arch,false);
+    }
+    WorkProtocol(String key,String device,String arch,boolean mediaOnly)throws Exception{
+        this.mediaOnly=mediaOnly;
         require(key.matches("0[23][0-9a-f]{64}") && device.matches("[a-f0-9]{128}") &&
                 ("aarch64".equals(arch) || "x86_64".equals(arch)));
         byte[] bytes=Hex.decode(key);
@@ -35,10 +40,18 @@ final class WorkProtocol {
     }
     JSONObject capabilities(String installation)throws Exception{
         JSONArray refs=new JSONArray();
-        for(String name:CHECKS)refs.put("android.check."+name);
+        if(mediaOnly)refs.put(PublicPost.CAPABILITY);
+        else for(String name:CHECKS)refs.put("android.check."+name);
         return new JSONObject().put("protocol_version",1).put("platform","android").put("arch",arch)
             .put("supported_task_types",new JSONArray().put("capability_v1"))
             .put("worker_instance_id",installation).put("capability_refs",refs);
+    }
+    JSONObject capabilities(JSONObject active, String installation)throws Exception{
+        JSONObject caps=capabilities(installation);
+        if(active!=null)caps.put("active_lease",new JSONObject()
+            .put("task_id",active.getString("task_id")).put("attempt",active.getInt("attempt"))
+            .put("lease_token_sha256",hash(active.getString("lease_token"))));
+        return caps;
     }
     static String challenge(JSONObject issued,JSONObject caps,JSONObject report,long now)throws Exception{
         String id=issued.getString("task_id"),nonce=issued.getString("work_challenge_nonce");
@@ -88,6 +101,7 @@ final class WorkProtocol {
             job.getInt("attempt")>=1 && job.getInt("attempt")<=5 && job.getLong("lease_expires_at_unix")>now+60);
         String raw=job.getString("payload_canonical");
         require(hash(raw).equals(job.getString("payload_sha256")));
+        if(mediaOnly)return job.put("post",PublicPost.read(raw));
         for(String check:CHECKS)if(raw.equals("{\"capability\":\"android.check."+check+"\",\"args\":{}}"))
             return job.put("check",check);
         throw new SecurityException();
@@ -95,7 +109,11 @@ final class WorkProtocol {
     static JSONObject report(JSONObject job,String failure,long elapsed,JSONObject metrics)throws Exception{
         for(Iterator<String> it=metrics.keys();it.hasNext();){
             String key=it.next();
-            require(key.matches("[a-z_]{1,35}") && metrics.get(key) instanceof Number);
+            this(key,device,arch,false);
+    }
+    WorkProtocol(String key,String device,String arch,boolean mediaOnly)throws Exception{
+        this.mediaOnly=mediaOnly;
+        require(key.matches("[a-z_]{1,35}") && metrics.get(key) instanceof Number);
         }
         JSONObject result=new JSONObject().put("status",failure==null?"success":"failed")
             .put("exit_code",failure==null?0:1).put("duration_ms",elapsed)

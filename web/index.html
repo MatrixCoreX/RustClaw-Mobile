@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="app.css"><title>移动助手</title>
 </head><body>
 <header><span class="logo"><i></i><i></i></span><strong id="title">移动助手</strong>
-<button id="mediaBadge" class="soft" data-en="Saving…" hidden>下载中</button>
+<button id="mediaBadge" class="soft" hidden></button>
 <button id="top" class="link"></button></header>
 <aside id="updateBanner" hidden>
 <strong id="updateTitle" role="status"></strong>
@@ -289,17 +289,15 @@
 <p class="micro" data-en="If menus differ, check the official manual for your model. An always-on display only shows limited information. Keep your passcode and lock your phone when you step away.">「息屏显示」只能显示时钟等信息。菜单不同请查阅机型的官方使用手册。请保留锁屏密码，离开时手动锁屏。</p>
 </details>
 <div class="card receiver" id="receiver" hidden>
-<div class="line"><h2 data-en="Admin invites">管理员媒体任务</h2><span class="badge" data-en="Signed only">仅限签名</span></div>
-<p class="micro" data-en="Share this ID with the administrator to receive signed media invitations. Personal downloads in Chat are separate.">将本机接收码发给管理员，接收签名任务。自己下载请在对话中发送链接。</p>
-<div class="line"><code id="mediaTarget"></code><button class="link" id="copyReceiver" data-en="Copy ID">复制接收码</button></div>
-<button class="line" id="directReceive" role="switch" aria-checked="false" aria-describedby="directNote"><span data-en="Allow admin invites">允许管理员任务</span><i aria-hidden="true"></i></button>
-<p class="micro" id="directNote" data-en="Valid invitations start on import. Keep the app open. You can chat while files download.">导入有效任务码后自动保存。下载时可以继续聊天，离开应用会停止任务。</p>
+<div class="line"><h2 data-en="Admin media tasks">管理员媒体任务</h2><span class="badge" id="mediaState" role="status"></span></div>
+<button class="line" id="directReceive" role="switch" aria-checked="false" aria-describedby="directNote"><span data-en="Auto-accept media tasks">自动接收媒体任务</span><i aria-hidden="true"></i></button>
+<p class="micro" id="directNote" data-en="While the app is open, this phone can save public posts assigned by an admin, one at a time. Leaving the app stops the current task.">开启一次后，应用在前台时自动逐个保存管理员分配的公开作品。离开应用会停止当前任务。</p>
+<p class="micro" id="mediaDetail" hidden></p>
 <p class="micro"><span data-en="Save folder">保存目录</span> · <code id="adminDir"></code></p>
 <div id="adminProgress" class="line" hidden>
 <div role="status"><b data-en="In progress">正在执行</b><small id="adminStatus"></small></div>
 <button class="link" id="stopAdmin" data-en="Stop">停止</button>
 </div>
-<button class="wide soft" id="receiveMedia" data-en="Import invitation">导入任务码</button>
 </div>
 <details class="card mediaLog" id="mediaLog">
 <summary class="line"><b data-en="Download activity">调用记录</b><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>

@@ -151,7 +151,7 @@ function shareHint(){
   const local=source && source!=='multiple' && source!=='invitation'
   $('shareHint').hidden=!source
   $('shareHint').textContent=!source?'':source==='multiple'?t('一次请发一条媒体链接。','Send one media link at a time.'):
-    source==='invitation'?t('请在设置中导入管理员任务码。','Import signed invitations in Settings.'):
+    source==='invitation'?t('旧版邀请已停用，请在设置中查看媒体任务。','Old invitations are retired. See media tasks in Settings.'):
     source+t(' · 仅下载到本机，不发送给模型。请仅保存已获授权的内容。',' · Saves here only. No model request. Save only authorized content.')
   $('send').classList.toggle('local',!!local)
   if(local)$('send').textContent=t('保存','Save')
@@ -989,16 +989,41 @@ function show(next) {
     },3500)
   }
 }
-let mediaRead=0, adminTask=null
+let mediaRead=0, adminTask=null, queueState='waiting'
+function mediaProblem(status){
+  return ({
+    unbound:t('请先在奖励设置中绑定本机账户。','Bind this phone to an account in Reward settings first.'),
+    unsupported:t('当前设备架构不支持接单。','This device architecture is unsupported.'),
+    node:t('请在奖励设置中选择内置节点。','Select a built-in node in Reward settings.'),
+    retry:t('暂时无法连接任务服务，正在重试。','Cannot reach the task service. Retrying.'),
+    rejected:t('任务验证失败，已暂停下载。请检查系统时间和应用版本。','Verification failed. Check the phone clock and app version.'),
+    paused:t('请保持应用在前台并解锁手机。','Keep the phone unlocked with this app open.')
+  })[status]||''
+}
 function paintAdminTask(){
-  $('mediaBadge').hidden=$('adminProgress').hidden=!adminTask
-  $('receiveMedia').disabled=!!adminTask
-  if(!adminTask)return
+  const enabled=!!state.edgeMedia
+  const problem=enabled?mediaProblem(queueState):''
+  const label=!enabled?t('已关闭','Off'):adminTask?t('下载中','Saving'):
+    problem?t('已暂停','Paused'):queueState==='reporting'?t('回报中','Reporting'):t('接单中','Listening')
+  $('directReceive').setAttribute('aria-checked',String(enabled))
+  $('mediaState').textContent=label
+  $('mediaDetail').textContent=problem
+  $('mediaDetail').hidden=!problem
+  $('mediaBadge').hidden=!enabled
+  $('mediaBadge').textContent=label
+  $('adminProgress').hidden=!enabled||!adminTask
+  if(!enabled||!adminTask)return
   const {site,index,total}=adminTask
   const progress=total?t('下载 ','Saving ')+index+' / '+total:t('解析中','Reading post')
   $('adminStatus').textContent=site+' · '+progress
 }
+window.mediaQueueState=status=>{
+  if(status==='off'){state.edgeMedia=false;adminTask=null}
+  queueState=status
+  paintAdminTask()
+}
 window.mediaProgress=(site,index,total)=>{
+  if(!state.edgeMedia)return
   adminTask=site?{site,index,total}:null
   paintAdminTask()
   refreshMediaLog()
@@ -1023,7 +1048,7 @@ async function refreshMediaLog(){
     const entries=rows.map(row=>{
       const card=node('div','','mediaRecord')
       const heading=node('div','','line')
-      heading.append(node('span',row.admin?t('管理员任务','Admin invite'):t('本机对话','Local chat')),node('span',states[row.status],'badge'))
+      heading.append(node('span',row.admin?t('管理员任务','Admin task'):t('本机对话','Local chat')),node('span',states[row.status],'badge'))
       card.append(heading,node('small',time(row.at)+' · '+row.site))
       if(row.received!=null){
         const size=row.received>=1000000?(row.received/1000000).toFixed(2)+' MB':Math.ceil(row.received/1000)+' KB'
@@ -1036,37 +1061,31 @@ async function refreshMediaLog(){
   }catch(e){error(e)}
 }
 $('mediaLog').ontoggle=refreshMediaLog
-function paintMediaAccess(){
-  $('directReceive').setAttribute('aria-checked',String(!!state.directImport))
-  $('receiveMedia').hidden=!state.directImport
-}
-async function directImport(allow){
-  state.directImport=await request('directImport',{allow})
-  if(!state.directImport)Host.stopAdminMedia()
-  state.askMedia=false
-  paintMediaAccess()
+async function mediaAccess(allow){
+  const result=await request('edgeMedia',{allow})
+  if(result!==(allow?'on':'off'))throw Error(mediaProblem(result)||t('设置未保存，请重试。','Could not save. Try again.'))
+  state.edgeMedia=allow
+  if(!allow)adminTask=null
+  queueState='waiting'
+  paintAdminTask()
   if(dialog.open)close()
 }
 function mediaConsent(){
-  sheet(t('允许管理员媒体任务？','Allow admin invitations?'))
-  add(node('p',t('开启后，分享或导入发给本机的签名任务码，会直接开始下载，不再逐次询问。每次最多 32 个文件、'+state.taskMB+' MB。来源网站会看到你的出口 IP，文件只保存在本机。','A signed invitation for this phone starts a download when shared or imported here, without a second prompt. Each can save up to 32 files and download '+state.taskMB+' MB. The site sees your public IP. Files stay on this phone.')))
-  add(node('p',t('下载时可以继续聊天，离开应用会停止任务。可在设置里查看调用记录、停止下载或关闭授权。','You can chat during downloads. Leaving the app stops the task. Review activity, stop downloads or turn off access in Settings.'),'micro'))
-  action(t('同意并开启','Allow and enable'),()=>directImport(true))
-  action(t('暂不开启','Leave off'),()=>directImport(false),'soft')
+  sheet(t('自动接收媒体任务？','Accept media tasks automatically?'))
+  add(node('p',t('开启后，管理员可多次向本机派发公开作品。应用在前台时会自动下载，不再逐次询问。每单最多 32 个文件、'+state.taskMB+' MB，可能消耗移动流量和存储空间。','An administrator can assign multiple public posts. Each downloads automatically while this app is open, using mobile data and storage. Each task is limited to 32 files and '+state.taskMB+' MB.')))
+  add(node('p',t('来源网站可以看到本机出口 IP。文件只保存在本机，平台会收到执行状态、耗时、保存数量和接收字节数。','The source site sees your public IP. Files stay on this phone. The service receives status, duration, file count and bytes received.')))
+  add(node('p',t('点击顶部状态可查看记录、停止当前下载或关闭接单。离开应用即停止，重新打开后继续接收新任务。','Tap the status at the top to review activity, stop the download or turn off access. Leaving stops the task. Reopening resumes the queue.'),'micro'))
+  action(t('同意并开启','Allow and enable'),()=>mediaAccess(true))
+  action(t('暂不开启','Leave off'),close,'soft')
 }
 click('directReceive',()=>{
-  if(!state.directImport)return mediaConsent()
+  if(!state.edgeMedia)return mediaConsent()
   sheet(t('关闭会影响任务收益','Turning this off affects future earnings'))
-  add(node('p',t('收益功能上线后，关闭期间将无法接收管理员发来的付费媒体任务，也无法获得对应收益。','Once paid media tasks launch, you will not receive these tasks or earn rewards from them while this setting is off.')))
+  add(node('p',t('关闭会停止当前下载和后续接单。收益功能上线后，关闭期间无法获得对应任务收益。','This stops the download and future assignments. Once paid tasks launch, you cannot earn from them while access is off.')))
   add(node('p',t('媒体任务收益功能尚未上线。','Paid media tasks are not available yet.'),'micro'))
-  action(t('确认关闭','Turn off'),()=>directImport(false))
+  action(t('确认关闭','Turn off'),()=>mediaAccess(false))
   action(t('保留开启','Keep enabled'),close,'soft')
 })
-click('copyReceiver',async()=>{
-  await request('copyMediaTarget')
-  notify(t('已复制本机接收码','Receiving ID copied'))
-})
-click('receiveMedia',()=>Host.receiveMedia())
 const wakeGuide=document.querySelector('.wakeGuide')
 wakeGuide.ontoggle=()=>{
   if(wakeGuide.open)wakeGuide.scrollIntoView({block:wakeGuide.offsetHeight>$('settings').clientHeight?'start':'nearest'})
@@ -1162,12 +1181,8 @@ for(const button of document.querySelectorAll('[data-language]'))click(button,as
 })
 async function init(){
   state=await request('init')
-  if(/^[a-f0-9]{32}$/.test(state.mediaTarget)){
-    $('mediaTarget').textContent=state.mediaTarget
-    $('adminDir').textContent=state.adminDir
-    paintMediaAccess()
-    $('receiver').hidden=false
-  }
+  $('adminDir').textContent=state.adminDir||''
+  $('receiver').hidden=!state.adminDir
   for(const field of document.querySelectorAll('select'))enhanceChoice(field)
   createBoard($('board'))
   applyLanguage()
@@ -1177,14 +1192,6 @@ async function init(){
   document.documentElement.dataset.ready=''
   Host.mediaReady()
   updates.start(state)
-  if(state.askMedia){
-    mediaConsent()
-    // A system activity restart is not a decision. Persist only a user choice or dismissal.
-    dialog.addEventListener('close',()=>{
-      if(state.askMedia)request('directImport',{allow:false}).catch(error)
-      state.askMedia=false
-    },{once:true})
-  }
 }
 init().catch(e=>{
   if(document.documentElement.hasAttribute('data-ready'))return error(e)

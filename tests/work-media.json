@@ -1,0 +1,79 @@
+{
+  "key": "03955bf7d300ccc0b1b38bd962147926b1b1e2a0c45bc44ed3df410835f5a0233e",
+  "frames": [
+    {
+      "claim": {
+        "task_id": "nni-work-poll-6416f1c49de1ed3533f42b2cb6139d84",
+        "work_control": {
+          "schema_version": 2,
+          "algorithm": "secp256k1-sha256",
+          "signing_key_id": "a517fc92293a44e26c6745562a831ce3a0896f18322aa31b2d91e06d4cf1f0c9",
+          "payload_canonical": "{\"schema_version\":2,\"heartbeat_task_id\":\"nni-work-poll-6416f1c49de1ed3533f42b2cb6139d84\",\"device_pubkey\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"work_report_status\":\"none\",\"work_report_error_code\":null,\"work_poll_status\":\"leased\",\"work_poll_error_code\":null,\"work_assignment\":{\"schema_version\":2,\"algorithm\":\"secp256k1-sha256\",\"signing_key_id\":\"a517fc92293a44e26c6745562a831ce3a0896f18322aa31b2d91e06d4cf1f0c9\",\"payload_canonical\":\"{\\\"schema_version\\\":2,\\\"heartbeat_task_id\\\":\\\"nni-work-poll-6416f1c49de1ed3533f42b2cb6139d84\\\",\\\"task_id\\\":\\\"nni-work-1856595c51eca9f1e8c4f47882dfb9d5\\\",\\\"task_type\\\":\\\"capability_v1\\\",\\\"target_device_pubkey\\\":\\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\\",\\\"target_platform\\\":\\\"android\\\",\\\"target_arch\\\":\\\"aarch64\\\",\\\"attempt\\\":1,\\\"lease_token\\\":\\\"3a050048f8c27913a006ca99aa11f3e07e6c2ab3d6778d154f6efbe3f961e60b\\\",\\\"lease_expires_at_unix\\\":5600,\\\"payload_canonical\\\":\\\"{\\\\\\\"capability\\\\\\\":\\\\\\\"android.media.save\\\\\\\",\\\\\\\"args\\\\\\\":{\\\\\\\"post\\\\\\\":\\\\\\\"douyin-video:123\\\\\\\"}}\\\",\\\"payload_sha256\\\":\\\"6a12735bed3b3e6bd811dcd90b9a6e6b194a9b7eb31d29eb4a6b539898b14e5e\\\",\\\"issued_at_unix\\\":2000}\",\"signature\":\"57d19197f43e139c7d14335002396209f6317f4c0f2940f4c4fb6ad268a4c646166a5b3c90f7685aab3714f5bd81b08807cc0515fdf9518a45f3827b766b1822\"},\"issued_at_unix\":2000}",
+          "signature": "bc7272f78b2cf497e22c5b43f1938e22c30c1c8497255ddb98982a5f05621efe373d57cedbaba9d3a98508c6ae5c3355db4d33d71d9d2701d4e3a3292394ecda"
+        }
+      },
+      "renew": {
+        "task_id": "nni-work-poll-681ca64e321f5f6704992e33246aae0c",
+        "work_control": {
+          "schema_version": 2,
+          "algorithm": "secp256k1-sha256",
+          "signing_key_id": "a517fc92293a44e26c6745562a831ce3a0896f18322aa31b2d91e06d4cf1f0c9",
+          "payload_canonical": "{\"schema_version\":2,\"heartbeat_task_id\":\"nni-work-poll-681ca64e321f5f6704992e33246aae0c\",\"device_pubkey\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"work_report_status\":\"none\",\"work_report_error_code\":null,\"work_poll_status\":\"idle\",\"work_poll_error_code\":null,\"work_assignment\":null,\"issued_at_unix\":2000}",
+          "signature": "c2b0e580d5b1c4adcb3f664dcb0c81ee127e21326bca710a23d8059befad474e1d15e57ed91f7015d7c5ebb7aea73089ff92e659b7c6afb0b478cab8dad0b1e1"
+        }
+      },
+      "report": {
+        "task_id": "nni-work-poll-2216212af22648e2182213c3c9da11da",
+        "work_control": {
+          "schema_version": 2,
+          "algorithm": "secp256k1-sha256",
+          "signing_key_id": "a517fc92293a44e26c6745562a831ce3a0896f18322aa31b2d91e06d4cf1f0c9",
+          "payload_canonical": "{\"schema_version\":2,\"heartbeat_task_id\":\"nni-work-poll-2216212af22648e2182213c3c9da11da\",\"device_pubkey\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"work_report_status\":\"accepted\",\"work_report_error_code\":null,\"work_poll_status\":\"disabled\",\"work_poll_error_code\":null,\"work_assignment\":null,\"issued_at_unix\":2000}",
+          "signature": "ed66c149148795189d8987ec89678d88138cde0eda2e9fc9df9e42e391e2822609b85d45efd3af0202351475a05e6237539c72a1b8245d9a3cc14364809919e0"
+        }
+      }
+    },
+    {
+      "claim": {
+        "task_id": "nni-work-poll-872d55863d5122d3d240b7e9d7607b7d",
+        "work_control": {
+          "schema_version": 2,
+          "algorithm": "secp256k1-sha256",
+          "signing_key_id": "a517fc92293a44e26c6745562a831ce3a0896f18322aa31b2d91e06d4cf1f0c9",
+          "payload_canonical": "{\"schema_version\":2,\"heartbeat_task_id\":\"nni-work-poll-872d55863d5122d3d240b7e9d7607b7d\",\"device_pubkey\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"work_report_status\":\"none\",\"work_report_error_code\":null,\"work_poll_status\":\"leased\",\"work_poll_error_code\":null,\"work_assignment\":{\"schema_version\":2,\"algorithm\":\"secp256k1-sha256\",\"signing_key_id\":\"a517fc92293a44e26c6745562a831ce3a0896f18322aa31b2d91e06d4cf1f0c9\",\"payload_canonical\":\"{\\\"schema_version\\\":2,\\\"heartbeat_task_id\\\":\\\"nni-work-poll-872d55863d5122d3d240b7e9d7607b7d\\\",\\\"task_id\\\":\\\"nni-work-551e5a045aee50c0b37b49ef627de6c5\\\",\\\"task_type\\\":\\\"capability_v1\\\",\\\"target_device_pubkey\\\":\\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\\",\\\"target_platform\\\":\\\"android\\\",\\\"target_arch\\\":\\\"aarch64\\\",\\\"attempt\\\":1,\\\"lease_token\\\":\\\"f300049b0499eefbacec6089fe8e5f93c371a52daddb521a3539e3cfa3526bb7\\\",\\\"lease_expires_at_unix\\\":5600,\\\"payload_canonical\\\":\\\"{\\\\\\\"capability\\\\\\\":\\\\\\\"android.media.save\\\\\\\",\\\\\\\"args\\\\\\\":{\\\\\\\"post\\\\\\\":\\\\\\\"xhs:0123456789abcdef01234567\\\\\\\"}}\\\",\\\"payload_sha256\\\":\\\"951674465f6e5b45737b15e47654d3719f9f5ca2f5fe47075aa622abd3ff1ad2\\\",\\\"issued_at_unix\\\":2000}\",\"signature\":\"4cf8aac79ee4ac949a78bdc6dab6f9b8b5742e4e3ba818dd2038b71d6845224e3af608d6e0d39d008155d53b49baa65d5a0188a8339e32e288c14783bbea9e28\"},\"issued_at_unix\":2000}",
+          "signature": "f76ccad9b776596eab9d797603243b1eb9624b97c83cc31533f687fec676cd1d47a99a801f214a393c10158d40d034e02e0657c4a0d0ab21361e6ae214af7c1f"
+        }
+      },
+      "renew": {
+        "task_id": "nni-work-poll-90ed65370e6fa33436f8d367018f4d57",
+        "work_control": {
+          "schema_version": 2,
+          "algorithm": "secp256k1-sha256",
+          "signing_key_id": "a517fc92293a44e26c6745562a831ce3a0896f18322aa31b2d91e06d4cf1f0c9",
+          "payload_canonical": "{\"schema_version\":2,\"heartbeat_task_id\":\"nni-work-poll-90ed65370e6fa33436f8d367018f4d57\",\"device_pubkey\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"work_report_status\":\"none\",\"work_report_error_code\":null,\"work_poll_status\":\"idle\",\"work_poll_error_code\":null,\"work_assignment\":null,\"issued_at_unix\":2000}",
+          "signature": "61771c4839d109269528af1f2d33c05826bfaffc2f4746947dc85dcdf088d580515f00fea945fbd3ce53ae4a7e31ed838f5f18b8b88b79c4886361b7a3ab07e9"
+        }
+      },
+      "report": {
+        "task_id": "nni-work-poll-a92c82e79c880b94db96a3293bea7b42",
+        "work_control": {
+          "schema_version": 2,
+          "algorithm": "secp256k1-sha256",
+          "signing_key_id": "a517fc92293a44e26c6745562a831ce3a0896f18322aa31b2d91e06d4cf1f0c9",
+          "payload_canonical": "{\"schema_version\":2,\"heartbeat_task_id\":\"nni-work-poll-a92c82e79c880b94db96a3293bea7b42\",\"device_pubkey\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"work_report_status\":\"accepted\",\"work_report_error_code\":null,\"work_poll_status\":\"disabled\",\"work_poll_error_code\":null,\"work_assignment\":null,\"issued_at_unix\":2000}",
+          "signature": "69db2b1c3acffd753af66255ac7715851c4eb16cec7efa80a44a4bebf2761c206dc573392ef9699c06a8d6cce9f6b0c4aaf0c5c56174625615b175c3fe2f3f3e"
+        }
+      }
+    }
+  ],
+  "idle": {
+    "task_id": "nni-work-poll-df2dc57d21198cda9446cacdce51e667",
+    "work_control": {
+      "schema_version": 2,
+      "algorithm": "secp256k1-sha256",
+      "signing_key_id": "a517fc92293a44e26c6745562a831ce3a0896f18322aa31b2d91e06d4cf1f0c9",
+      "payload_canonical": "{\"schema_version\":2,\"heartbeat_task_id\":\"nni-work-poll-df2dc57d21198cda9446cacdce51e667\",\"device_pubkey\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"work_report_status\":\"none\",\"work_report_error_code\":null,\"work_poll_status\":\"idle\",\"work_poll_error_code\":null,\"work_assignment\":null,\"issued_at_unix\":2000}",
+      "signature": "896f6727c8d5372a647340ff2c12a54331f7f0dc97f45c6a71dab73b15076f2f6b40edb7fe467620c2e83b985221bc8e29639cf6ef615198cdc39226d82c52ff"
+    }
+  }
+}

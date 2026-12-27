@@ -11,7 +11,7 @@ fi
 mkdir -p out/assets out/classes out/dex out/compiled
 echo "$GITHUB_SHA" >out/source-commit
 cp web/{app.css,index.html,check.html} out/assets/
-cp configs/media_owner.pub configs/work_assignment.pub out/assets/
+cp configs/work_assignment.pub out/assets/
 python3 ci/models.py
 python3 ci/places.py
 node ci/regions.mjs

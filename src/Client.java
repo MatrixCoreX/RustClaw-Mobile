@@ -302,10 +302,6 @@ final class Client {
         case "saveLocal":return saveLocal(data.getString("share"));
         case "stopLocal":stopLocalDownload();return true;
         case "mediaLog":return MediaLog.list(app);
-        case "directImport":
-            if(!app.getSharedPreferences("media_receiver",0).edit()
-                .putBoolean("directImport",data.getBoolean("allow")).commit())throw new IllegalStateException();
-            return MediaInbox.directImport(app);
         case "checkUpdate":
             if (lab) throw new Warning("此操作未开放");
             return Updates.check(app, Updates.product(app), data.optBoolean("manual"));
@@ -320,12 +316,11 @@ final class Client {
         case "init": return new JSONObject().put("name",label).put("language",UiText.language(app))
             .put("version",Updates.installed(app)).put("phoneBrand",android.os.Build.BRAND).put("manufacturer",android.os.Build.MANUFACTURER)
             .put("verification",new DeviceProviders(app).description(app))
-            .put("directImport",MediaInbox.directImport(app))
+            .put("edgeMedia",MediaInbox.enabled(vault))
             .put("taskMB",MediaTask.TASK_MB).put("imageMB",MediaTask.IMAGE_MB)
             .put("adminDir",android.os.Build.VERSION.SDK_INT>=29?MediaTransfer.ADMIN_DIR:
                 "Android/data/"+app.getPackageName()+"/files/"+MediaTransfer.ADMIN_DIR)
-            .put("askMedia",!app.getSharedPreferences("media_receiver",0).contains("directImport"))
-            .put("languageMode",UiText.languageMode(app)).put("mediaTarget",MediaInbox.target(app)).put("settings",publicSettings())
+            .put("languageMode",UiText.languageMode(app)).put("settings",publicSettings())
             .put("history",vault.read("history")).put("address",vault.read("address"))
             .put("wallets",vault.accounts().addresses()).put("hasWallet",vault.hasWallet()).put("watchOnly","1".equals(vault.read("watchOnly")))
             .put("owner",vault.read("owner")).put("pulse",Pulse.status(app,vault)).put("nodes",nodes.list());
@@ -349,12 +344,6 @@ final class Client {
             if(!app.getSharedPreferences("ui",0).edit().putString("language",lang).commit())
                 throw new Warning("无法保存语言设置，请重试");
             return UiText.language(app);
-        case "copyMediaTarget":
-            String target=MediaInbox.target(app);
-            if(target.isEmpty())throw new Warning("无法获取本机标识");
-            app.getSystemService(android.content.ClipboardManager.class)
-                .setPrimaryClip(android.content.ClipData.newPlainText("Receiver",target));
-            return true;
         case "deviceKey": return Identity.existingPublicKey();
         case "copyContact":
             String contact=data.getString("contact");

@@ -39,7 +39,7 @@ launch(){
     sleep 2
     adb shell uiautomator dump /sdcard/startup.xml >/dev/null || continue
     adb exec-out cat /sdcard/startup.xml > "$RUNNER_TEMP/visible.xml"
-    if grep -Fq "package=\"$pkg\"" "$RUNNER_TEMP/visible.xml" && grep -Eq 'Allow admin invitations|Leave off|暂不开启|Bancor|允许管理员媒体任务' "$RUNNER_TEMP/visible.xml";then
+    if grep -Fq "package=\"$pkg\"" "$RUNNER_TEMP/visible.xml" && grep -Eq 'Bancor|Assets|资产' "$RUNNER_TEMP/visible.xml";then
       adb shell pidof "$pkg" >/dev/null
       echo "Android $api rendered application content"
       return

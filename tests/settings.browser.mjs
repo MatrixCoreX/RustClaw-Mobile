@@ -39,8 +39,8 @@ try {
             case 'init':{
               const languageMode=sessionStorage.languageMode || 'system'
               const language=languageMode==='system' ? sessionStorage.phoneLanguage || 'zh' : languageMode
-              value={language,languageMode,version:'1.9.9',taskMB:500,imageMB:24,adminDir:'Download/AdminMedia/',mediaTarget:'f'.repeat(32),nodes,pulse,name:'Mobile',settings:{ready:false},history:'[]',
-                verification:{model:'Test 123',android:'14',box:true},phoneBrand:'Redmi',manufacturer:'Xiaomi',askMedia:sessionStorage.media===undefined,directImport:sessionStorage.media==='true'}
+              value={language,languageMode,version:'1.9.9',taskMB:500,imageMB:24,adminDir:'Download/AdminMedia/',nodes,pulse,name:'Mobile',settings:{ready:false},history:'[]',
+                verification:{model:'Test 123',android:'14',box:true},phoneBrand:'Redmi',manufacturer:'Xiaomi',edgeMedia:sessionStorage.media==='true'}
               break
             }
             case 'checkUpdate':
@@ -84,7 +84,9 @@ try {
               sessionStorage.languageMode=input.language
               value=input.language==='system' ? sessionStorage.phoneLanguage || 'zh' : input.language
               break
-            case 'directImport':sessionStorage.media=String(input.allow);value=input.allow;break
+            case 'edgeMedia':
+              if(window.unbound){value='unbound';break}
+              sessionStorage.media=String(input.allow);value=input.allow?'on':'off';break
             case 'mediaLog':value=[{site:'example.org',at:1893400000,admin:true,status:'saved',saved:1,received:31000},
               {site:'example.org',at:1893300000,admin:false,status:'stopped',saved:0,received:4500}];break
             case 'saveLocal':window.localShare=input;value={status:'saved',total:1,saved:1,gallery:true,bytes:1000};break
@@ -119,14 +121,11 @@ try {
       }
     })
     await page.goto(url)
-    await page.getByText('暂不开启',{exact:true}).waitFor()
-    assert.match(await page.locator('#form').innerText(),/500 MB/)
     await page.locator('#updateBanner').waitFor()
     assert.equal(await page.evaluate(()=>window.manualUpdate),false)
     assert.equal(await page.evaluate(()=>window.releaseOpens),undefined)
-    assert.ok(await page.locator('dialog').isVisible())
-    if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'intro-'+width+'.png')})
-    await page.getByText('暂不开启',{exact:true}).click()
+    assert.ok(await page.locator('dialog').isHidden())
+    assert.ok(await page.locator('#mediaBadge').isHidden())
     await page.locator('nav [data-tab=chat][aria-current=page]').waitFor()
     await page.locator('nav [data-tab=settings]').click()
     const checkHeartbeatOrder=async()=>{
@@ -210,8 +209,7 @@ try {
     assert.equal(await page.locator('#aiText').textContent(),'')
     await page.locator('#localAI > summary').click()
     assert.equal(await page.evaluate(()=>calls.some(op=>['chat','start','bind'].includes(op))),false)
-    assert.equal(await page.locator('#mediaTarget').innerText(),'f'.repeat(32))
-    assert.ok(await page.locator('#receiveMedia').isHidden())
+    assert.equal(await page.locator('#mediaTarget,#copyReceiver,#receiveMedia').count(),0)
     const direct=page.locator('#directReceive')
     assert.equal(await direct.getAttribute('aria-checked'),'false')
     await direct.click()
@@ -219,10 +217,21 @@ try {
     await page.locator('#close').click()
     assert.equal(await direct.getAttribute('aria-checked'),'false')
     await direct.click()
+    assert.match(await page.locator('#form').innerText(),/500 MB/)
+    assert.match(await page.locator('#form').innerText(),/移动流量/)
+    await page.evaluate(()=>window.unbound=true)
+    await page.getByText('同意并开启',{exact:true}).click()
+    await page.locator('#error').getByText(/绑定本机账户/).waitFor()
+    assert.equal(await direct.getAttribute('aria-checked'),'false')
+    await page.evaluate(()=>window.unbound=false)
     await page.getByText('同意并开启',{exact:true}).click()
     await page.locator('#directReceive[aria-checked=true]').waitFor()
     await reopen('zh')
-    assert.equal(await page.locator('#receiveMedia').innerText(),'导入任务码')
+    assert.equal(await direct.getAttribute('aria-checked'),'true')
+    assert.equal(await page.locator('#mediaBadge').innerText(),'接单中')
+    await page.evaluate(()=>window.mediaQueueState('retry'))
+    assert.match(await page.locator('#mediaDetail').innerText(),/重试/)
+    await page.evaluate(()=>window.mediaQueueState('waiting'))
     assert.equal(await page.locator('#adminDir').innerText(),'Download/AdminMedia/')
     await page.locator('nav [data-tab=chat]').click()
     await page.locator('#input').fill('保留这段草稿')
@@ -234,12 +243,16 @@ try {
     await page.locator('#mediaBadge').click()
     assert.ok(await page.locator('#adminProgress').isVisible())
     assert.match(await page.locator('#adminStatus').innerText(),/1 \/ 2/)
-    assert.ok(await page.locator('#receiveMedia').isDisabled())
+    assert.equal(await page.locator('#mediaBadge').innerText(),'下载中')
     assert.ok(await page.locator('header').evaluate(el=>el.scrollWidth<=el.clientWidth))
     if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'active-'+width+'.png')})
     await page.locator('#stopAdmin').click()
-    await page.locator('#mediaBadge').waitFor({state:'hidden'})
-    assert.ok(await page.locator('#receiveMedia').isEnabled())
+    await page.locator('#adminProgress').waitFor({state:'hidden'})
+    assert.equal(await page.locator('#mediaBadge').innerText(),'接单中')
+    await page.evaluate(()=>window.mediaProgress('example.org',1,1))
+    assert.ok(await page.locator('dialog').isHidden())
+    await page.evaluate(()=>window.mediaProgress('',0,0))
+    assert.ok(!await page.evaluate(()=>calls.includes('edgeMedia')))
     await page.locator('nav [data-tab=chat]').click()
     assert.equal(await page.locator('#input').inputValue(),'保留这段草稿')
     await page.locator('#input').fill('')
@@ -261,6 +274,8 @@ try {
     await page.getByText('确认关闭',{exact:true}).click()
     await page.locator('#directReceive[aria-checked=false]').waitFor()
     assert.equal(await page.locator('#receiver input').count(),0)
+    await page.evaluate(()=>window.mediaProgress('example.org',1,1))
+    assert.ok(await page.locator('#mediaBadge').isHidden())
     const guide=page.locator('.wakeGuide')
     const steps=guide.locator('ol')
     const checkGuide=async lang=>{
@@ -308,7 +323,7 @@ try {
     await page.evaluate(()=>window.refreshSystemLanguage('en'))
     await checkLanguage('system','en-US')
     await checkGuide('en')
-    assert.equal(await page.locator('#receiveMedia').textContent(),'Import invitation')
+    assert.equal(await direct.innerText(),'Auto-accept media tasks')
     assert.ok(await page.locator('#receiver').evaluate(el=>el.scrollWidth<=el.clientWidth))
     await guide.locator('summary').click()
     assert.ok(await steps.isHidden())

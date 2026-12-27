@@ -4,7 +4,7 @@ import java.net.URI;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** User-entered text only. This is never used by the exported receiver or the model. */
+/** User-entered text only. Old signed invites must never reach chat or the model. */
 final class LocalShare {
     private static final Pattern LINK=Pattern.compile("(?i)https://[^\\s<>\"，。！？、【】《》“”]+");
     static URI parse(String message) {

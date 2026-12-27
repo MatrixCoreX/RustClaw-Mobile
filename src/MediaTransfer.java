@@ -40,6 +40,7 @@ final class MediaTransfer {
         this.app=app;this.share=share;this.source=MediaTask.Source.from(share);this.progress=progress;
     }
     void cancel(){ stopped=true; }
+    long received(){return BUDGET-remaining;}
     boolean cancelled(){return stopped;}
     private void check() throws IOException {
         if(stopped || Thread.currentThread().isInterrupted() || SystemClock.elapsedRealtime()>deadline)

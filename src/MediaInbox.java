@@ -1,139 +1,155 @@
 package one.matrixai.mobile;
 
-import android.content.Context;
-import android.content.Intent;
-import android.content.SharedPreferences;
-import android.widget.EditText;
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-import static android.content.Context.MODE_PRIVATE;
-import static one.matrixai.mobile.MediaTransfer.ADMIN_BUSY;
+import android.app.KeyguardManager;
+import android.os.SystemClock;
+import java.net.URI;
+import java.util.concurrent.*;
+import java.util.concurrent.locks.ReentrantLock;
+import org.json.JSONObject;
 
-/** Incoming shares are verified here. Neither their text nor their URL reaches the WebView. */
+/** Foreground-only consumer of signed public post assignments. No exported receiver. */
 final class MediaInbox {
+    // The former permission to import individual invitations never grants queue access.
+    private static final String GRANT="edgeMediaAccess", OUTBOX="edgeMediaReport";
+    private static final ReentrantLock SESSION=new ReentrantLock(true);
     private final Main host;
-    private MediaTask pending;
-    private MediaTransfer current;
+    private final Client client;
+    private final Vault vault;
+    private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private final ScheduledExecutorService renewals=Executors.newSingleThreadScheduledExecutor();
+    private volatile int generation;
+    private volatile MediaTransfer current;
+    private Future<?> loop;
     private boolean ready;
 
-    MediaInbox(Main host){this.host=host;}
-
-    static boolean directImport(Context app){
-        return app.getSharedPreferences("media_receiver",MODE_PRIVATE).getBoolean("directImport",false);
+    MediaInbox(Main host,Client client){
+        this.host=host;this.client=client;vault=new Vault(host);
     }
-
-    static synchronized String target(Context app) {
-        SharedPreferences prefs=app.getSharedPreferences("media_receiver",MODE_PRIVATE);
-        String id=prefs.getString("id","");
-        if(id.isEmpty()){
-            id=UUID.randomUUID().toString().replace("-","");
-            if(!prefs.edit().putString("id",id).commit())return "";
-        }
-        return id;
+    private static String scope(Vault vault)throws Exception{
+        String owner=vault.boundOwner(),device=Identity.existingPublicKey();
+        if(owner.isEmpty() || device.isEmpty())throw new WorkClient.Unavailable("unbound");
+        return WorkProtocol.hash(PublicPost.CAPABILITY+"\0"+device+"\0"+owner);
     }
-    private static long now(){return System.currentTimeMillis()/1000;}
-    private static synchronized boolean claim(Context app,MediaTask task){
-        SharedPreferences prefs=app.getSharedPreferences("media_receipts",MODE_PRIVATE);
-        Map<String,Long> used=new HashMap<>();
-        for(Map.Entry<String,?> entry:prefs.getAll().entrySet()){
-            if(!(entry.getValue() instanceof Long))return false;
-            used.put(entry.getKey(),(Long)entry.getValue());
-        }
-        if(!task.consume(used,now()))return false;
-        SharedPreferences.Editor edit=prefs.edit().clear();
-        for(Map.Entry<String,Long> entry:used.entrySet())edit.putLong(entry.getKey(),entry.getValue());
-        return edit.commit();
+    static boolean enabled(Vault vault){
+        try{
+            String stored=vault.read(GRANT);
+            return !stored.isEmpty() && stored.equals(scope(vault));
+        }catch(Exception unavailable){return false;}
     }
-
-    private String t(String zh,String en){return "en".equals(UiText.language(host))?en:zh;}
-    private void notice(String message){
-        android.widget.Toast.makeText(host,message,android.widget.Toast.LENGTH_LONG).show();
-    }
-    void receive(Intent intent){
-        if(!Intent.ACTION_SEND.equals(intent.getAction()) || !"text/plain".equals(intent.getType()))return;
-        String text;
-        try{text=intent.getStringExtra(Intent.EXTRA_TEXT);}
-        catch(RuntimeException invalid){text=null;}
-        host.setIntent(new Intent());
-        preview(text);
-    }
-    void paste(){
-        EditText field=new EditText(host);
-        field.setSaveEnabled(false);
-        field.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
-        field.setMaxLines(3);
-        field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6500)});
-        field.setHint(t("粘贴管理员签发的任务码","Paste the signed invitation"));
-        AppSheet dialog=new AppSheet(host,t("导入任务码","Import invitation"));
-        dialog.note(t("只接收发给本机的一次性任务码。普通链接无效。","Use a one-time invitation signed for this phone."));
-        dialog.field(field);
-        dialog.button(t("验证并保存","Verify and save"),true,()->{
-            String code=field.getText().toString();
-            dialog.dismiss();
-            preview(code);
-        });
-        dialog.cancelButton();
-        dialog.setOnDismissListener(d->field.getText().clear());
-        dialog.show();
-    }
-    private void preview(String code){
-        MediaTask task;
-        try(BufferedReader reader=new BufferedReader(new InputStreamReader(host.getAssets().open("media_owner.pub"),StandardCharsets.US_ASCII))){
-            byte[] key=Base64.getDecoder().decode(reader.readLine());
-            task=MediaTask.verify(code,key,target(host),now());
-            if(host.getSharedPreferences("media_receipts",MODE_PRIVATE).contains(task.nonce))throw new IllegalArgumentException();
-        }catch(Exception invalid){
-            notice(t("任务码无效、已使用或已过期。请管理员重新签发。","Invalid, expired or used invitation. Ask the owner for a new one."));
-            return;
-        }
-        if(!directImport(host)){
-            notice(t("管理员任务未开启，可在设置中授权。","Admin invitations are off. Review access in Settings."));
-        }else if(pending!=null || ADMIN_BUSY.get()){
-            notice(t("已有管理员任务正在下载，请稍后再试。","An admin download is already running. Try again later."));
-        }else{
-            pending=task;
-            startPending();
-        }
-    }
-    void ready(){ready=true;startPending();}
-    void stop(){
-        pending=null;
-        if(current!=null)current.cancel();
-    }
-    void startPending(){
-        if(pending==null || !ready || !host.foreground() || !host.hasWindowFocus())return;
-        MediaTask task=pending;
-        pending=null;
-        if(!directImport(host) || host.getSystemService(android.app.KeyguardManager.class).isKeyguardLocked())return;
-        if(!ADMIN_BUSY.compareAndSet(false,true))return;
-        if(!claim(host,task)){
-            ADMIN_BUSY.set(false);
-            notice(t("无法接收，请管理员重新签发。","Ask the owner for a new invitation."));
-            return;
-        }
-        String site=task.source.pages[0];
-        MediaTransfer job=new MediaTransfer(host.getApplicationContext(),task.share,
-            (i,n)->host.runOnUiThread(()->host.mediaProgress(site,i,n)));
-        current=job;
-        host.mediaProgress(site,0,0);
-        new Thread(()->{
+    // Only the local settings operation changes authorization. Rebinding requires fresh consent.
+    synchronized String configure(boolean allow)throws Exception{
+        if(allow){
+            if(!host.foreground() || locked())return "paused";
             try{
-                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
-                job.run(true);
-            }
-            catch(Exception ignored){ /* MediaLog stores the outcome without showing a dialog over chat. */ }
-            finally{
-                host.runOnUiThread(()->{
-                    current=null;
-                    ADMIN_BUSY.set(false);
-                    host.mediaProgress("",0,0);
-                });
-            }
-        },"media-save").start();
+                WorkClient work=new WorkClient(host,client,vault,true,()->false);
+                if(!WorkClient.official(work.node))return "node";
+                vault.write(GRANT,scope(vault));
+            }catch(WorkClient.Unavailable unavailable){return unavailable.status;}
+        }else vault.write(GRANT,"");
+        host.runOnUiThread(()->{stop();if(allow)startPending();});
+        return allow?"on":"off";
+    }
+    private boolean locked(){return host.getSystemService(KeyguardManager.class).isKeyguardLocked();}
+    void ready(){ready=true;startPending();}
+    void startPending(){
+        if(!ready || !host.foreground() || locked() || worker.isShutdown() || (loop!=null && !loop.isDone()))return;
+        final int session=++generation;
+        loop=worker.submit(()->consume(session));
+    }
+    void cancelCurrent(){MediaTransfer task=current;if(task!=null)task.cancel();}
+    void stop(){
+        generation++;
+        cancelCurrent();
+        if(loop!=null)loop.cancel(true);
+        loop=null;
+        host.mediaProgress("",0,0);
+        host.mediaQueueState("paused");
+    }
+    void close(){stop();worker.shutdownNow();renewals.shutdownNow();}
+    private boolean active(int session){
+        return session==generation && !Thread.currentThread().isInterrupted() && host.foreground() && !locked();
+    }
+    private void state(int session,String label){
+        host.runOnUiThread(()->{if(session==generation)host.mediaQueueState(label);});
+    }
+    private void progress(int session,String site,int index,int total){
+        host.runOnUiThread(()->{if(session==generation)host.mediaProgress(site,index,total);});
+    }
+    private void consume(int session){
+        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+        int failures=0;
+        try{
+            SESSION.lockInterruptibly();
+            try{
+                while(active(session)){
+                    if(!enabled(vault)){state(session,"off");return;}
+                    try{
+                        WorkClient work=new WorkClient(host,client,vault,true,()->active(session) && enabled(vault));
+                        if(!WorkClient.official(work.node))throw new WorkClient.Unavailable("node");
+                        String saved=vault.read(OUTBOX);
+                        if(!saved.isEmpty()){
+                            state(session,"reporting");
+                            JSONObject pending=new JSONObject(saved);
+                            try{work.report(pending.getString("node"),pending.getJSONObject("report"));}
+                            catch(WorkProtocol.ReportExpired expired){ /* Signed terminal lease status. */ }
+                            vault.write(OUTBOX,"");
+                        }else{
+                            state(session,"waiting");
+                            JSONObject job=work.claim();
+                            if(job!=null){
+                                // A lost response or process death must never cause a second download.
+                                save(work.node,WorkProtocol.report(job,"interrupted",0,new JSONObject()));
+                                if(active(session) && enabled(vault))execute(session,work,job);
+                            }else Thread.sleep(500);
+                        }
+                        failures=0;
+                    }catch(InterruptedException interrupted){throw interrupted;}
+                    catch(WorkClient.Unavailable e){state(session,e.status);Thread.sleep(5000);}
+                    catch(Exception e){
+                        if(!active(session))return;
+                        state(session,e instanceof SecurityException?"rejected":"retry");
+                        Thread.sleep(1000L<<Math.min(5,failures++));
+                    }
+                }
+            }finally{SESSION.unlock();}
+        }catch(InterruptedException stopped){Thread.currentThread().interrupt();}
+    }
+    private void save(String node,JSONObject report)throws Exception{
+        vault.write(OUTBOX,new JSONObject().put("node",node).put("report",report).toString());
+    }
+    private void execute(int session,WorkClient work,JSONObject job)throws Exception{
+        URI post=PublicPost.url(job.getString("post"));
+        String site=MediaTask.Source.from(post).pages[0];
+        MediaTransfer task=new MediaTransfer(host.getApplicationContext(),post,
+            (i,n)->progress(session,site,i,n));
+        WorkProtocol.require(MediaTransfer.ADMIN_BUSY.compareAndSet(false,true));
+        ScheduledFuture<?> renewal=null;
+        try{
+            current=task;
+            if(!active(session) || !enabled(vault))return;
+            long start=SystemClock.elapsedRealtime();
+            progress(session,site,0,0);
+            renewal=renewals.scheduleWithFixedDelay(()->{
+                if(current!=task || task.cancelled())return;
+                try{
+                    if(active(session) && enabled(vault))work.renew(job);
+                    else task.cancel();
+                }catch(Exception unavailable){task.cancel();}
+            },20,20,TimeUnit.SECONDS);
+            String failure=null;
+            try{
+                task.run(true);
+                if(task.saved!=task.total)failure="partial";
+            }catch(MediaTransfer.TooLarge limit){failure="too_large";}
+            catch(Exception e){failure="save_failed";}
+            if(task.cancelled())failure="stopped";
+            JSONObject metrics=new JSONObject().put("saved",task.saved).put("received",task.received());
+            save(work.node,WorkProtocol.report(job,failure,SystemClock.elapsedRealtime()-start,metrics));
+        }finally{
+            current=null;
+            if(renewal!=null)renewal.cancel(true);
+            MediaTransfer.ADMIN_BUSY.set(false);
+            progress(session,"",0,0);
+        }
     }
 }

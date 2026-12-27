@@ -80,7 +80,10 @@ public final class Main extends Activity {
         }
     }
     private Client client;
-    private final MediaInbox inbox=new MediaInbox(this);
+    private MediaInbox inbox;
+    void mediaQueueState(String state){
+        evaluate("if(window.mediaQueueState)mediaQueueState("+JSONObject.quote(state)+")");
+    }
     boolean foreground(){return visible && web!=null && !isFinishing() && !isDestroyed();}
     void mediaProgress(String site,int index,int total){
         evaluate("if(window.mediaProgress)mediaProgress("+
@@ -96,6 +99,7 @@ public final class Main extends Activity {
         wallet = new WalletAccess(this,client,pool);
         meetupArea=new MeetupArea(this,pool,this::areaResult);
         checks=new CheckSession(this,client);
+        inbox=new MediaInbox(this,client);
         android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
         setContentView(frame);
         new Appearance(this).apply(getWindow(), frame);
@@ -123,7 +127,6 @@ public final class Main extends Activity {
             startup.failed(false);
             return;
         }
-        if(state==null)inbox.receive(getIntent());
     }
     @Override protected void onSaveInstanceState(Bundle state){
         state.putBoolean("compatibilityDisplay",compatibilityDisplay);
@@ -152,6 +155,7 @@ public final class Main extends Activity {
             @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail) {
                 if(view!=web)return true;
                 discardScreen(true);
+                inbox.stop();
                 wallet.invalidate();
                 checks.stop();
                 meetupArea.cancel();
@@ -184,7 +188,6 @@ public final class Main extends Activity {
     @Override protected void onNewIntent(android.content.Intent intent){
         super.onNewIntent(intent);
         wallet.invalidate();
-        inbox.receive(intent);
     }
     @Override public void onWindowFocusChanged(boolean focused){
         super.onWindowFocusChanged(focused);
@@ -201,9 +204,6 @@ public final class Main extends Activity {
     private final class Bridge {
         @JavascriptInterface public String localMediaHost(String message) {
             return LocalShare.inspect(message);
-        }
-        @JavascriptInterface public void receiveMedia() {
-            runOnUiThread(()->{if(foreground())inbox.paste();});
         }
         @JavascriptInterface public void startupFailed(){runOnUiThread(()->startup.failed(false));}
         @JavascriptInterface public void mediaReady(){
@@ -225,7 +225,7 @@ public final class Main extends Activity {
                 }
             });
         }
-        @JavascriptInterface public void stopAdminMedia(){runOnUiThread(inbox::stop);}
+        @JavascriptInterface public void stopAdminMedia(){runOnUiThread(inbox::cancelCurrent);}
         @JavascriptInterface public void cancelMeetupArea(){runOnUiThread(meetupArea::cancel);}
         @JavascriptInterface public void stopCheck(){checks.stop();}
         @JavascriptInterface public String appearance() throws org.json.JSONException {
@@ -275,7 +275,8 @@ public final class Main extends Activity {
             pool.execute(() -> {
                 JSONObject reply = new JSONObject();
                 try {
-                    if("check".equals(op))reply.put("value",checks.run(new JSONObject(raw).getString("name")));
+                    if("edgeMedia".equals(op))reply.put("value",inbox.configure(new JSONObject(raw).getBoolean("allow")));
+                    else if("check".equals(op))reply.put("value",checks.run(new JSONObject(raw).getString("name")));
                     else if("checkHistory".equals(op))reply.put("value",checks.history());
                     else reply.put("value", client.call(op, new JSONObject(raw)));
                 } catch (Exception ex) {
@@ -354,6 +355,7 @@ public final class Main extends Activity {
     }
     @Override protected void onPause() {
         visible=false;
+        inbox.stop();
         wallet.pause();
         meetupArea.pause();
         evaluate("if(window.lockPrivate)lockPrivate()");
@@ -362,7 +364,6 @@ public final class Main extends Activity {
     @Override protected void onStop(){
         meetupArea.cancel();
         checks.stop();
-        inbox.stop();
         super.onStop();
     }
     @Override public void onDestroy() {
@@ -370,7 +371,7 @@ public final class Main extends Activity {
         meetupArea.cancel();
         wallet.invalidate();
         inference.shutdownNow();
-        inbox.stop();
+        inbox.close();
         client.stopLocalDownload();
         pool.shutdownNow();
         startup.dispose();
