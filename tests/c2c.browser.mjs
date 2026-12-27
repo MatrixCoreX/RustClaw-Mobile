@@ -211,7 +211,9 @@ try{
     remaining='3'
     await tap('[data-offer=sell]')
     await tap('#post-country')
-    await tap('.choiceClose')
+    await tap('.choiceSheet[open] .choiceClose')
+    assert.equal(await page.locator('.choiceSheet[open]').count(),0)
+    assert.ok(await page.isVisible('#post-city'))
     assert.equal(await page.inputValue('#post-city'),'杭州')
     await tap('#c2cFiat')
     await page.keyboard.press('ArrowDown')

@@ -12,6 +12,18 @@ public final class WalletTest {
         try { work.run(); } catch (Exception expected) { return; }
         throw new AssertionError("Unexpected approval");
     }
+    private static void testBackupWindow() {
+        BackupWindow view=new BackupWindow(1000);
+        check(view.secondsLeft(1000)==60 && view.secondsLeft(60999)==1);
+        check(view.secondsLeft(61000)==0 && view.secondsLeft(72000)==0);
+        check(!view.canClear(61000,null));
+        BackupWindow first=new BackupWindow(2000,"one"), next=new BackupWindow(6000,"two");
+        check(!first.canClear(61999,"one") && first.canClear(62000,"one"));
+        check(!first.canClear(62000,null) && !first.canClear(62000,"two"));
+        check(!next.canClear(62000,"two") && next.canClear(66000,"two"));
+        check(!next.canClear(70000,"unrelated"));
+        System.out.println("Backup expiry, clipboard replacement and repeated copy passed");
+    }
     public static void main(String[] args) throws Exception {
         JSONObject fixture=new JSONObject(new String(System.in.readAllBytes(),StandardCharsets.UTF_8));
         String key=fixture.getString("key"),owner=fixture.getString("pub");
@@ -36,6 +48,7 @@ public final class WalletTest {
         check(reopened.slot(owner).equals("wallet") && reopened.slot(other).equals("wallet.1"));
         reject(()->new WalletAccounts(accounts.addresses().toString(),created.getString("pub")));
         reject(()->new WalletAccounts(new org.json.JSONArray().put(owner).put(owner).toString(),owner));
+        testBackupWindow();
         testBinding(owner,other,now);
         String removal=fixture.getJSONObject("remove").getString("payload");
         for (String name : new String[]{"transfer","trade","publish","remove"}) {

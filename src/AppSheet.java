@@ -99,6 +99,14 @@ final class AppSheet extends Dialog {
         return label;
     }
     TextView note(String text){ return label(text,14,muted); }
+    TextView timerBadge(){
+        TextView timer=label("",13,accent);
+        timer.setTypeface(Typeface.DEFAULT_BOLD);
+        timer.setBackground(shape(soft,12,false));
+        timer.setPadding(dp(10),dp(5),dp(10),dp(5));
+        timer.getLayoutParams().width=LinearLayout.LayoutParams.WRAP_CONTENT;
+        return timer;
+    }
     void feedback(TextView text){
         text.setTextColor(accent);
         text.setTextSize(14);

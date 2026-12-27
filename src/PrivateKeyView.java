@@ -19,8 +19,8 @@ import java.util.UUID;
 final class PrivateKeyView extends TextView {
     private static final String MARKER="local.wallet.clip";
     private static final Handler handler=new Handler(Looper.getMainLooper());
-    private static String marker;
-    private static long clearAt;
+    private static BackupWindow pendingClip;
+    final BackupWindow lifetime=new BackupWindow(SystemClock.elapsedRealtime());
     private final TextView feedback;
     private final boolean zh;
 
@@ -32,7 +32,7 @@ final class PrivateKeyView extends TextView {
         setTextIsSelectable(true);
         setTextClassifier(TextClassifier.NO_OP);
         setCustomSelectionActionModeCallback(new ActionMode.Callback(){
-            public boolean onCreateActionMode(ActionMode mode,Menu menu){return true;}
+            public boolean onCreateActionMode(ActionMode mode,Menu menu){return onPrepareActionMode(mode,menu);}
             public boolean onPrepareActionMode(ActionMode mode,Menu menu){
                 for(int i=menu.size()-1;i>=0;i--){
                     MenuItem item=menu.getItem(i);
@@ -60,7 +60,7 @@ final class PrivateKeyView extends TextView {
     }
     void copyAll(){copy(0,length());}
     private void copy(int start,int end){
-        if(!isShown() || start>=end)return;
+        if(!isShown() || lifetime.secondsLeft(SystemClock.elapsedRealtime())==0 || start>=end || end>length())return;
         Context app=getContext().getApplicationContext();
         feedback.setVisibility(VISIBLE);
         try {
@@ -72,9 +72,8 @@ final class PrivateKeyView extends TextView {
             flags.putString(MARKER,token);
             clip.getDescription().setExtras(flags);
             clipboard.setPrimaryClip(clip);
-            marker=token;
-            clearAt=SystemClock.elapsedRealtime()+60000L;
-            handler.postDelayed(()->clearExpired(app),60000L);
+            pendingClip=new BackupWindow(SystemClock.elapsedRealtime(),token);
+            handler.postDelayed(()->clearExpired(app),BackupWindow.DURATION_MS);
             boolean all=start==0 && end==length();
             feedback.setText(zh ? (all?"已复制完整私钥":"已复制选中部分") : (all?"Full key copied":"Selection copied"));
         }catch(RuntimeException e){
@@ -82,15 +81,16 @@ final class PrivateKeyView extends TextView {
         }
     }
     static void clearExpired(Context context){
-        if(marker==null || SystemClock.elapsedRealtime()<clearAt)return;
+        long now=SystemClock.elapsedRealtime();
+        if(pendingClip==null || pendingClip.secondsLeft(now)>0)return;
         try {
             ClipboardManager clipboard=context.getSystemService(ClipboardManager.class);
             ClipDescription description=clipboard.getPrimaryClipDescription();
             // Some devices deny clipboard access until the activity regains focus.
             if(description==null)return;
             PersistableBundle extras=description.getExtras();
-            if(extras!=null && marker.equals(extras.getString(MARKER)))clipboard.clearPrimaryClip();
-            marker=null;
+            if(extras!=null && pendingClip.canClear(now,extras.getString(MARKER)))clipboard.clearPrimaryClip();
+            pendingClip=null;
         }catch(RuntimeException ignored){}
     }
 }

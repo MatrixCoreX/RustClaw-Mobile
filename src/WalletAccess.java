@@ -167,20 +167,21 @@ final class WalletAccess {
 
     private void showBackup(String secret) {
         AppSheet next=new AppSheet(app,t("资产私钥","Private key"));
-        TextView countdown=next.note("");
-        next.note(t("长按可选取文字。剪贴板可能被其他应用或输入法读取，请勿分享私钥。",
-            "Long-press to select text. Other apps or keyboards may read the clipboard. Never share this key."));
+        TextView countdown=next.timerBadge();
+        next.note(t("长按可选取并复制部分文字。请勿分享私钥，建议离线手抄。",
+            "Long-press to select and copy part of the key. Write it down offline. Never share it."));
         TextView feedback=new TextView(next.getContext());
         PrivateKeyView key=new PrivateKeyView(next.getContext(),WalletKeys.backup(secret),feedback,zh());
         next.field(key);
+        next.note(t("复制 60 秒后会尝试清除剪贴板中的私钥。输入法或同步设备仍可能保留副本。",
+            "The app tries to clear the copied key after 60 seconds. Keyboards or synced devices may keep copies."));
         next.button(t("复制完整私钥","Copy full private key"),false,key::copyAll);
         next.feedback(feedback);
         next.button(t("隐藏并关闭","Hide and close"),true,()->finish(true,null));
-        long expires=SystemClock.elapsedRealtime()+60000L;
         Runnable timer=new Runnable(){
             @Override public void run(){
                 if(dialog!=next)return;
-                long left=(expires-SystemClock.elapsedRealtime()+999L)/1000L;
+                long left=key.lifetime.secondsLeft(SystemClock.elapsedRealtime());
                 if(left<=0){finish(true,null);return;}
                 countdown.setText(t(left+" 秒后自动隐藏","Hides in "+left+" seconds"));
                 countdown.postDelayed(this,1000L);
