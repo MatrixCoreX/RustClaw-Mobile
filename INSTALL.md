@@ -14,6 +14,10 @@
 
 **删除聊天消息**　点消息旁的「⋯」，选择「仅删除这条消息」或「删除这轮问答」。也可用输入框下方的「清空本机对话」。删除无法撤回，只影响本机，已下载的文件会保留。
 
+**钱包与奖励账户**　在「资产 → 切换账户 → 导入私钥」输入 K1 私钥。导入后可切回原钱包。在「Bancor → 切换钱包」更换交易钱包时，会清空原金额和报价。切换钱包不改变奖励账户。要更换本机后续奖励的接收账户，请打开「资产 → 奖励 → 芯片换绑」，选择持有私钥的本机钱包，核对两个公钥并通过锁屏验证。原有余额留在原账户。
+
+**备份私钥**　逐个切换到本机钱包，在「账户与备份」验证身份。长按选取文字，或点「复制完整私钥」。窗口将在 60 秒后隐藏。剪贴板可能保留历史记录或同步到其他设备，建议离线手抄。请勿把私钥发给他人或模型。
+
 **在聊天中查询 NNI**　点一下空白输入框，下方才会随机显示三个问题。开始输入或点到别处会收起建议。点一条即可发送，也可以直接问「我挖了多少」「现在产生的总量多少」「100 USD 能换多少 AIC」。可接着问「那昨天呢」。累计奖励以本机签名查询的账本为准。全网已发奖励与总发行量分别展示。指定日期超出本机最近 100 条明细时，会标注并汇总绑定账户的奖励入账，可能包含多台设备。模型通过只读工具选择查询并解读结果，会收到问题和必要的统计数据。私钥、完整公钥与签名不会作为查询结果发送给模型。一次查询通常使用两次模型额度。用完后可点「配置自己的模型」，或等待重置。心跳操作、转账和兑换仍需前往对应页面确认。
 
 **真机验证**　无需另装插件或关闭锁屏。部分手机会由系统联网补充证明密钥。服务要求验证时，官方节点会收到用于核验的硬件证书链和签名，私钥保留在手机中。验证会检查应用签名、版本、系统启动状态和证书有效性。模拟器、修改版、解锁引导程序的设备以及无法提供可信硬件证明的手机可能无法领取额度或奖励。请先更新正式版和系统，仍不通过时可使用自己的模型账号。请勿为此自行重锁引导程序。
@@ -56,6 +60,10 @@
 **Phone verification**　No plugin is needed. Some phones require a system network connection to replenish attestation keys. When required by the service, the built-in endpoints receive a hardware certificate chain and a fresh signature. The private key stays on the phone. Checks include the app signer and version, verified boot and certificate validity. Emulators, modified apps, unlocked bootloaders and phones that cannot provide trusted hardware attestation may be ineligible for the model allowance or rewards. Update the official app and system, or use your own model account. Do not relock your bootloader to troubleshoot this.
 
 **On this phone**　See Settings → Reward settings → Verification on this phone. All models can try platform attestation. On supported devices the app can try StrongBox if ordinary provisioning is unavailable. Model names do not determine eligibility.
+
+**Wallets and rewards**　Add a K1 key in Assets → Switch account → Import private key. Switching trading wallets in Bancor clears the amount and quote and keeps the same reward account. Use Assets → Rewards → Relink chip to change the account for future rewards. Verify both public keys and your screen lock. No balances move.
+
+**Backups**　Verify your identity under Account & backup for each local wallet. Long-press to select text or tap Copy full private key. The key hides after 60 seconds. Clipboard history or synced copies may persist. Write keys down offline and never share them.
 
 **Restricted connectivity**　No Google account or manual switch is required. Official nodes can verify supported manufacturer hardware evidence. On a temporary provisioning failure, supported systems can reuse a previously verified key to sign a new request for the same app version and purpose while its server record is valid. A first installation or upgrade may still need system connectivity. Keep the app data intact.
 

@@ -12,8 +12,8 @@ import org.json.JSONObject;
 
 // Resolve night mode once for the WebView and the Android system bars.
 final class Appearance {
-    private final String palette, mode;
-    private final boolean dark;
+    final String palette, mode;
+    final boolean dark;
 
     Appearance(Context context) {
         SharedPreferences ui = context.getSharedPreferences("ui", 0);

@@ -27,6 +27,16 @@ public final class WalletTest {
         reject(()->WalletKeys.create("1"+key));
         reject(()->WalletKeys.create(""));
         reject(()->WalletKeys.create(owner));
+        WalletAccounts accounts=new WalletAccounts("",owner);
+        String other=fixture.getString("other");
+        check(accounts.slot(owner).equals("wallet"));
+        reject(()->accounts.slot(other));
+        check(accounts.add(other)==1 && accounts.add(other)==1);
+        WalletAccounts reopened=new WalletAccounts(accounts.addresses().toString(),other);
+        check(reopened.slot(owner).equals("wallet") && reopened.slot(other).equals("wallet.1"));
+        reject(()->new WalletAccounts(accounts.addresses().toString(),created.getString("pub")));
+        reject(()->new WalletAccounts(new org.json.JSONArray().put(owner).put(owner).toString(),owner));
+        testBinding(owner,other,now);
         String removal=fixture.getJSONObject("remove").getString("payload");
         for (String name : new String[]{"transfer","trade","publish","remove"}) {
             JSONObject signed=fixture.getJSONObject(name);
@@ -54,5 +64,41 @@ public final class WalletTest {
             reject(()->new WalletApproval(mismatch.toString(),"",owner,now,false));
         }
         System.out.println("Native backup, transfer, trade, listing and withdrawal interop passed");
+    }
+
+    private static void testBinding(String old,String next,long now) throws Exception {
+        String chip="a".repeat(128),id="nni-join-"+"2".repeat(32);
+        RewardBinding approved=new RewardBinding(old,next,chip);
+        reject(()->new RewardBinding(old,old,chip));
+        JSONObject payload=new JSONObject().put("action","rebind_asset_owner").put("schema_version",1)
+            .put("server_identity","nni-server-v1").put("previous_asset_owner_pubkey",old)
+            .put("asset_owner_pubkey",next).put("device_pubkey",chip).put("task_id",id)
+            .put("authorization_epoch",3).put("previous_device_authorization_epoch",1)
+            .put("nonce","a".repeat(32)).put("expires_at_unix",now+600);
+        JSONObject task=new JSONObject().put("status","challenge_created").put("task_kind","nni_join")
+            .put("task_id",id).put("asset_owner_pubkey",next).put("previous_asset_owner_pubkey",old)
+            .put("device_pubkey",chip).put("authorization_epoch",3).put("expires_at_ts",now+600)
+            .put("owner_signature_required",true).put("previous_owner_signature_required",false)
+            .put("challenge",payload.toString());
+        check(approved.needsOwner(task,"",now));
+        reject(()->approved.needsOwner(task,"",now+600));
+        for (String key : new String[]{"action","server_identity","asset_owner_pubkey","device_pubkey",
+              "authorization_epoch","task_id","previous_device_authorization_epoch","previous_asset_owner_pubkey",
+              "nonce","expires_at_unix","extra"}) {
+            JSONObject altered=new JSONObject(payload.toString()).put(key,"invalid");
+            reject(()->approved.needsOwner(new JSONObject(task.toString()).put("challenge",altered.toString()),"",now));
+        }
+        JSONObject receipt=new JSONObject().put("status","joined").put("task_id",id)
+            .put("asset_owner_pubkey",next).put("device_pubkey",chip).put("authorization_epoch",3)
+            .put("authorization_status","active").put("compliant",true).put("joined",true);
+        approved.verifyReceipt(task,receipt);
+        for (String key : new String[]{"status","task_id","asset_owner_pubkey","device_pubkey",
+                "authorization_epoch","authorization_status","joined","compliant"})
+            reject(()->approved.verifyReceipt(task,new JSONObject(receipt.toString()).put(key,"invalid")));
+        task.put("owner_signature_required",false).put("previous_asset_owner_pubkey",JSONObject.NULL)
+            .put("challenge","a".repeat(64));
+        reject(()->approved.needsOwner(task,"",now));
+        check(!approved.needsOwner(task,next,now));
+        System.out.println("Wallet slots, chip relink validation and lost receipt recovery passed");
     }
 }

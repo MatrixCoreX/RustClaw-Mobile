@@ -343,34 +343,107 @@ click('clear',()=>{
 const short=s=>publicAddress(s).slice(0,12)+'…'+s.slice(-5)
 const time=t=>new Date(t*1000).toLocaleString(locale(),{hour12:false})
 const trim=x=>String(x).replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'')
+const localWallets=()=>[...new Set([state.owner,...(state.wallets||[])].filter(Boolean))]
+const rewardOwner=()=>state.pulse?.boundOwner || (state.pulse?.bound && !('boundOwner' in state.pulse)?state.owner:'')
+function walletRow(pub,handler){
+  const current=pub===state.owner && !state.watchOnly
+  const button=node('button','','walletRow'+(current?' current':''))
+  const labels=[]
+  if(current)labels.push(t('当前钱包','Current'))
+  if(pub===rewardOwner())labels.push(t('奖励账户','Rewards'))
+  const name=node('span',short(pub))
+  if(labels.length)name.append(node('small',labels.join(' · ')))
+  button.setAttribute('aria-label',[publicAddress(pub),...labels].join(' '))
+  button.append(name,node('span','›'))
+  click(button,handler)
+  add(button)
+}
+function changedWallet(pub,watchOnly){
+  state.watchOnly=watchOnly
+  state.address=pub
+  if(!watchOnly){
+    state.wallets=[...new Set([...localWallets(),pub])]
+    state.owner=pub
+    state.hasWallet=true
+  }
+  funds=null
+  fundsError=''
+  fundsSeq++
+  $('pay').value=''
+  resetQuote()
+  close()
+  if(page==='bancor')loadFunds()
+  else if(page==='assets')refreshAssets()
+}
 async function pick(pub,watchOnly=true) {
-  await request('watch',{pub,watchOnly});state.watchOnly=watchOnly;state.address=pub;close();show('assets')
+  if(!watchOnly && !localWallets().includes(pub))throw Error(t('请先导入私钥','Import this wallet first.'))
+  await request('watch',{pub,watchOnly})
+  changedWallet(pub,watchOnly)
 }
 function accounts(){
-  sheet(t('资产账户','Asset account'))
+  const trade=page==='bancor'
+  sheet(trade?t('切换交易钱包','Switch trading wallet'):t('资产账户','Asset accounts'))
   if(state.owner){
-    add(node('p',t('本机账户','Local account'),'micro'),node('p',publicAddress(state.owner),'key'))
-    action(t('使用本机账户','Use local account'),()=>pick(state.owner,false))
-  }else{
-    action(t('创建本机账户','Create local account'),()=>create(false))
-    action(t('导入已有账户','Import existing account'),()=>create(true),'soft')
-  }
+    add(node('p',t('选择本机钱包。切换钱包不会改变设备的奖励账户。','Choose a local wallet. Switching wallets keeps your device’s reward account unchanged.'),'micro'))
+    for(const pub of localWallets())walletRow(pub,()=>pub===state.owner && !state.watchOnly?close():pick(pub,false))
+  }else action(t('创建本机账户','Create local account'),()=>create(false))
+  action(t('导入私钥','Import private key'),()=>create(true),'soft')
+  if(trade)return
   const watch=field(t('查看其他地址','View another address'),t('输入完整资产公钥','Enter the full asset public key'))
   action(t('仅查看余额与流水','View balance and activity only'),()=>pick(address(watch.value.trim())),'soft')
 }
-function create(recover,thenEnable=false) {
-  sheet(recover?t('导入资产账户','Import asset account'):t('创建本机账户','Create local account'),recover)
-  add(node('p',t('私钥加密保存在本机。请设置锁屏密码并备份私钥。卸载或清除数据会丢失未备份的私钥和设备身份。','Private keys are encrypted on this phone. Set a screen lock and back up your key. Uninstalling or clearing app data deletes your device identity and any keys you have not backed up.')))
+function create(recover,thenEnable=false,thenRelink=false) {
+  sheet(recover?t('导入私钥','Import private key'):t('创建本机账户','Create local account'),recover)
+  if(recover)add(node('p',t('下一步在手机安全窗口输入 K1 私钥。只在本机加密保存，不会将私钥发送给服务器。原钱包和奖励账户保留。','Enter the K1 private key in the next native window. It stays encrypted on this phone. Existing wallets and reward links are kept.')))
+  else add(node('p',t('私钥加密保存在本机。请设置锁屏密码并备份私钥。卸载或清除数据会丢失未备份的私钥和设备身份。','Private keys are encrypted on this phone. Set a screen lock and back up your key. Uninstalling or clearing app data deletes your device identity and any keys you have not backed up.')))
   if(thenEnable)add(node('p',t('将生成模拟芯片并提交设备指纹和公钥，自动加入 NNI。每台设备限一个奖励身份，权重为真实芯片的 1/100。','A simulated chip will be created. Your device fingerprint and public key will be submitted to join NNI. Each device can have one reward identity. A simulated chip has 1/100 of a hardware chip’s reward weight.')))
-  action(thenEnable?t('创建并开启奖励','Create and enable rewards'):recover?t('确认导入','Confirm import'):t('确认创建','Create account'),async()=>{
+  action(thenEnable?t('创建并开启奖励','Create and enable rewards'):recover?t('输入私钥','Enter private key'):t('确认创建','Create account'),async()=>{
     const owner=address(await request(recover?'walletImport':'walletCreate'))
-    state.hasWallet=true;state.watchOnly=false
-    state.owner=state.address=owner
-    close()
+    changedWallet(owner,false)
     if(thenEnable)await enable()
-    else show('assets')
+    else if(thenRelink)relink()
+    else if(recover)notify(t('已切换到导入的钱包','Switched to imported wallet'))
   })
 }
+function relink(){
+  const previous=rewardOwner()
+  sheet(t('设备芯片换绑','Relink device chip'))
+  if(state.watchOnly){
+    add(node('p',t('当前地址仅供查看。请先切换到持有私钥的本机钱包。','This address is read-only. Switch to a local wallet first.')))
+    action(t('切换钱包','Switch wallet'),accounts)
+    return
+  }
+  if(!previous){
+    add(node('p',t('尚未绑定设备，请先在奖励设置中开启奖励。','Enable rewards in Reward settings to link this phone first.')))
+    return
+  }
+  add(node('p',t('原奖励账户','Current reward account'),'micro'),node('p',publicAddress(previous),'key'),
+    node('p',t('选择新账户，核对两个公钥并验证手机解锁凭据。只有后续奖励会改到新账户，原余额不会转移。','Select a new account, review both keys and verify your screen lock. Only future rewards move to the new account. Existing balances stay in place.')))
+  for(const target of localWallets().filter(pub=>pub!==previous)){
+    walletRow(target,async()=>{
+      if(relinking)return
+      relinking=true
+      const progress=node('p',t('正在核实换绑，请稍候…','Checking the new link…'),'micro')
+      add(progress)
+      try{
+        const linked=await request('walletRebind',{previous,target})
+        if(linked!==target)throw Error(t('换绑结果不匹配，请刷新重试','Unexpected relink result. Refresh and retry.'))
+        state.pulse={active:state.pulse.active,bound:true,boundOwner:linked}
+        if(progress.isConnected)close()
+        paintPulse(state.pulse)
+        await refreshPulse()
+        notify(t('设备已换绑至 ','Reward account changed to ')+short(linked))
+      }finally{
+        progress.remove()
+        relinking=false
+      }
+    })
+  }
+  action(t('导入新账户私钥','Import another key'),()=>create(true,false,true),'soft')
+}
+let relinking=false
+click('rebind',relink)
+click('tradeWallet',accounts)
 click('accounts',accounts)
 click('copy',async()=>{
   if(!state.address)return
@@ -407,13 +480,15 @@ click('copyDevice',async()=>{
   if(page==='assets')notify(t('设备公钥已复制','Device public key copied'))
 })
 click('manage',()=>{
-  if(!state.owner)return accounts()
-  sheet(t('本机账户','Local account'))
+  if(!state.owner || state.watchOnly)return accounts()
+  sheet(t('账户与备份','Account & backup'))
   add(node('p',publicAddress(state.owner),'key'),node('p',t('请在安全环境中手抄备份，任何人取得私钥后都能使用你的资产。请勿把私钥发给他人或模型。','Write your private key down in a safe place. Anyone with it can spend your funds. Never send it to another person or a model.')))
   action(t('验证身份并查看私钥','Verify identity to view private key'),async()=>{
-    await request('walletBackup')
+    await request('walletBackup',{owner:state.owner})
     close()
   })
+  action(t('导入私钥','Import private key'),()=>create(true),'soft')
+  if(rewardOwner())action(t('设备芯片换绑','Relink device chip'),relink,'soft')
 })
 let seq=0, lastRead=0, reading=false
 function refreshVisible() {
@@ -468,6 +543,8 @@ click('alerts',()=>Host.alerts())
 function paintPulse(d) {
   $('alerts').hidden=!d.active||!Host.needsAlerts()
   state.pulse=d
+  $('bindingRow').hidden=!rewardOwner()
+  $('boundAccount').textContent=rewardOwner()?short(rewardOwner()):''
   const phase=pulsePhase(d)
   $('board').dataset.phase=phase
   $('online').textContent=phase==='idle'?t('已停止','Stopped'):phase==='active'?t('运行中','Running'):
@@ -499,6 +576,7 @@ async function enable() {
 click('toggle',async()=>{
   if(state.pulse.active){await request('stop');await refreshPulse();notify(t('正在停止心跳','Stopping heartbeat…'));return}
   if(!state.owner)return create(false,true)
+  if(!state.pulse.bound && state.watchOnly)throw Error(t('请先在资产页切换到本机钱包','Switch to a local wallet in Assets first.'))
   if(state.pulse.bound)return enable()
   sheet(t('开启奖励','Enable rewards'))
   add(node('p',t('将本机模拟芯片与 ','Link this simulated chip to ')+short(state.owner)+t(' 绑定，自动申请加入白名单。每台设备只允许一个奖励身份。',' and request automatic enrollment. Only one reward identity is allowed per device.')))
@@ -585,7 +663,8 @@ let funds=null, fundsError='', fundsSeq=0, lastFundsRead=0, previewBusy=false, d
 function renderFunds(){
   const pub=state.address, owner=state.watchOnly?null:state.owner
   const info=paymentState({pub,owner,funds,side,value:$('pay').value,error:fundsError})
-  $('tradeAccount').textContent=pub?(pub===owner?t('本机 · ','Local · '):t('只读 · ','View · '))+short(pub):''
+  $('tradeAccount').textContent=pub?(pub===owner?'':t('只读 · ','View · '))+short(pub):t('尚未选择','No wallet selected')
+  $('tradeWallet').disabled=previewBusy
   $('fundsLabel').textContent=pub && pub!==owner?t('查看余额','Read-only balance'):side==='sell'?t('可卖出','Available to sell'):t('可用余额','Available')
   $('available').textContent=info.display
   $('fundsHint').hidden=!info.hint

@@ -58,7 +58,13 @@ For a personal key the normal APK sends chat messages to the configured OpenAI-c
 
 Bancor shows AIC and USD market reserves separately from the USD funding balance. Both are read-only. Only your own available balance can be traded.
 
-Create or import one local K1 account. Back up your private key before uninstalling or clearing app data. Screen-lock confirmation is required to reveal a private key, send funds or execute a trade. Read-only addresses can be inspected independently. Transfers and trades use one-time owner-signed challenges. There is no automatic trade or transfer.
+Use **Assets → Switch account → Import private key** to add a local K1 wallet. An import selects the new wallet and keeps existing wallets. **Bancor → Switch wallet** clears the previous amount and quote. Only local wallets are available for trading. Switching wallets leaves the reward account unchanged.
+
+Use **Assets → Rewards → Relink chip** to choose another local wallet. Verify the current and target public keys, then confirm your screen lock. Only the reward link changes after the server confirms the operation. Existing balances stay in their original wallets. If verification is interrupted, select the same target and retry.
+
+Back up each key in **Assets → Account & backup**. Long-press to select part of a key or use **Copy full private key**. The key hides after 60 seconds. Clipboard cleanup is best effort and may be delayed while the app is in the background. Clipboard history and synced copies can persist. Prefer offline backups.
+
+Back up your private key before uninstalling or clearing app data. Screen-lock confirmation is required to reveal a private key, send funds or execute a trade. Read-only addresses can be inspected independently. Transfers and trades use one-time owner-signed challenges. There is no automatic trade or transfer.
 
 Use **Settings → NNI heartbeat node** to select one of two built-in nodes or check and use one trusted custom HTTPS origin. Test connection checks the selected node without submitting device information. Node 1 is the default. Each heartbeat uses one node for both the request and verification. Changing nodes takes effect on the next cycle without starting, stopping, or resetting the heartbeat. An active custom node receives the device fingerprint and public key. Its network check cannot establish operator trust. Removing it restores Node 1. Enrollment and financial requests only use built-in nodes.
 

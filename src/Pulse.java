@@ -24,8 +24,8 @@ public final class Pulse extends Service implements SharedPreferences.OnSharedPr
         String result=v.read("lastPulse");
         JSONObject d=result.isEmpty()?new JSONObject():new JSONObject(result);
         if(d.has("message"))d.put("message",UiText.t(app,d.getString("message")));
-        String owner=v.read("owner");
-        return d.put("active",active).put("bound",!owner.isEmpty() && owner.equals(v.read("bound")));
+        String owner=v.boundOwner();
+        return d.put("active",active).put("bound",!owner.isEmpty()).put("boundOwner",owner);
     }
     private volatile String lastNotice="正在验证本机";
     private String channelLanguage;
@@ -78,8 +78,11 @@ public final class Pulse extends Service implements SharedPreferences.OnSharedPr
         String message;
         boolean confirmed=false;
         JSONObject state = new JSONObject();
+        String owner="";
         try {
             if(ended || !"1".equals(vault.read("enabled"))) {stopSelf(); return;}
+            owner=vault.boundOwner();
+            if (owner.isEmpty()) {stopSelf(); return;}
             String prior=vault.read("lastPulse");
             if(!prior.isEmpty()) state=new JSONObject(prior);
             long remaining=state.optLong("next",state.optLong("time",0)+302)-System.currentTimeMillis()/1000;
@@ -90,7 +93,6 @@ public final class Pulse extends Service implements SharedPreferences.OnSharedPr
             }
             if(session==null) session=new Identity.Session();
             Identity chip=new Identity(this);
-            String owner=vault.read("owner");
             // Pin both halves to one node, even if the preference changes during this beat.
             String node = client.nodes.selected();
             JSONObject t=client.nniAt(node,"heartbeat/request",chip.claim()
@@ -127,7 +129,10 @@ public final class Pulse extends Service implements SharedPreferences.OnSharedPr
         }
         if(ended) return;
         try {
-            vault.write("lastPulse",state.put("confirmed",confirmed).put("message",message).toString());
+            synchronized (Vault.class) {
+                if (!owner.isEmpty() && owner.equals(vault.read("bound")))
+                    vault.write("lastPulse",state.put("confirmed",confirmed).put("message",message).toString());
+            }
             getSystemService(NotificationManager.class).notify(NOTICE,notification(message));
         } catch(Exception ignored) {}
         if(!ended) worker.schedule(this::beat,wait,TimeUnit.SECONDS);

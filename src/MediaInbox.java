@@ -1,10 +1,8 @@
 package one.matrixai.mobile;
 
-import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.view.WindowManager;
 import android.widget.EditText;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -71,13 +69,16 @@ final class MediaInbox {
         field.setMaxLines(3);
         field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6500)});
         field.setHint(t("粘贴管理员签发的任务码","Paste the signed invitation"));
-        AlertDialog dialog=new AlertDialog.Builder(host).setTitle(t("导入任务码","Import invitation"))
-            .setMessage(t("只接收发给本机的一次性任务码。普通链接无效。","Use a one-time invitation signed for this phone."))
-            .setView(field).setNegativeButton(t("取消","Cancel"),null)
-            .setPositiveButton(t("验证并保存","Verify and save"),(d,w)->preview(field.getText().toString())).create();
-        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        if (android.os.Build.VERSION.SDK_INT >= 31) dialog.getWindow().setHideOverlayWindows(true);
-        dialog.getWindow().getDecorView().setFilterTouchesWhenObscured(true);
+        AppSheet dialog=new AppSheet(host,t("导入任务码","Import invitation"));
+        dialog.note(t("只接收发给本机的一次性任务码。普通链接无效。","Use a one-time invitation signed for this phone."));
+        dialog.field(field);
+        dialog.button(t("验证并保存","Verify and save"),true,()->{
+            String code=field.getText().toString();
+            dialog.dismiss();
+            preview(code);
+        });
+        dialog.cancelButton();
+        dialog.setOnDismissListener(d->field.getText().clear());
         dialog.show();
     }
     private void preview(String code){

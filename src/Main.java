@@ -87,7 +87,7 @@ public final class Main extends Activity {
         if (android.os.Build.VERSION.SDK_INT >= 31) getWindow().setHideOverlayWindows(true);
         client = new Client(getApplicationContext(), new Vault(this), getPackageName().endsWith(".lab"),
             getApplicationInfo().loadLabel(getPackageManager()).toString());
-        wallet = new WalletAccess(this,client);
+        wallet = new WalletAccess(this,client,pool);
         web = new WebView(this);
         meetupArea=new MeetupArea(this,pool,this::areaResult);
         checks=new CheckSession(this,client);
@@ -137,7 +137,7 @@ public final class Main extends Activity {
     }
     @Override public void onWindowFocusChanged(boolean focused){
         super.onWindowFocusChanged(focused);
-        if(focused)inbox.startPending();
+        if(focused){PrivateKeyView.clearExpired(this);inbox.startPending();}
     }
 
     @Override public void onConfigurationChanged(android.content.res.Configuration config) {
@@ -197,7 +197,7 @@ public final class Main extends Activity {
                 runOnUiThread(()->meetupArea.request(id,"zh".equals(UiText.language(Main.this))));
                 return;
             }
-            if (op.matches("walletCreate|walletImport|walletAuthorize|walletBackup")) {
+            if (op.matches("walletCreate|walletImport|walletAuthorize|walletBackup|walletRebind")) {
                 runOnUiThread(() -> wallet.start(id,op,raw));
                 return;
             }
@@ -269,8 +269,7 @@ public final class Main extends Activity {
         pool.execute(() -> {
             try {
                 Vault v=new Vault(this);
-                String owner=v.read("owner");
-                if (owner.isEmpty() || !owner.equals(v.read("bound")) || !"1".equals(v.read("enabled"))) return;
+                if (v.boundOwner().isEmpty() || !"1".equals(v.read("enabled"))) return;
                 runOnUiThread(() -> {
                     if (!isFinishing() && !isDestroyed() && !Pulse.active && visible) {
                         try {startForegroundService(new android.content.Intent(this,Pulse.class));}

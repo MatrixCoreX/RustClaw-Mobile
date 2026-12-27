@@ -245,7 +245,7 @@ final class Client {
     }
 
     synchronized String createWallet(String backup) throws Exception {
-        if (vault.hasWallet()) throw new Warning("本机已有资产账户");
+        if (backup==null && vault.hasWallet()) throw new Warning("本机已有资产账户");
         JSONObject wallet = WalletKeys.create(backup);
         String owner = wallet.getString("pub");
         vault.saveWallet(wallet.toString(), owner);
@@ -255,11 +255,46 @@ final class Client {
     synchronized String localWalletSecret(boolean signing) throws Exception {
         String owner = vault.read("owner");
         if (signing) checkPostingOwner(owner);
-        JSONObject wallet = new JSONObject(vault.read("wallet"));
+        return walletSecret(owner);
+    }
+
+    private String walletSecret(String owner) throws Exception {
+        JSONObject wallet = new JSONObject(vault.read(vault.accounts().slot(owner)));
         String secret = wallet.getString("secret");
         if (!owner.equals(wallet.getString("pub")) || !owner.equals(WalletKeys.address(secret)))
             throw new SecurityException();
         return secret;
+    }
+
+    RewardBinding reviewBinding(String previous,String target) throws Exception {
+        checkPostingOwner(vault.read("owner"));
+        if (!previous.equals(vault.boundOwner()) || !vault.accounts().contains(target)) throw new SecurityException();
+        return new RewardBinding(previous,target,Identity.existingPublicKey());
+    }
+
+    // Native credential confirmation is required. There is no WebView operation for submitting a signed task.
+    synchronized String rebind(RewardBinding approved) throws Exception {
+        RewardBinding current=reviewBinding(approved.previous,approved.target);
+        if (!current.device.equals(approved.device)) throw new SecurityException();
+        Identity chip=new Identity(app);
+        if (!approved.device.equals(chip.pub)) throw new SecurityException();
+        String root=lab ? HeartbeatNodes.LAB :
+            (HeartbeatNodes.SECOND.equals(nodes.selected()) ? HeartbeatNodes.SECOND : HeartbeatNodes.FIRST);
+        JSONObject task=nniAt(root,"join/request",chip.claim().put("client_user_key","agent-nni-control")
+            .put("asset_owner_pubkey",approved.target).put("replace_existing_owner",true));
+        String text=task.getString("challenge");
+        if (task.optBoolean("owner_signature_required")) WalletAccess.checkFlat(text);
+        boolean sign=approved.needsOwner(task,vault.read("pendingBinding"),System.currentTimeMillis()/1000L);
+        JSONObject proof=new JSONObject().put("task_id",task.getString("task_id")).put("signature",chip.sign(text));
+        if (sign) proof.put("owner_signature",Identity.ownerSign(walletSecret(approved.target),text));
+        if (!lab) PhoneProof.attach(app,"heartbeat",chip.pub,task,proof);
+        // A lost response must be recoverable without silently assuming the new owner.
+        if (!approved.previous.equals(vault.boundOwner())) throw new SecurityException();
+        vault.write("pendingBinding",approved.target);
+        JSONObject result=nniAt(root,"join/verify",proof);
+        approved.verifyReceipt(task,result);
+        vault.finishRebind(approved.previous,approved.target);
+        return approved.target;
     }
 
     Object call(String op, JSONObject data) throws Exception {
@@ -292,7 +327,7 @@ final class Client {
             .put("askMedia",!app.getSharedPreferences("media_receiver",0).contains("directImport"))
             .put("languageMode",UiText.languageMode(app)).put("mediaTarget",MediaInbox.target(app)).put("settings",publicSettings())
             .put("history",vault.read("history")).put("address",vault.read("address"))
-            .put("hasWallet",vault.hasWallet()).put("watchOnly","1".equals(vault.read("watchOnly")))
+            .put("wallets",vault.accounts().addresses()).put("hasWallet",vault.hasWallet()).put("watchOnly","1".equals(vault.read("watchOnly")))
             .put("owner",vault.read("owner")).put("pulse",Pulse.status(app,vault)).put("nodes",nodes.list());
         case "checkNode":
             if (lab) throw new Warning("此操作未开放");
@@ -348,8 +383,11 @@ final class Client {
         case "history": vault.write("history",data.getJSONArray("items").toString()); return true;
         case "watch":
             synchronized(this){
-                vault.write("address",data.getString("pub"));
-                vault.write("watchOnly",data.optBoolean("watchOnly",true) ? "1" : "");
+                String pub=data.getString("pub");
+                if (data.optBoolean("watchOnly",true)) {
+                    vault.write("watchOnly","1");
+                    vault.write("address",pub);
+                } else vault.selectWallet(pub);
             }
             return true;
         case "pulse": return Pulse.status(app,vault);
@@ -358,7 +396,7 @@ final class Client {
             app.stopService(new Intent(app,Pulse.class));
             return true;
         case "start":
-            if (!vault.read("bound").equals(vault.read("owner")) || vault.read("owner").isEmpty()) throw new Warning("请先绑定手机账户");
+            if (vault.boundOwner().isEmpty()) throw new Warning("请先绑定手机账户");
             vault.write("enabled","1");
             app.startForegroundService(new Intent(app,Pulse.class));
             return true;
@@ -366,6 +404,8 @@ final class Client {
             synchronized (this) {
                 String owner=vault.read("owner");
                 if (owner.isEmpty()) throw new Warning("请先创建账户");
+                if (!vault.read("bound").isEmpty()) throw new Warning("账户与设备不匹配");
+                checkPostingOwner(owner);
                 Identity chip=new Identity(app);
                 String enrollment=HeartbeatNodes.SECOND.equals(nodes.selected()) ? HeartbeatNodes.SECOND :
                     (lab ? HeartbeatNodes.LAB : HeartbeatNodes.FIRST);

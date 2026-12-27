@@ -182,7 +182,11 @@ dialog::backdrop{background:#08191570}
 .funds{padding:14px 0 10px;border-bottom:1px solid var(--border)}
 .funds strong{display:block;color:var(--accent);font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #maxPay{flex:none;min-height:40px;padding:7px 15px;font-size:14px}
-#tradeAccount{font-size:12px}
+.walletLine{padding:10px 0;border-bottom:1px solid var(--border)}
+.walletLine strong{display:block;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.walletLine button{flex:none}
+#bindingRow{margin-top:8px;border-bottom:none}
+#bindingRow strong{font-size:14px}
 #pay{margin:0}
 #fundsHint{color:var(--accent);margin-bottom:0}
 #tradeHint{margin-bottom:0}
@@ -474,3 +478,28 @@ header .logo,#top,.banner button{flex:none}
 .verifyHelp summary{cursor:pointer;color:var(--accent);font-size:14px;font-weight:600;padding:13px 0}
 .verifyHelp[open] summary{padding-bottom:4px}
 .verifyHelp #verifyModel{color:inherit;font-weight:600}
+
+/* Shared sheets for accounts, payments, settings, updates and confirmations. */
+#appSheet{width:calc(100% - 20px);max-width:532px;max-height:90dvh;border-radius:24px;border:1px solid var(--border);
+  padding:0;margin:auto auto max(10px,env(safe-area-inset-bottom));overscroll-behavior:contain;box-shadow:0 14px 48px #0003;
+  scroll-padding-top:74px;scroll-padding-bottom:16px}
+.sheetHead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:17px 12px 7px 18px;
+  background:var(--panel,var(--card));border-bottom:1px solid var(--border)}
+.sheetHead:before,.choiceSheet:before{content:"";width:34px;height:4px;border-radius:4px;background:var(--muted);opacity:.36}
+.sheetHead:before{position:absolute;top:9px;left:calc(50% - 17px)}
+.choiceSheet:before{display:block;flex:none;margin:-3px auto 5px}
+.sheetHead h2{flex:1;font-size:19px;line-height:1.32}
+#form{padding:10px 18px 18px}
+#form p{line-height:1.6}
+#form .key{padding:12px 14px;border-radius:14px;background:var(--track,var(--bg));font-size:14px;line-height:1.55;border:1px solid var(--border)}
+#form .stat{align-items:baseline;gap:8px}
+#form .stat b{font-size:14px;text-align:right;overflow-wrap:anywhere}
+#form button:not(.link){min-height:46px}
+#form #error:empty{display:none}
+#form #error:not(:empty){margin:12px 0 0;padding:11px 13px;border-radius:12px;background:var(--track,var(--bg));font-size:14px}
+#form button.walletRow{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:12px;background:var(--track,var(--bg));color:var(--ink);border:1px solid var(--border);overflow-wrap:anywhere}
+#form button.walletRow.current{border-color:var(--accent);background:var(--soft)}
+.walletRow small{display:block;font-weight:500;font-size:12px;color:var(--accent)}
+.walletRow span{font-size:14px}
+.walletRow svg{flex:none;width:17px;height:17px;color:var(--accent)}
+@media(max-width:350px){#form{padding:8px 14px 16px}.sheetHead h2{font-size:17px}.walletLine button{font-size:13px}}

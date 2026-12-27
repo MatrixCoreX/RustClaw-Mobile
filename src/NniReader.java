@@ -37,7 +37,7 @@ final class NniReader {
             case "bancor_market_trades": return client.nniAt(root,"bancor/trades",null);
             case "bancor_candles": return client.nniAt(root,candlePath(query),null);
             case "reward_credits":
-                String owner=vault.read("owner"), cursor=query.optString("cursor","");
+                String owner=vault.boundOwner(), cursor=query.optString("cursor","");
                 if (!owner.matches("[1-9A-HJ-NP-Za-km-z]{48,52}") || !owner.equals(vault.read("bound"))
                     || !cursor.matches("[A-Za-z0-9_-]{0,1024}")) throw new Client.Warning(INVALID);
                 JSONObject page=client.nniAt(root,"explorer/addresses/"+owner+
@@ -78,7 +78,7 @@ final class NniReader {
     }
 
     private JSONObject signed(String root, boolean rewards) throws Exception {
-        String owner=vault.read("owner"), pub=Identity.existingPublicKey();
+        String owner=rewards ? vault.boundOwner() : vault.read("owner"), pub=Identity.existingPublicKey();
         if (pub.isEmpty() || owner.isEmpty() || !owner.equals(vault.read("bound")))
             throw new Client.Warning("请先绑定手机账户");
         String path=rewards ? "rewards/" : "bancor/account/";
