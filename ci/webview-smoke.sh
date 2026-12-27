@@ -7,10 +7,14 @@ test "$(git rev-parse HEAD)" = "$(cat out/source-commit)"
 case "$1" in 29|35) api=$1;; *) exit 2;; esac
 image="system-images;android-$api;google_apis;x86_64"
 export ANDROID_AVD_HOME="$RUNNER_TEMP/avd" ANDROID_SERIAL=emulator-5556
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 mkdir -p "$ANDROID_AVD_HOME"
+trap 'echo "Smoke failed at line $LINENO"; tail -c 1400 "$RUNNER_TEMP/sdk.log" 2>/dev/null || true;tail -15 "$RUNNER_TEMP/avd.log" 2>/dev/null || true' ERR
 if ! test -w /dev/kvm;then sudo setfacl -m "u:$(id -un):rw" /dev/kvm;fi
-sdkmanager --install emulator "$image" >"$RUNNER_TEMP/sdk.log"
-echo no | avdmanager create avd -n startup -k "$image" -d pixel_4
+components=("$image")
+if ! test -x "$ANDROID_HOME/emulator/emulator";then components+=(emulator);fi
+sdkmanager --install "${components[@]}" >"$RUNNER_TEMP/sdk.log"
+avdmanager create avd -n startup -k "$image" -d pixel_4 <<<no
 adb start-server
 "$ANDROID_HOME/emulator/emulator" -avd startup -port 5556 -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -camera-back none -camera-front none >"$RUNNER_TEMP/avd.log" 2>&1 &
 pid=$!
@@ -21,11 +25,12 @@ for n in {1..120};do
   sleep 2
 done
 test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = "$api"
+adb shell getprop ro.product.model
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb shell dumpsys webviewupdate | grep 'Current WebView' || true
-adb install out/mobile.apk
+adb install -r out/mobile.apk
 pkg=$(sed -n 's/.* package="\([^"]*\)".*/\1/p' AndroidManifest.xml)
 test -n "$pkg"
 launch(){
