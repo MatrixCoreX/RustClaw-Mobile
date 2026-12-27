@@ -14,8 +14,16 @@ countries = 'datasets/country-list/a75e57aed20f6727ca9efd63cea2d359b711ef1a/'
 
 
 def source(path, digest):
-    data = subprocess.check_output(['curl', '--fail', '--silent', '--show-error', '--retry', '3',
-                                    '--max-time', '40', 'https://raw.githubusercontent.com/' + path])
+    # The raw file host sometimes returns 503 during Android builds. Fetch the
+    # same immutable revision via the contents API and check the pinned hash.
+    owner, repo, revision, file = path.split('/', 3)
+    raw = 'https://raw.githubusercontent.com/' + path
+    api = f'https://api.github.com/repos/{owner}/{repo}/contents/{file}?ref={revision}'
+    cmd = ['curl', '--fail', '--silent', '--show-error', '--retry', '1', '--max-time', '40']
+    try:
+        data = subprocess.check_output([*cmd, raw])
+    except subprocess.CalledProcessError:
+        data = subprocess.check_output([*cmd, '-H', 'Accept: application/vnd.github.raw+json', api])
     if hashlib.sha256(data).hexdigest() != digest:
         raise ValueError('Unexpected dataset: ' + path)
     return data.decode('utf-8-sig')
