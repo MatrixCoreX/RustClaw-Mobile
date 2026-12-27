@@ -17,7 +17,16 @@ public final class ReaderTest {
             task.put("task_id","nni-join-"+"a".repeat(32));
             check(!NniReader.validTask(task,rewards,"device","owner",100));
         }
-        check(NniReader.validInterval(3600) && !NniReader.validInterval(-1));
+        for (int interval : new int[]{300,900,3600,14400,86400}) {
+            check(NniReader.candlePath(new JSONObject().put("interval",interval).put("count",96))
+                .equals("bancor/candles?interval_seconds="+interval+"&limit=96&price_kind=pool_marginal_usd_per_aic"));
+        }
+        for (int[] invalid : new int[][]{{-1,96},{301,96},{3600,0},{3600,301}}) {
+            try {
+                NniReader.candlePath(new JSONObject().put("interval",invalid[0]).put("count",invalid[1]));
+                throw new AssertionError();
+            } catch (IllegalArgumentException expected) {}
+        }
         check(ChatReply.dailyLimit("requests_per_day_exceeded"));
         check(ChatReply.dailyLimit("tokens_per_day_exceeded"));
         check(!ChatReply.dailyLimit("key_inflight_limit_exceeded"));

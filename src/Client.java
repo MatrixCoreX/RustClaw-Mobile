@@ -386,7 +386,7 @@ final class Client {
             }
         case "nniRead": return new NniReader(this, app, vault).read(data,lab);
         case "market": return nni("bancor/market",null);
-        case "candles": return nni("bancor/candles?interval_seconds=3600&limit=24&price_kind=pool_marginal_usd_per_aic",null);
+        case "candles": return nni(NniReader.candlePath(data),null);
         case "balance":
             String pub=data.getString("pub");
             if (!pub.matches("[1-9A-HJ-NP-Za-km-z]{48,52}")) throw new Warning("地址格式有误");

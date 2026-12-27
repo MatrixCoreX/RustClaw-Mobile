@@ -35,11 +35,7 @@ final class NniReader {
             case "supply": return client.nniAt(root,"explorer/summary?limit=1",null);
             case "bancor_market": return client.nniAt(root,"bancor/market",null);
             case "bancor_market_trades": return client.nniAt(root,"bancor/trades",null);
-            case "bancor_candles":
-                int interval=query.getInt("interval"), count=query.getInt("count");
-                if (!validInterval(interval) || count<1 || count>300) throw new IllegalArgumentException();
-                return client.nniAt(root,"bancor/candles?interval_seconds="+interval+"&limit="+count+
-                    "&price_kind=pool_marginal_usd_per_aic",null);
+            case "bancor_candles": return client.nniAt(root,candlePath(query),null);
             case "reward_credits":
                 String owner=vault.read("owner"), cursor=query.optString("cursor","");
                 if (!owner.matches("[1-9A-HJ-NP-Za-km-z]{48,52}") || !owner.equals(vault.read("bound"))
@@ -53,6 +49,12 @@ final class NniReader {
             case "bancor_account": return signed(root, false);
             default: throw new IllegalArgumentException();
         }
+    }
+
+    static String candlePath(JSONObject query) throws Exception {
+        int interval=query.getInt("interval"), count=query.getInt("count");
+        if (!validInterval(interval) || count<1 || count>300) throw new IllegalArgumentException();
+        return "bancor/candles?interval_seconds="+interval+"&limit="+count+"&price_kind=pool_marginal_usd_per_aic";
     }
 
     static boolean validInterval(int n) {

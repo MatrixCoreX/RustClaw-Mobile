@@ -1,3 +1,4 @@
+import {setupCandleChart} from './candle-chart.mjs'
 import {dismissChoice,enhanceChoice} from './choice-sheet.mjs'
 import placeData from '../out/places.json'
 import {setupC2C} from './c2c-page.mjs'
@@ -613,7 +614,7 @@ async function loadFunds(){
 }
 function refreshBancor(){
   loadFunds()
-  return market()
+  return Promise.all([market(),candleChart.load()])
 }
 $('maxPay').onclick=()=>{
   const max=renderFunds().max
@@ -637,17 +638,20 @@ function choose(s) {
 }
 $('pay').oninput=resetQuote
 for(const name of ['buy','sell'])click(name,()=>choose(name))
-let lastMarket=null, hasChart=false, marketSeq=0, marketLoading=false
+let lastMarket=null, marketSeq=0, marketLoading=false
+const candleChart=setupCandleChart({$,request,paintMarket})
 function paintMarket(){
   $('payLabel').textContent=t('支付 ','Pay ')+(side==='buy'?'USD':'AIC')
-  $('chartHint').textContent=!hasChart?t('每枚 AIC 的池内价格 · 近 24 小时暂无走势','Pool price per AIC · No data for the past 24h'):t('每枚 AIC 的池内价格 · 近 24 小时','Pool price per AIC · Last 24h')
   const p=lastMarket
   const reserves=marketReserves(p)
   $('reserveAic').textContent=marketLoading?'—':reserves.aic
   $('reserveUsd').textContent=marketLoading?'—':reserves.usd
   $('fundingUsd').textContent=marketLoading?'—':reserves.funding
-  $('price').textContent=p?trim(p.marginal_price_usd_per_aic)+' USD':'—'
-  $('trend').textContent=p?p.daily_marginal_price.change_percent+t('% 今日','% today'):'—'
+  const price=candleChart.price(p)
+  $('price').textContent=price!=null?trim(price):'—'
+  const change=p?.daily_marginal_price?.change_percent
+  $('trend').textContent=change!=null?t('今日 ','Today ')+(Number(change)>0?'+':'')+change+'% · UTC':'—'
+  $('trend').className='badge '+(change>0?'gain':change<0?'loss':'flat')
   $('tradeHint').textContent=p?t('手续费 ','Fee ')+(p.fee_bps/100)+t('%  ·  滑点保护 0.5%','%  ·  Slippage limit 0.5%'):''
 }
 async function market(){
@@ -655,8 +659,6 @@ async function market(){
   resetQuote()
   lastMarket=null
   marketLoading=true
-  hasChart=false
-  $('plot').toggleAttribute('hidden',true)
   paintMarket()
   try{
     const p=await request('market')
@@ -670,16 +672,6 @@ async function market(){
       marketLoading=false
       paintMarket()
     }
-  }
-  const data=await request('candles').catch(()=>null)
-  if(seq!==marketSeq || page!=='bancor')return
-  const points=(data?.candles||[]).map(v=>Number(v.close)).filter(Number.isFinite)
-  $('plot').toggleAttribute('hidden',points.length<2)
-  hasChart=points.length>1
-  paintMarket()
-  if(points.length>1){
-    const min=Math.min(...points),delta=Math.max(...points)-min
-    $('spark').setAttribute('d',points.map((x,i)=>(i?'L':'M')+(i*320/(points.length-1))+','+(delta?70-64*(x-min)/delta:38)).join(' '))
   }
 }
 $('preview').onclick=async()=>{
@@ -867,6 +859,7 @@ function show(next) {
   dismissChoice()
   if(next!==page)$('notice').hidden=true
   if(page==='c2c' && next!=='c2c')c2c.leave()
+  if(page==='bancor' && next!=='bancor')candleChart.leave()
   $('c2c').hidden=next!=='c2c'
   page=next
   fundsSeq++
@@ -1064,6 +1057,7 @@ async function updateLanguage(mode,language){
   drawChat()
   displayDevice()
   paintMarket()
+  if(page==='bancor')candleChart.render()
   paintQuote()
   renderFunds()
   if(page==='assets')refreshAssets()

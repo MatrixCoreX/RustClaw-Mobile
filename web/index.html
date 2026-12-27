@@ -111,9 +111,36 @@
 </section>
 <section id="bancor" hidden>
 <div id="tradeScroll">
-<div class="card chart"><div class="line"><b data-en="AIC price">AIC 价格</b><span id="trend" class="badge">—</span></div>
-<h1 id="price">—</h1><small id="chartHint">每枚 AIC 的池内价格 · 近 24 小时</small>
-<svg hidden id="plot" viewBox="0 0 320 76" preserveAspectRatio="none"><path id="spark" d="M0,40 L320,40"/></svg>
+<div class="card chart">
+<div class="line"><b data-en="AIC pool price">AIC 池内价格</b><span id="trend" class="badge">—</span></div>
+<div class="line chartHead"><h1><span id="price">—</span> <small>USD</small></h1>
+<button id="chartToggle" class="link" aria-expanded="true" aria-controls="chartPanel"></button></div>
+<div id="chartPanel">
+<div id="periods" class="seg" role="group" aria-label="K 线周期" data-en-aria="Candle interval">
+<button data-seconds="300" data-en="5m">5分</button>
+<button data-seconds="900" data-en="15m">15分</button>
+<button data-seconds="3600" data-en="1h">1小时</button>
+<button data-seconds="14400" aria-pressed="true" data-en="4h">4小时</button>
+<button data-seconds="86400" data-en="1D">日线</button>
+</div>
+<div id="chartStatus" role="status"><span id="chartHint"></span><button class="link" id="retryChart" hidden data-en="Retry">重试</button></div>
+<div id="candleView" hidden>
+<div class="chartTools">
+<span id="chartTime"></span>
+<button id="overview" class="link" hidden data-en="Overview">全览</button>
+<button id="zoomOut" aria-label="缩小 K 线" data-en-aria="Zoom out">−</button>
+<button id="zoomIn" aria-label="放大 K 线" data-en-aria="Zoom in">+</button>
+</div>
+<dl id="ohlc">
+<div><dt data-en="O">开</dt><dd id="openPrice"></dd></div>
+<div><dt data-en="H">高</dt><dd id="highPrice"></dd></div>
+<div><dt data-en="C">收</dt><dd id="closePrice"></dd></div>
+<div><dt data-en="L">低</dt><dd id="lowPrice"></dd></div>
+</dl>
+<svg id="plot" tabindex="0" role="slider" aria-label="点按或滑动查看 K 线" data-en-aria="Tap or slide to inspect candles" aria-valuemin="1"></svg>
+<div id="volume"></div>
+</div>
+</div>
 <dl id="reserves">
 <div><dt data-en="Market reserves">市场储备</dt>
 <dd><span id="reserveAic">—</span><span id="reserveUsd">—</span></dd></div>
