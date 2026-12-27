@@ -72,7 +72,7 @@ export function nniPlan(input,previous=null){
   if(rate.test(s) || (follow && previous.actions.includes('apr') && /\d/.test(s))){
     const cost=s.match(/(?:成本|设备价格|手机价格|花了|costs?|price)\s*(?:是|为|了|of|:)?\s*\$?\s*(\d+(?:\.\d+)?)(?![\d.])/)
       || s.match(/(\d+(?:\.\d+)?)\s*(?:美金|美元|usd|刀)/)||s.match(/\$(\d+(?:\.\d+)?)/)
-    plan.cost=/人民币|元人民币|cny|rmb|元(?!美)/.test(s.replaceAll('美元',''))?0:Number(cost?.[1]||0)
+    plan.cost=/人民币|元人民币|cny|rmb|元(?!美)/.test(s.replace(/美元/g,''))?0:Number(cost?.[1]||0)
     add('apr')
   } else if(quotes.test(s)&&(/\d/.test(s)||/兑换|预估|报价|quote|swap/.test(s))&&!trades.test(s)&&!transfers.test(s)&&!/手续费|费率|最低|最少/.test(s)){
     plan.quote=quoteArgs(s)

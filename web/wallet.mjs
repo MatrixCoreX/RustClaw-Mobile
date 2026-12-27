@@ -9,7 +9,7 @@ const equalBytes=(a,b)=>a.length===b.length && a.every((x,i)=>x===b[i])
 const checksum = bytes => ripemd160(concatBytes(bytes,utf8ToBytes('K1'))).slice(0,4)
 // Detect accidental pasted backup text without importing or deriving a key.
 export function containsBackup(text){
-  for(const [candidate] of text.matchAll(/[1-9A-HJ-NP-Za-km-z]+/g)){
+  for(const candidate of text.match(/[1-9A-HJ-NP-Za-km-z]+/g)||[]){
     if(candidate.length<36 || candidate.length>50)continue
     const bytes=base58.decode(candidate)
     if(bytes.length===36 && equalBytes(bytes.slice(32),checksum(bytes.slice(0,32))))return true

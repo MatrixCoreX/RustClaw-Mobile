@@ -14,7 +14,8 @@ cp web/{app.css,index.html,check.html} out/assets/
 cp configs/media_owner.pub configs/work_assignment.pub out/assets/
 python3 ci/models.py
 python3 ci/places.py
-node_modules/.bin/esbuild web/main.mjs --target=chrome100 --bundle --minify --outfile=out/assets/main.js
+node ci/regions.mjs
+node_modules/.bin/esbuild web/main.mjs --target=chrome67 --bundle --minify --outfile=out/assets/main.js
 python3 - <<'PY'
 import tomllib, pathlib, re, xml.etree.ElementTree as xml
 data=tomllib.loads(pathlib.Path('configs/product_identity.toml').read_text())

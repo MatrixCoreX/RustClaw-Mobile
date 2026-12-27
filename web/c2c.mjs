@@ -2,13 +2,15 @@ import {secp256k1 as k1} from '@noble/curves/secp256k1.js'
 import {hexToBytes,utf8ToBytes} from '@noble/hashes/utils.js'
 import {base58} from '@scure/base'
 import {address,units,amount} from './wallet.mjs'
+import {requestId} from './compat.mjs'
 import {t,locale} from './i18n.mjs'
 
 export const countries="AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(' ')
-export function regionNames(){
-  const names=new Intl.DisplayNames([locale()],{type:'region'})
+export function regionNames(fallback={}){
+  let names
+  try{ names=new Intl.DisplayNames([locale()],{type:'region'}) }catch{ /* use bundled names */ }
   const labels={HK:t('中国香港','Hong Kong, China'),MO:t('中国澳门','Macao, China'),TW:t('中国台湾','Taiwan, China')}
-  return new Map(countries.map(c=>[c,labels[c]||names.of(c)]).sort((a,b)=>a[1].localeCompare(b[1],locale())))
+  return new Map(countries.map(c=>[c,labels[c]||names?.of(c)||fallback[locale()]?.[c]||c]).sort((a,b)=>a[1].localeCompare(b[1],locale())))
 }
 export const methods=()=>({wechat:t('微信','WeChat'),telegram:'Telegram',phone:t('电话','Phone')})
 const patterns={
@@ -79,7 +81,7 @@ function checkSummary(p){
 }
 function fields(p){
   const summary=checkSummary(p)
-  if(!Object.hasOwn(patterns,p.method)||typeof p.contact!=='string'||p.contact.length>80||!patterns[p.method].test(p.contact))
+  if(!Object.prototype.hasOwnProperty.call(patterns,p.method)||typeof p.contact!=='string'||p.contact.length>80||!patterns[p.method].test(p.contact))
     throw Error(t('请检查联系方式和所选的类型','Check your contact details and contact type.'))
   return {...summary,method:p.method,contact:p.contact}
 }
@@ -113,7 +115,7 @@ export function draft(input,owner,funds){
 function expiry(p){
   if(!Number.isSafeInteger(p.at)||p.at<0||!Number.isSafeInteger(p.at+lifetime))throw invalid()
   // A listing signed before the three-day option has a one-day disclosure.
-  const expires=Object.hasOwn(p,'expires')?p.expires:p.at+day
+  const expires=Object.prototype.hasOwnProperty.call(p,'expires')?p.expires:p.at+day
   if(expires!==p.at+day && expires!==p.at+lifetime)throw invalid()
   return expires
 }
@@ -127,7 +129,7 @@ export function assertLive(p,ts=now()){
 export function listingPayload(operation,listing,at=now()){
   if(!['publish','withdraw'].includes(operation))throw invalid()
   const owner=address(listing.owner)
-  const id=operation==='publish'?crypto.randomUUID().replaceAll('-',''):listing.id
+  const id=operation==='publish'?requestId().replace(/-/g,''):listing.id
   if(typeof id!=='string'||!idPattern.test(id))throw invalid()
   const data={action:'nni_c2c_'+operation,...domain,owner,id,at,...(operation==='publish'?{expires:at+lifetime,...fields(listing)}:{})}
   return JSON.stringify(data)

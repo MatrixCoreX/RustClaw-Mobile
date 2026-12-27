@@ -187,7 +187,9 @@ export function setupCandleChart({$,request,paintMarket}){
       describe(actions[e.key])
     }
   }
-  new ResizeObserver(()=>{if(chart && plot.clientWidth)render()}).observe(plot)
+  const resize=()=>{if(chart && plot.clientWidth)render()}
+  if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(plot)
+  else window.addEventListener('resize',resize)
   return {load,render,leave(){seq++;chart=null},price(market){
     // Only use the more precise close when it describes the exact same pool snapshot.
     if(status!=='error' && all.length && source?.market_id && source.market_id===market?.market_id &&

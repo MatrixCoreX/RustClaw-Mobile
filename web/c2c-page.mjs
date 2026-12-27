@@ -1,3 +1,4 @@
+import {entriesToObject} from './compat.mjs'
 import {enhanceChoice} from './choice-sheet.mjs'
 import {placePicker} from './place-search.mjs'
 import {t,locale} from './i18n.mjs'
@@ -5,7 +6,7 @@ import {amount,publicAddress} from './wallet.mjs'
 import {sellCapacity,sellLimit,listingAsset,assetLabel,fiatLabel,methods,regionNames,priceQuote,placeFields,areaSuggestion,draft,total,
         checkListing,assertLive,listingPayload,verifyListing,transferDraft} from './c2c.mjs'
 
-export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action,stat,field,close,requireOwner,
+export function setupC2C({placeData,regionLabels,$,request,node,click,notify,sheet,add,action,stat,field,close,requireOwner,
                           localAccount,time,show,reviewTransfer}){
   let mode='all',side='sell',region={},names,editing=false,revision=0,next=null,funds,owner
   let fundsRead=0,reviewing=false
@@ -130,7 +131,7 @@ export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action
     })
   }
   function place(prefix){
-    return Object.fromEntries(['country','province','city','district'].map(key=>[key,value(prefix+key)]))
+    return entriesToObject(['country','province','city','district'].map(key=>[key,value(prefix+key)]))
   }
   click('c2cRegion',()=>{
     sheet(t('筛选见面地区','Filter by meetup area'))
@@ -182,7 +183,7 @@ export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action
     try{
       const filters=mode==='mine'?{owner:postingOwner()}:{...region,fiat:value('c2cFiatFilter')}
       filters.asset=listingAsset
-      const params=Object.fromEntries(Object.entries(filters).filter(([,v])=>v))
+      const params=entriesToObject(Object.entries(filters).filter(([,v])=>v))
       if(more)params.before=next
       const data=await request('c2cList',params)
       if(rev!==revision)return
@@ -432,8 +433,8 @@ export function setupC2C({placeData,$,request,node,click,notify,sheet,add,action
   click('openC2c',()=>show('c2c'))
   return {
     back,
-    enter(){mode='all';names=regionNames();editor(false);return load()},
+    enter(){mode='all';names=regionNames(regionLabels);editor(false);return load()},
     leave(){editor(false)},
-    language(){names=regionNames();if(editing)paintEditor(place('post-'));else load()}
+    language(){names=regionNames(regionLabels);if(editing)paintEditor(place('post-'));else load()}
   }
 }

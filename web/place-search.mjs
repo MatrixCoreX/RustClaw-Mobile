@@ -1,3 +1,4 @@
+import {entriesToObject} from './compat.mjs'
 import {t} from './i18n.mjs'
 
 // Match common variant spellings while keeping the stored names and country codes intact.
@@ -55,7 +56,7 @@ export function placePicker({data,names,inputs,container,node,prefix,stop}){
   label.before(heading)
   heading.append(label,toggle)
   country.before(search)
-  const activeFields=()=>Object.fromEntries(Object.entries(inputs).map(([k,input])=>[k,input.value]))
+  const activeFields=()=>entriesToObject(Object.entries(inputs).map(([k,input])=>[k,input.value]))
   const menu=node('div','','placeMenu')
   menu.id=prefix+'suggest'
   menu.setAttribute('role','listbox')

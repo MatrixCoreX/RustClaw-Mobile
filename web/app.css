@@ -39,9 +39,10 @@
 :root[data-palette=console] :is(.card,.banner,.composer,.bubble){box-shadow:var(--shadow)}
 :root[data-palette=console] .soft{border:1px solid var(--secondary-border)}
 :root[data-palette=console] dialog::backdrop{background:rgba(9,13,21,.58)}
+:root{overflow-wrap:break-word}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{margin:0 auto;display:flex;flex-direction:column;height:100dvh;max-width:650px;overflow:hidden}
+body{margin:0 auto;display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:650px;overflow:hidden}
 header,nav,.line,.composer,.seg{display:flex;align-items:center;justify-content:space-between;gap:10px}
 header{padding:12px 20px 10px;min-height:64px}
 header strong{font-size:21px;letter-spacing:-.5px;margin-right:auto}
@@ -80,7 +81,7 @@ p{margin:9px 0 14px}
 #messages{flex:1;overflow:auto;display:flex;flex-direction:column}
 .intro{text-align:center;margin:auto 0;padding:25px 0}
 .art{margin:0 auto 29px;width:96px;height:96px;display:grid;place-items:center;position:relative}
-.ring{position:absolute;inset:0;border-radius:50%;background:var(--soft);box-shadow:0 0 0 12px color-mix(in srgb,var(--soft) 42%,transparent)}
+.ring{position:absolute;left:0;right:0;top:0;bottom:0;border-radius:50%;background:var(--soft);box-shadow:0 0 0 12px color-mix(in srgb,var(--soft) 42%,transparent)}
 .art .logo{transform:scale(1.7)}
 .intro p{font-size:14px;margin:10px 0 24px}
 #turns{display:flex;flex-direction:column;gap:14px;margin:14px 0}
@@ -126,7 +127,7 @@ dialog::backdrop{background:#08191570}
 .chart .flat{color:var(--muted)}
 #trend{background:var(--track,var(--bg));padding:4px 8px;white-space:nowrap}
 .chartHead{flex-wrap:wrap;gap:0 4px;margin:1px 0 6px}
-.chart h1{font-size:clamp(19px,6vw,27px);margin:0;overflow-wrap:anywhere}
+.chart h1{font-size:22px;font-size:clamp(19px,6vw,27px);margin:0;overflow-wrap:anywhere}
 #chartToggle{font-size:12px;min-height:36px;margin-left:auto}
 #chartToggle:after{content:"";display:inline-block;width:6px;height:6px;margin:0 2px 3px 7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
 #chartToggle[aria-expanded=true]:after{transform:rotate(225deg);margin-bottom:0}
@@ -143,7 +144,7 @@ dialog::backdrop{background:#08191570}
 #ohlc dt,#volume{color:var(--muted);font-size:12px}
 #ohlc dd{font-weight:500;margin:0;overflow-wrap:anywhere}
 #volume{margin-top:3px;overflow-wrap:anywhere}
-#plot{width:100%;height:clamp(165px,23vh,208px);display:block;touch-action:pan-y;user-select:none;stroke:none;stroke-width:1;stroke-linecap:butt;cursor:crosshair}
+#plot{width:100%;height:175px;height:clamp(165px,23vh,208px);display:block;touch-action:pan-y;user-select:none;stroke:none;stroke-width:1;stroke-linecap:butt;cursor:crosshair}
 #plot text{fill:var(--muted);font:11px system-ui;font-variant-numeric:tabular-nums}
 #plot .gridLine{stroke:var(--border)}
 #plot .lastLine{stroke:var(--accent);stroke-dasharray:3 4;opacity:.65}
@@ -208,7 +209,7 @@ header .logo,#top,.banner button{flex:none}
 #board{margin-top:12px;padding:13px 11px 10px;border-radius:16px;border:1px solid #10b98138;
   display:grid;grid-template-columns:repeat(8,1fr);gap:5px;
   background:radial-gradient(circle at 18% 12%,#10b9812e,transparent 30%),radial-gradient(circle at 84% 70%,#22c55e1f,transparent 32%),#102724}
-#board i{height:clamp(14px,4.2vw,22px);border:1px solid #ffffff24;background:#ffffff12;border-radius:5px}
+#board i{height:16px;height:clamp(14px,4.2vw,22px);border:1px solid #ffffff24;background:#ffffff12;border-radius:5px}
 #board[data-phase=active] i{border-color:#4ade8057;background:#34d39945;box-shadow:0 0 9px #34d39930,inset 0 0 0 1px #ffffff0e}
 #board[data-phase=pending] i{border-color:#93c5fd55;background:#93c5fd30}
 #board[data-phase=idle]{background:var(--bg);border-color:var(--border)}
@@ -310,11 +311,11 @@ header .logo,#top,.banner button{flex:none}
 #adminProgress{border-top:1px solid var(--border);padding-top:8px;margin-top:10px;font-size:14px}
 #adminStatus{display:block;margin-top:4px}
 #stopAdmin{flex:none;min-width:46px}
-:is(#directReceive,#updates [role=switch]){width:100%;border-radius:0;background:none;color:var(--ink);border-top:1px solid var(--border);margin-top:8px;padding:10px 0 0;text-align:left}
-:is(#directReceive,#updates [role=switch]) i{width:42px;height:25px;border-radius:20px;background:var(--muted);padding:3px;flex:none}
-:is(#directReceive,#updates [role=switch]) i:after{content:"";display:block;background:var(--bg);width:19px;height:19px;border-radius:50%}
-:is(#directReceive,#updates [role=switch])[aria-checked=true] i{background:var(--accent)}
-:is(#directReceive,#updates [role=switch])[aria-checked=true] i:after{background:var(--on);margin-left:auto}
+#directReceive,#updates [role=switch]{width:100%;border-radius:0;background:none;color:var(--ink);border-top:1px solid var(--border);margin-top:8px;padding:10px 0 0;text-align:left}
+#directReceive i,#updates [role=switch] i{width:42px;height:25px;border-radius:20px;background:var(--muted);padding:3px;flex:none}
+#directReceive i:after,#updates [role=switch] i:after{content:"";display:block;background:var(--bg);width:19px;height:19px;border-radius:50%}
+#directReceive[aria-checked=true] i,#updates [role=switch][aria-checked=true] i{background:var(--accent)}
+#directReceive[aria-checked=true] i:after,#updates [role=switch][aria-checked=true] i:after{background:var(--on);margin-left:auto}
 #shareHint{padding:8px 10px;color:var(--selected,var(--accent));background:var(--soft);border-radius:12px;margin-bottom:7px}
 #send.local{width:auto;padding-inline:12px;font-size:14px}
 .saveProgress button{margin-left:12px}
@@ -430,13 +431,13 @@ header .logo,#top,.banner button{flex:none}
 #c2cEditor .choiceField{margin-bottom:8px}
 #c2cEditor .choiceField select{margin:0}
 .choiceSheet{
-  width:calc(100% - 20px);max-width:520px;max-height:min(78dvh,640px);
-  margin: auto auto max(10px,env(safe-area-inset-bottom));overflow:hidden;
+  width:calc(100% - 20px);max-width:520px;max-height:78vh;max-height:min(78dvh,640px);
+  margin:auto auto 10px;margin:auto auto max(10px,env(safe-area-inset-bottom));overflow:hidden;
   padding:12px;border-radius:24px;border:1px solid var(--border);
   box-shadow:0 14px 48px #0003;overscroll-behavior:contain
 }
 .choiceSheet[open]{display:flex;flex-direction:column}
-.choiceSheet.choiceLong{height:min(78dvh,640px)}
+.choiceSheet.choiceLong{height:78vh;height:min(78dvh,640px)}
 .choiceHead{display:flex;align-items:center;gap:12px;padding:0 0 0 8px;margin-bottom:10px;flex:none}
 .choiceHead h2{font-size:18px;font-weight:650;line-height:1.35;flex:1}
 .choiceClose{
@@ -464,8 +465,8 @@ header .logo,#top,.banner button{flex:none}
 .choiceRow:active{background:var(--soft)}
 .choiceEmpty{padding:20px 8px 28px;text-align:center}
 @media(max-height:480px){
-  .choiceSheet{max-height:calc(100dvh - 16px);margin-bottom:8px;padding-block:6px}
-  .choiceSheet.choiceLong{height:calc(100dvh - 16px)}
+  .choiceSheet{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);margin-bottom:8px;padding-block:6px}
+  .choiceSheet.choiceLong{height:calc(100vh - 16px);height:calc(100dvh - 16px)}
   .choiceHead{margin-bottom:4px}
   .choiceRow{min-height:48px}
 }
@@ -480,8 +481,8 @@ header .logo,#top,.banner button{flex:none}
 .verifyHelp #verifyModel{color:inherit;font-weight:600}
 
 /* Shared sheets for accounts, payments, settings, updates and confirmations. */
-#appSheet{width:calc(100% - 20px);max-width:532px;max-height:90dvh;border-radius:24px;border:1px solid var(--border);
-  padding:0;margin:auto auto max(10px,env(safe-area-inset-bottom));overscroll-behavior:contain;box-shadow:0 14px 48px #0003;
+#appSheet{width:calc(100% - 20px);max-width:532px;max-height:90vh;max-height:90dvh;border-radius:24px;border:1px solid var(--border);
+  padding:0;margin:auto auto 10px;margin:auto auto max(10px,env(safe-area-inset-bottom));overscroll-behavior:contain;box-shadow:0 14px 48px #0003;
   scroll-padding-top:74px;scroll-padding-bottom:16px}
 .sheetHead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:17px 12px 7px 18px;
   background:var(--panel,var(--card));border-bottom:1px solid var(--border)}
