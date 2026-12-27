@@ -168,6 +168,16 @@ dialog::backdrop{background:#08191570}
 #reserves dd{margin:0 0 0 auto;display:grid;gap:4px;justify-items:end;
   min-width:0;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #reserves span{max-width:100%;text-align:right}
+#poolGuide{margin:10px 0 -8px;border-top:1px solid var(--border);font-size:14px;overflow-wrap:anywhere}
+#poolGuide summary{list-style:none;display:flex;align-items:center;gap:7px;min-height:44px;cursor:pointer;color:var(--accent);font-weight:600}
+#poolGuide summary::-webkit-details-marker{display:none}
+#poolGuide svg{width:18px;height:18px;flex:none}
+#poolGuide .chevron{margin-left:auto}
+#poolGuide[open] .chevron{transform:rotate(180deg)}
+#poolGuide h3{font-size:14px;margin:0 0 5px}
+#poolGuide p{margin:0 0 13px;line-height:1.65}
+#poolGuide .priceRule{margin:7px 0;padding:8px;border-radius:10px;text-align:center;background:var(--soft);color:var(--accent);font-weight:600;font-size:13px}
+#poolGuide .poolPolicy{border-left:3px solid var(--accent);padding-left:10px}
 .tradeCard .seg{margin:0}
 .funds{padding:14px 0 10px;border-bottom:1px solid var(--border)}
 .funds strong{display:block;color:var(--accent);font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

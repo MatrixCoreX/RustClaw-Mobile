@@ -146,7 +146,24 @@
 <dd><span id="reserveAic">—</span><span id="reserveUsd">—</span></dd></div>
 <div><dt data-en="Funding balance">资金池余额</dt>
 <dd><span id="fundingUsd">—</span></dd></div>
-</dl></div>
+</dl>
+<details id="poolGuide">
+<summary>
+<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg>
+<span data-en="How Bancor works">Bancor 定价与双池联动</span>
+<svg class="chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+</summary>
+<h3 data-en="How the market pool sets the price">市场池如何定价？</h3>
+<div class="priceRule" data-en="AIC price = USD reserve ÷ AIC reserve">AIC 单价 = USD 储备 ÷ AIC 储备</div>
+<p data-en="After fees, a swap keeps the product of the reserves nearly constant. Buying AIC adds USD and removes AIC, raising the price. Selling does the reverse.">市场池采用恒定乘积算法。扣除手续费后，兑换前后两种储备的乘积基本不变。买入 AIC 时，池内 USD 增加、AIC 减少，单价上升。卖出时相反。</p>
+<h3 data-en="How the funding pool adds USD">资金池如何补充 USD？</h3>
+<p data-en="First activation of an eligible device adds USD to the funding pool. It sends only USD to the market pool. The AIC reserve stays the same, so the price can rise without a trade.">符合条件的设备首次激活时，系统会将 USD 记入资金池。资金池只向市场池补入 USD，AIC 储备不变，因此没有成交时 K 线也可能上涨。</p>
+<div class="poolPolicy">
+<h3 data-en="Current top-up rule">当前补充规则</h3>
+<p id="poolRule"></p>
+</div>
+</details>
+</div>
 <div class="card tradeCard">
 <div class="seg"><button id="buy" class="on" data-en="Buy AIC">买入 AIC</button><button id="sell" data-en="Sell AIC">卖出 AIC</button></div>
 <div class="line funds"><div>

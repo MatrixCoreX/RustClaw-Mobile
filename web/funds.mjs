@@ -51,3 +51,23 @@ export function paymentState({funds,pub,owner,side,value='',error=''}) {
   }
   return output
 }
+
+// Describe the policy from the same market snapshot as the reserves. Only the server moves funds.
+export function poolRule(market){
+  const rule=market?.activation_fund_liquidity
+  if(rule?.enabled===false || market?.status==='disabled')
+    return t('当前未开启自动补充。','Automatic top-ups are off.')
+  const unavailable=t('暂时无法读取补充规则，请刷新行情。','Refresh the market to load the top-up rule.')
+  const seconds=rule?.interval_seconds
+  if(rule?.enabled!==true || !Number.isSafeInteger(seconds) || seconds<1)return unavailable
+  const interval=seconds%60===0?(seconds/60)+t(' 分钟',' min'):seconds+t(' 秒',' sec')
+  const percent=value=>typeof value==='string' && /^(0|[1-9]\d{0,2})(\.\d{1,8})?$/.test(value) && Number(value)<=100
+  if(rule.strategy==='fixed_v1' && percent(rule.percentage) && Number(rule.percentage)>0)
+    return t(`每 ${interval}，系统按资金池 USD 余额的 ${rule.percentage}% 向市场池补充资金。`,
+      `Every ${interval}, the system moves ${rule.percentage}% of the funding pool’s USD balance into the market pool.`)
+  const target=rule.target_bancor_share_percentage, tolerance=rule.deadband_percentage
+  if(rule.strategy!=='dynamic_balance_v1' || !percent(target) || !Number(target) ||
+    !percent(tolerance) || Number(tolerance)>=100)return unavailable
+  return t(`每 ${interval}检查一次。市场池的目标是持有两池 USD 总额的 ${target}%。缺口超过目标金额的 ${tolerance}% 时才分批补入，超过目标时不回拨。`,
+    `Every ${interval}, the system checks the market pool against its target of ${target}% of the combined USD. It tops up in steps only if the gap exceeds ${tolerance}% of the target amount. Any excess stays in the market pool.`)
+}

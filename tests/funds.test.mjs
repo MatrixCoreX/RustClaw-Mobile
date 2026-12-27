@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {accountFunds,marketReserves,paymentState} from '../web/funds.mjs'
+import {setLanguage} from '../web/i18n.mjs'
+import {accountFunds,marketReserves,paymentState,poolRule} from '../web/funds.mjs'
 
 const pub='owner', owner=pub
 const account={address:pub,aic_balance_units:'132352941168',usd_balance_units:'0'}
@@ -66,4 +67,25 @@ test('reserve display preserves precision and distinguishes zero from missing da
     assert.equal(marketReserves({...market,activation_fund:{usd_balance:bad}}).funding,'暂不可用')
   }
   assert.equal(marketReserves({activation_fund:{usd_balance:'0.00000000'}}).funding,'0 USD')
+})
+
+test('pool guide follows the live interval and the threshold relative to the target',()=>{
+  const market={activation_fund_liquidity:{enabled:true,strategy:'dynamic_balance_v1',interval_seconds:900,
+    target_bancor_share_percentage:'42.5',deadband_percentage:'0.75'}}
+  assert.match(poolRule(market),/15 分钟.*42\.5%.*目标金额的 0\.75%/)
+  try{
+    setLanguage('en')
+    assert.match(poolRule(market),/15 min.*42\.5%.*0\.75% of the target amount/)
+    assert.match(poolRule({...market,status:'disabled'}),/off/)
+  }finally{setLanguage('zh')}
+})
+
+test('pool guide handles fixed, disabled and missing policies without inventing thresholds',()=>{
+  const describe=rule=>poolRule({activation_fund_liquidity:rule})
+  assert.match(describe({enabled:false}),/未开启/)
+  const fixed={enabled:true,strategy:'fixed_v1',interval_seconds:30,percentage:'0.5'}
+  assert.match(describe(fixed),/30 秒.*余额的 0\.5%/)
+  for(const p of [null,{}, {...fixed,strategy:'unknown'},{...fixed,percentage:'101'},
+    {...fixed,interval_seconds:0},{...fixed,strategy:'dynamic_balance_v1',target_bancor_share_percentage:'50'}])
+    assert.match(describe(p),/刷新行情/)
 })

@@ -11,7 +11,7 @@ import {setupUpdates} from './updates.mjs'
 import {setupChecks} from './checks.mjs'
 import {setupWakeGuide} from './wake.mjs'
 import {createBoard,pulsePhase} from './pulse.mjs'
-import {accountFunds,marketReserves,paymentState} from './funds.mjs'
+import {accountFunds,marketReserves,paymentState,poolRule} from './funds.mjs'
 import {containsBackup,publicAddress, deviceFormats, address, units, amount, checkIntent} from './wallet.mjs'
 const $=id=>document.getElementById(id), dialog=document.querySelector('dialog')
 const callbacks=new Map()
@@ -640,6 +640,10 @@ $('pay').oninput=resetQuote
 for(const name of ['buy','sell'])click(name,()=>choose(name))
 let lastMarket=null, marketSeq=0, marketLoading=false
 const candleChart=setupCandleChart({$,request,paintMarket})
+$('poolGuide').ontoggle=()=>{
+  const guide=$('poolGuide')
+  if(guide.open)guide.scrollIntoView({block:guide.offsetHeight>$('tradeScroll').clientHeight?'start':'nearest'})
+}
 function paintMarket(){
   $('payLabel').textContent=t('支付 ','Pay ')+(side==='buy'?'USD':'AIC')
   const p=lastMarket
@@ -647,6 +651,7 @@ function paintMarket(){
   $('reserveAic').textContent=marketLoading?'—':reserves.aic
   $('reserveUsd').textContent=marketLoading?'—':reserves.usd
   $('fundingUsd').textContent=marketLoading?'—':reserves.funding
+  $('poolRule').textContent=marketLoading?t('正在读取规则…','Loading rule…'):poolRule(p)
   const price=candleChart.price(p)
   $('price').textContent=price!=null?trim(price):'—'
   const change=p?.daily_marginal_price?.change_percent

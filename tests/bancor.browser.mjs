@@ -24,6 +24,8 @@ try{
           const reply=msg=>window.receive(id,JSON.stringify(msg))
           const value=v=>reply({value:v})
           const market={aic_reserve:'50089204.11761961',usd_reserve:'998.21909494',activation_fund:{usd_balance:'500'},
+            activation_fund_liquidity:{enabled:true,strategy:'dynamic_balance_v1',interval_seconds:600,
+              target_bancor_share_percentage:'50',deadband_percentage:'1'},
             marginal_price_usd_per_aic:'0.00001992',daily_marginal_price:{change_percent:'0.00'},fee_bps:50,
             market_id:sample?.market_id||'pool',version:sample?.market_version||7}
           switch(op){
@@ -62,7 +64,7 @@ try{
     await bars.first().waitFor()
     assert.equal(await bars.count(),32)
     const layout=async()=>{
-      assert.ok(await page.evaluate(()=>['#tradeScroll','#periods','#ohlc','.chart'].every(id=>{
+      assert.ok(await page.evaluate(()=>['#tradeScroll','#periods','#ohlc','.chart','#poolGuide'].every(id=>{
         const el=document.querySelector(id)
         return el.scrollWidth<=el.clientWidth
       })))
@@ -87,6 +89,21 @@ try{
     await page.fill('#pay','1')
     await page.click('#preview')
     await page.locator('#quote .stat').first().waitFor()
+    const guide=page.locator('#poolGuide')
+    const summary=guide.locator('summary')
+    assert.ok(await page.locator('#poolRule').isHidden())
+    const calls=await page.evaluate(()=>window.calls.slice())
+    await summary.tap()
+    await page.locator('#poolRule').waitFor()
+    assert.match(await guide.innerText(),language==='zh'?/恒定乘积/:/nearly constant/)
+    assert.match(await page.innerText('#poolRule'),language==='zh'?/10 分钟.*50%.*1%/:/10 min.*50%.*1%/)
+    assert.ok(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth))
+    if(process.env.SCREEN_DIR)await page.screenshot({path:resolve(process.env.SCREEN_DIR,'pools-'+width+'.png')})
+    await summary.tap()
+    assert.ok(await page.locator('#poolRule').isHidden())
+    assert.deepEqual(await page.evaluate(()=>window.calls),calls)
+    assert.equal(await page.inputValue('#pay'),'1')
+    assert.equal(await page.locator('#quote .stat').count(),4)
     await page.click('#chartToggle')
     const period=n=>page.click('[data-seconds="'+n+'"]')
     await period(900)
@@ -113,6 +130,8 @@ try{
     assert.match(await page.innerText('#volume'),/无成交|No trades/)
     await page.setViewportSize({width:740,height:360})
     await plot.waitFor()
+    // Wait for ResizeObserver to lay out the new viewport before reading SVG bounds.
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
     await layout()
     assert.equal(await page.inputValue('#pay'),'1')
     assert.equal(await page.locator('#quote .stat').count(),4)
