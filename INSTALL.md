@@ -6,7 +6,7 @@
 
 1. 准备 Android 9 或更新的手机，更新 Android 系统 WebView。打开上方发布页，展开 **Assets**，下载后缀为 `.apk` 的文件。源代码压缩包和 CI 测试包不用于日常安装。
 2. 在手机的「下载」中点开 APK。如果系统询问安装来源，仅为打开 APK 的浏览器或文件管理器允许本次安装，完成后关闭该权限。日常使用无需 USB 调试或开发者模式。
-3. 自动接收媒体任务默认关闭。绑定账户后，可在「设置 → 管理员媒体任务」一次开启。此后应用在前台时会连续接收发给本机的公开作品任务，使用本机网络和存储，来源网站可以看到出口 IP。点顶部状态可停止当前任务、查看记录或关闭接单。离开应用会停止当前任务。
+3. 自动接收媒体任务默认关闭。绑定账户后，可在「设置 → 管理员媒体任务」一次开启。此后应用在前台时会连续接收发给本机的公开作品任务，使用本机网络和存储，来源网站可以看到出口 IP。在同一设置中可停止当前任务、查看记录或关闭自动接收。离开应用会停止当前任务。
 4. 在「设置 → LLM 用量」或「模型设置」点「一键配置 LLM」。支持自动接入且有名额时，手机通过设备签名自动领取并启用额度，无需管理员逐台审批。管理员可查看公钥和用量，并能停用该公钥的 LLM 权限。也可自行配置服务地址、模型名和 API 密钥。保存公开媒体无需模型。
 5. 首次安装后，奖励默认关闭。进入「设置 → 奖励设置 → 开启奖励」，按提示创建账户或绑定已有账户。请离线备份资产私钥，切勿发给他人。在「资产 → 奖励」查看确认状态，实际到账以流水为准。开启后重新打开应用会尝试恢复心跳，点「关闭奖励」可关闭自动恢复。
 6. 「设置 → 设备巡检」可单独运行本机测试。只有点「领取并运行一次」才会向支持手机巡检的内置节点请求一次管理员巡检。请保持应用在前台。巡检只回传状态和数字指标，任务收益尚未上线。
@@ -49,7 +49,7 @@
 
 1. Use Android 9 or newer with an updated Android System WebView. Open the [latest release](https://github.com/MatrixCoreX/RustClaw-Mobile/releases/latest) and select the APK under **Assets**. Source archives and CI builds are for development.
 2. Open the APK from Downloads. If needed, temporarily allow that browser or file manager to install apps. Turn the permission off afterward. Installation requires neither USB debugging nor Developer options.
-3. Automatic media tasks are off by default. After binding this phone, opt in once in **Settings → Admin media tasks**. Public posts assigned to this phone download automatically while the app is open. This uses your data and storage. The media site sees your public IP. Tap the header status to stop, review activity or turn off access. Leaving stops the current task.
+3. Automatic media tasks are off by default. After binding this phone, opt in once in **Settings → Admin media tasks**. Public posts assigned to this phone download automatically while the app is open. This uses your data and storage. The media site sees your public IP. Use the same settings to stop a download, review activity or turn off access. Leaving stops the current task.
 4. Tap **Set up LLM in one tap** in **Settings → LLM allowance** or in model settings. A compatible service with available slots automatically verifies a device signature and issues an allowance. Admins can see public keys and usage and can block individual keys. You can also configure your own provider, model ID and API key. Public media downloads work without a model.
 5. Rewards are off on first install. Choose **Settings → Reward settings → Enable rewards** to create or link an account. Back up the asset key offline and keep it private. Review confirmations and transactions in **Assets**. Reopening the app attempts to resume an enabled heartbeat. **Disable rewards** disables automatic resumption.
 6. In **Settings → Device checks** you can run local checks independently. **Claim and run one check** requests a single admin check from a compatible built-in node. Keep the app in the foreground. Only status and numeric metrics are returned. Paid tasks are not available.

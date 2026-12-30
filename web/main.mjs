@@ -996,7 +996,7 @@ function mediaProblem(status){
     unsupported:t('当前设备架构不支持接单。','This device architecture is unsupported.'),
     node:t('请在奖励设置中选择内置节点。','Select a built-in node in Reward settings.'),
     retry:t('暂时无法连接任务服务，正在重试。','Cannot reach the task service. Retrying.'),
-    rejected:t('任务验证失败，已暂停下载。请检查系统时间和应用版本。','Verification failed. Check the phone clock and app version.'),
+    rejected:t('任务验证失败。请检查系统时间和应用版本。','Verification failed. Check the phone clock and app version.'),
     paused:t('请保持应用在前台并解锁手机。','Keep the phone unlocked with this app open.')
   })[status]||''
 }
@@ -1004,13 +1004,14 @@ function paintAdminTask(){
   const enabled=!!state.edgeMedia
   const problem=enabled?mediaProblem(queueState):''
   const label=!enabled?t('已关闭','Off'):adminTask?t('下载中','Saving'):
-    problem?t('已暂停','Paused'):queueState==='reporting'?t('回报中','Reporting'):t('接单中','Listening')
+    queueState==='reporting'?t('回报中','Reporting'):''
   $('directReceive').setAttribute('aria-checked',String(enabled))
+  $('mediaState').hidden=!label
   $('mediaState').textContent=label
   $('mediaDetail').textContent=problem
   $('mediaDetail').hidden=!problem
-  $('mediaBadge').hidden=!enabled
-  $('mediaBadge').textContent=label
+  $('mediaBadge').hidden=!enabled||!label
+  $('mediaBadge').textContent=enabled?label:''
   $('adminProgress').hidden=!enabled||!adminTask
   if(!enabled||!adminTask)return
   const {site,index,total}=adminTask
@@ -1074,7 +1075,7 @@ function mediaConsent(){
   sheet(t('自动接收媒体任务？','Accept media tasks automatically?'))
   add(node('p',t('开启后，管理员可多次向本机派发公开作品。应用在前台时会自动下载，不再逐次询问。每单最多 32 个文件、'+state.taskMB+' MB，可能消耗移动流量和存储空间。','An administrator can assign multiple public posts. Each downloads automatically while this app is open, using mobile data and storage. Each task is limited to 32 files and '+state.taskMB+' MB.')))
   add(node('p',t('来源网站可以看到本机出口 IP。文件只保存在本机，平台会收到执行状态、耗时、保存数量和接收字节数。','The source site sees your public IP. Files stay on this phone. The service receives status, duration, file count and bytes received.')))
-  add(node('p',t('点击顶部状态可查看记录、停止当前下载或关闭接单。离开应用即停止，重新打开后继续接收新任务。','Tap the status at the top to review activity, stop the download or turn off access. Leaving stops the task. Reopening resumes the queue.'),'micro'))
+  add(node('p',t('在「设置 → 管理员媒体任务」可查看记录、停止当前下载或关闭自动接收。离开应用即停止，重新打开后继续接收新任务。','In Settings → Admin media tasks, you can review activity, stop a download or turn off automatic downloads. Leaving stops the task. Reopening resumes the queue.'),'micro'))
   action(t('同意并开启','Allow and enable'),()=>mediaAccess(true))
   action(t('暂不开启','Leave off'),close,'soft')
 }

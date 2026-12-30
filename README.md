@@ -36,7 +36,7 @@ Paste a supported public post or its copied share message into Chat. When the bu
 
 ### Receive media
 
-An authorized admin download runs alongside chat. Tap the header status for progress, stop controls and records in Settings. Leaving the app cancels the admin transfer. On Android 10 or newer, these files go to `Download/AdminMedia/`. Android 9 uses the same folder within app-specific storage. Personal downloads keep their usual gallery destinations.
+An authorized admin download runs alongside chat. Open **Settings → Admin media tasks** to check progress, stop a download or review activity. Leaving the app cancels the admin transfer. On Android 10 or newer, these files go to `Download/AdminMedia/`. Android 9 uses the same folder within app-specific storage. Personal downloads keep their usual gallery destinations.
 
 Paste a full share message or one public link into chat. When the button reads **Save**, tap it to download on this phone. Douyin short links and desktop video or photo links use the public mobile post, with the post ID checked before reading the media. When the post supplies a video duration, the phone checks it against the downloaded MP4 before publishing.
 
@@ -80,7 +80,7 @@ CI tests the exact commit and builds two APKs. Only the lab variant can reach a 
 
 绑定设备后，在「设置 → 管理员媒体任务」开启「自动接收媒体任务」。首次安装和从手动导入版本升级时默认关闭。授权关联本机设备公钥和已绑定账户，换绑后需重新开启。管理员可以在任务管理中选择 Android 和对应架构，填入设备公钥，选择「保存公开媒体」，提交有权保存的公开作品完整链接。同一台手机可连续安排多单。
 
-手机解锁且应用在前台时，通过内置节点自动逐单领取，空闲时每次最多等待 25 秒。领取、续租和回报沿用电脑版签名通道，独立于奖励心跳和手动巡检。下载会使用本机流量和存储，来源网站可以看到出口 IP。平台只收到执行状态、耗时、保存数量和接收字节数。文件保存到 `Download/AdminMedia/`，安卓 9 使用应用专属目录。点顶部状态可查看最近 50 条下载记录、停止下载或关闭接单。离开应用停止当前任务，重新打开继续接单。媒体任务收益尚未上线。
+手机解锁且应用在前台时，通过内置节点自动逐单领取，空闲时每次最多等待 25 秒。领取、续租和回报沿用电脑版签名通道，独立于奖励心跳和手动巡检。下载会使用本机流量和存储，来源网站可以看到出口 IP。平台只收到执行状态、耗时、保存数量和接收字节数。文件保存到 `Download/AdminMedia/`，安卓 9 使用应用专属目录。在「设置 → 管理员媒体任务」可查看最近 50 条下载记录、停止下载或关闭自动接收。离开应用停止当前任务，重新打开继续接单。媒体任务收益尚未上线。
 
 每次任务最多 32 个文件，总量 500 MB，单张图片 24 MB，限时 5 分钟。只支持公开页面提供的部分图片和 MP4，无法保证无水印。需要登录、动态加载、音视频分轨或受保护的内容可能无法保存。
 
