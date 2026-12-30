@@ -21,6 +21,16 @@ final class PhoneProof {
 
     static void attach(Context app, String purpose, String pub, JSONObject task, JSONObject reply)
             throws Exception {
+        attach(app,purpose,pub,task,reply,null);
+    }
+
+    static void attachReward(Context app,Identity chip,JSONObject task,JSONObject reply) throws Exception {
+        RewardPhone.screen();
+        attach(app,"heartbeat",chip.pub,task,reply,chip);
+    }
+
+    private static void attach(Context app,String purpose,String pub,JSONObject task,JSONObject reply,
+                               Identity rewardChip) throws Exception {
         if (!task.has("android_nonce")) return; // The server owns the admission policy.
         String nonce=task.optString("android_nonce","");
         if(!nonce.matches("[0-9a-f]{64}") || !pub.matches("[0-9a-f]{128}") ||
@@ -31,7 +41,14 @@ final class PhoneProof {
             try {
                 reply.put("android_proof",new DeviceProviders(app).attest(app,purpose,pub,nonce,task.getString("challenge")));
             } catch (HardwarePlan.Missing e) {
-                throw new Client.Warning(network(unavailable)?NETWORK:UNSUPPORTED);
+                if(network(unavailable))throw new Client.Warning(NETWORK);
+                if(rewardChip==null || !"heartbeat".equals(purpose) ||
+                   !Boolean.TRUE.equals(task.opt("android_compatibility_allowed")))
+                    throw new Client.Warning(UNSUPPORTED);
+                try {
+                    reply.put("android_compatibility",RewardPhone.assess(app,rewardChip,task));
+                } catch(Client.Warning denied){throw denied;}
+                catch(Exception failed){throw new Client.Warning(RewardAssessment.INCOMPLETE);}
             } catch (Exception invalid) { throw new Client.Warning(DENIED); }
         } catch (Exception unavailable) {
             if(android.os.Build.VERSION.SDK_INT>=33) {

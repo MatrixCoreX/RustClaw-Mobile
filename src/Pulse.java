@@ -111,7 +111,7 @@ public final class Pulse extends Service implements SharedPreferences.OnSharedPr
                 String abi=android.os.Build.SUPPORTED_ABIS[0];
                 if ("arm64-v8a".equals(abi)) response.put("device_arch","aarch64");
                 if ("x86_64".equals(abi)) response.put("device_arch","x86_64");
-                PhoneProof.attach(this,"heartbeat",chip.pub,t,response);
+                PhoneProof.attachReward(this,chip,t,response);
             }
             if(ended || !"1".equals(vault.read("enabled"))) return;
             JSONObject r=client.nniAt(node,"heartbeat/verify",response);
@@ -124,6 +124,8 @@ public final class Pulse extends Service implements SharedPreferences.OnSharedPr
                 .put("eligible",r.getBoolean("reward_eligible"));
             confirmed=true;
             message=r.getBoolean("reward_eligible") ? "心跳已确认，已参与本期奖励" : "心跳已确认，暂未计入奖励";
+            if(r.getBoolean("reward_eligible") && response.has("android_compatibility"))
+                message="基础检查通过，已按权重 1 参与本期奖励";
         } catch(Exception ex) {
             message=describe(ex);
         }

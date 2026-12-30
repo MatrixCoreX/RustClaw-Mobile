@@ -78,6 +78,12 @@ final class Identity {
             !fingerprint.equals(p.getString("simulated_fingerprint")) || !p.getString("nonce").matches("[0-9a-f]{32}") ||
             p.getLong("expires_at_unix")<=System.currentTimeMillis()/1000) throw new Client.Warning("绑定校验失败");
     }
+    @SuppressWarnings("deprecation")
+    boolean secureDeviceKey() throws GeneralSecurityException {
+        android.security.keystore.KeyInfo info=KeyFactory.getInstance(key.getAlgorithm(),"AndroidKeyStore")
+            .getKeySpec(key,android.security.keystore.KeyInfo.class);
+        return info.isInsideSecureHardware() && info.getOrigin()==KeyProperties.ORIGIN_GENERATED;
+    }
     String sign(String text) throws Exception {
         Signature s=Signature.getInstance("SHA256withECDSA");
         s.initSign(key);

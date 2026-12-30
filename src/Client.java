@@ -147,6 +147,7 @@ final class Client {
                 case "not_found": throw new Warning("C2C 交易服务暂不可用，请稍后重试");
                 }
             }
+            if ("nni_phone_assessment_rejected".equals(e)) throw new Warning(RewardAssessment.INCOMPLETE);
             if ("nni_android_proof_rejected".equals(e)) throw new Warning(PhoneProof.DENIED);
             if ("nni_android_proof_unavailable".equals(e)) throw new Warning(PhoneProof.RETRY);
             if (e.contains("interval_active") || e.contains("rate_limit")) throw new Warning("请求间隔未到，请稍后重试");
@@ -287,7 +288,7 @@ final class Client {
         boolean sign=approved.needsOwner(task,vault.read("pendingBinding"),System.currentTimeMillis()/1000L);
         JSONObject proof=new JSONObject().put("task_id",task.getString("task_id")).put("signature",chip.sign(text));
         if (sign) proof.put("owner_signature",Identity.ownerSign(walletSecret(approved.target),text));
-        if (!lab) PhoneProof.attach(app,"heartbeat",chip.pub,task,proof);
+        if (!lab) PhoneProof.attachReward(app,chip,task,proof);
         // A lost response must be recoverable without silently assuming the new owner.
         if (!approved.previous.equals(vault.boundOwner())) throw new SecurityException();
         vault.write("pendingBinding",approved.target);
@@ -406,7 +407,7 @@ final class Client {
                 if (t.optBoolean("owner_signature_required")) {
                     v.put("owner_signature",Identity.ownerSign(localWalletSecret(false), t.getString("challenge")));
                 }
-                if(!lab) PhoneProof.attach(app,"heartbeat",chip.pub,t,v);
+                if(!lab) PhoneProof.attachReward(app,chip,t,v);
                 JSONObject result=nniAt(enrollment,"join/verify",v);
                 if(!result.getBoolean("joined") || !result.getString("device_pubkey").equals(chip.pub) ||
                    !result.getString("asset_owner_pubkey").equals(owner)) throw new Warning("未能核实绑定结果");

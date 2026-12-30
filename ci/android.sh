@@ -49,7 +49,8 @@ javac --release 11 -cp "$android:out/classes:out/test-json.jar" -d out/tests tes
 java -cp "out/classes:out/tests:out/test-json.jar:$android" one.matrixai.mobile.ReaderTest
 javac --release 11 -cp "$android:out/classes" -d out/tests tests/LanguageTest.java tests/ProofRotationTest.java
 java -cp "out/classes:out/tests" one.matrixai.mobile.ProofRotationTest
-javac --release 11 -cp "out/classes:out/test-json.jar" -d out/tests tests/HardwarePlanTest.java tests/ProviderEvidenceTest.java
+javac --release 11 -cp "out/classes:out/test-json.jar" -d out/tests tests/HardwarePlanTest.java tests/ProviderEvidenceTest.java tests/RewardAssessmentTest.java
+java -cp "out/classes:out/tests" one.matrixai.mobile.RewardAssessmentTest
 java -cp "out/classes:out/tests" one.matrixai.mobile.HardwarePlanTest
 java -cp "out/classes:out/tests:out/test-json.jar" one.matrixai.mobile.ProviderEvidenceTest
 jar --create --file out/compatibility.jar -C out/classes one/matrixai/mobile/HardwarePlan.class -C out/classes one/matrixai/mobile/HardwarePlan\$Missing.class -C out/classes one/matrixai/mobile/HardwarePlan\$Generate.class -C out/tests one/matrixai/mobile/HardwarePlanTest.class
